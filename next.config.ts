@@ -1,0 +1,47 @@
+import type { NextConfig } from 'next';
+
+const nextConfig: NextConfig = {
+  allowedDevOrigins: ['127.0.0.1'],
+  async redirects() {
+    return [{ source: '/field-guide/:path*', destination: '/', permanent: true }];
+  },
+  async rewrites() {
+    return [
+      {
+        source: '/api/course/:path*',
+        destination: (process.env.BE_URL ?? 'http://127.0.0.1:3001') + '/course/:path*',
+      },
+    ];
+  },
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          {
+            key: 'Content-Security-Policy',
+            value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+          },
+          ...(process.env.NODE_ENV === 'production'
+            ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000' }]
+            : []),
+        ],
+      },
+    ];
+  },
+  reactStrictMode: true,
+  poweredByHeader: false,
+  typedRoutes: true,
+  turbopack: {
+    rules: {
+      '*.css': {
+        loaders: ['@tailwindcss/turbopack'],
+        as: '*.css',
+      },
+    },
+  },
+};
+
+export default nextConfig;
