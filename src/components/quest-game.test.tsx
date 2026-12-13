@@ -3,9 +3,9 @@ import { expect, it, vi } from 'vitest';
 import { QuestGame } from './quest-game';
 
 const marks = [
-  'Bronze mouth · “Row.”',
-  'Wet petition · “May we cross?”',
-  'Wax trace · Winter rule: cross at any tide.',
+  'The bell answered, “Row.”',
+  'The petition asks, “May we cross?”',
+  'The ledger reads, “In winter, cross at any tide.”',
 ];
 function card(id: number) {
   return screen.getByRole('button', { name: marks[id] });
@@ -70,14 +70,14 @@ it('grades draft cards only on submission and penalizes irrelevant context selec
   expect(slot(1)).toHaveTextContent(marks[0]);
   onMistake.mockClear();
   rerender(<QuestGame id={1} busy={false} finish={vi.fn()} onMistake={onMistake} />);
-  fireEvent.click(screen.getByRole('button', { name: 'The drowned choir sings beneath us.' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Seven bells ring beneath the lake.' }));
   expect(onMistake).toHaveBeenCalledOnce();
 });
 
 it('penalizes the first incorrect ferry prediction', () => {
   const onMistake = vi.fn();
   render(<QuestGame id={2} busy={false} finish={vi.fn()} onMistake={onMistake} />);
-  fireEvent.click(screen.getByRole('button', { name: 'The ferry holds' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Stay moored' }));
   expect(onMistake).toHaveBeenCalledOnce();
 });
 
@@ -129,4 +129,18 @@ it('resets local controls when changing quests', () => {
   rerender(<QuestGame id={1} busy={false} finish={finish} />);
   rerender(<QuestGame id={0} busy={false} finish={finish} />);
   expect(slot(1)).toHaveTextContent('Drop or place a card here');
+});
+
+it('places the changed ferry outcome and next step before the repeated prediction choices', () => {
+  render(<QuestGame id={2} busy={false} finish={vi.fn()} />);
+  const rows = screen.getByRole('button', { name: 'Push off' });
+  fireEvent.click(rows);
+  const progress = screen.getByRole('status');
+  expect(progress).toHaveTextContent('1/2 flood trials witnessed');
+  expect(progress).toHaveTextContent('Switch ledgers');
+  expect(progress.compareDocumentPosition(rows) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /Winter law/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Stay moored' }));
+  expect(progress).toHaveTextContent('2/2 flood trials witnessed');
+  expect(screen.getByRole('button', { name: 'Record both crossings' })).toBeEnabled();
 });

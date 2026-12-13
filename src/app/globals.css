@@ -76,9 +76,6 @@ p {
   letter-spacing: 0.13em;
   color: #e4c792;
 }
-.brand svg {
-  filter: drop-shadow(0 0 7px #cba45940);
-}
 .top nav {
   display: flex;
   height: 100%;
@@ -117,17 +114,72 @@ footer button,
   background: #bf9d65;
 }
 .profile {
+  --metal: #84928f;
+  --edge: #4a5755;
+  --plate: #2b3534;
+  position: relative;
   margin-left: auto;
-  font-size: 13px;
-  color: #d4d1c5;
   min-height: 44px;
+  max-width: 15rem;
+  padding: 3px 14px 3px 6px;
+  isolation: isolate;
+  font: 16px var(--serif);
+  color: #e4e6df;
+}
+.profile-member {
+  --metal: #d7ae6a;
+  --edge: #79603d;
+  --plate: #443524;
+  color: #f1dfba;
+}
+.profile::before,
+.profile::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.profile::before {
+  inset: 3px 0;
+  background: linear-gradient(115deg, var(--metal), var(--edge) 45%, var(--metal));
+}
+.profile::after {
+  inset: 4px 1px;
+  background: linear-gradient(105deg, var(--plate), #171c1c 85%);
+}
+.profile:hover::after,
+.profile:focus-visible::after {
+  filter: brightness(1.3);
+}
+.profile .guild-emblem,
+.traveler-mark {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+.profile .guild-emblem {
+  box-shadow: 0 0 8px #db983b36;
+}
+.traveler-mark {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  color: #cad3ca;
+  background: radial-gradient(at 40% 24%, #3c4947, #171d20);
+  box-shadow: inset 0 0 0 2px #202928;
+}
+.profile-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .profile-chevron {
   width: 7px;
   height: 7px;
   flex: 0 0 7px;
-  border-right: 1px solid var(--gold);
-  border-bottom: 1px solid var(--gold);
+  border-right: 1px solid var(--metal);
+  border-bottom: 1px solid var(--metal);
   transform: rotate(45deg);
   margin-top: -4px;
 }
@@ -152,6 +204,24 @@ footer button,
   position: absolute;
   inset: 0;
   background: linear-gradient(90deg, #0d1013eb 0%, #101214ab 37%, transparent 72%);
+}
+.departing-banner,
+.departing-tree {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background-position: inherit;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.departing-banner {
+  z-index: -2;
+  background-image: var(--departing-banner, none);
+}
+.departing-tree {
+  background-image:
+    linear-gradient(180deg, #0d1117b8, #10131788 45%, #101318cf), var(--departing-tree, none);
 }
 .hero-content {
   max-width: 530px;
@@ -649,13 +719,13 @@ input {
     font-size: 22px;
     min-height: 54px;
   }
-  .brand svg {
+  .brand img {
     width: 29px;
   }
   .profile {
     grid-column: 2;
     grid-row: 1;
-    max-width: 150px;
+    max-width: min(150px, 40vw);
     overflow: hidden;
   }
   .top nav {
@@ -882,6 +952,10 @@ input {
 }
 .chart .map {
   min-height: 330px;
+  background:
+    linear-gradient(180deg, #0d1117b8, #10131788 45%, #101318cf),
+    var(--skill-tree-landscape) center / cover no-repeat,
+    #171b1d;
 }
 .ritual {
   margin: 16px 0;
@@ -913,6 +987,76 @@ input {
 .relics button[aria-pressed='true'] {
   border-color: #c3a16a;
   background: #40352b;
+}
+.encounter-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.encounter-choices button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.choice-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 1em;
+  height: 1em;
+  border: 1px solid #827767;
+  color: #e7c791;
+  font:
+    14px/1 system-ui,
+    sans-serif;
+}
+.encounter-choices [aria-pressed='true'] .choice-mark {
+  border-color: currentColor;
+}
+@media (max-width: 600px) {
+  .encounter-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.encounter-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid #554b42;
+}
+.encounter-controls .gold {
+  margin-inline-start: auto;
+  min-height: 44px;
+}
+.encounter-settings {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.encounter-utility {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid #796a54;
+  border-radius: 999px;
+  background: transparent;
+  color: #decdb0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.encounter-utility[aria-pressed='true'],
+.encounter-utility:hover:enabled {
+  background: #312c25;
+  border-color: #b69a72;
+}
+@media (max-width: 480px) {
+  .encounter-controls .gold {
+    width: 100%;
+  }
 }
 .ritual > .gold,
 .ritual > .secondary {
@@ -1821,9 +1965,8 @@ footer a {
   }
 }
 .death-skull {
-  background: center / contain no-repeat url('/art/respawn-reliquary.jpg');
+  background: center / contain no-repeat url('/art/respawn-reliquary.webp');
   aspect-ratio: 1;
-  mix-blend-mode: screen;
 }
 .mastery-record {
   margin: 1.4rem 0;
@@ -2458,6 +2601,12 @@ dialog:has(.crossroads) {
     stroke-opacity: 1;
   }
 }
+.sky-engraving .gateway-path {
+  stroke-linecap: round;
+  stroke-width: calc(2px * var(--inverse));
+  stroke-dasharray: 0 calc(6px * var(--inverse));
+  opacity: 0.48;
+}
 .sky-engraving .topic-bridge {
   stroke: #d2b077;
   stroke-width: calc(1.4px * var(--inverse));
@@ -2502,6 +2651,10 @@ dialog:has(.crossroads) {
 }
 .tree-key span:nth-child(2):before {
   border-top-style: dashed;
+}
+.tree-key .gateway-path-key:before {
+  border-top-style: dotted;
+  opacity: 0.48;
 }
 .tree-key span:last-child:before {
   width: 8px;
@@ -2654,25 +2807,8 @@ dialog:has(.crossroads) {
   color: var(--gold);
 }
 
-.captcha-panel {
-  position: fixed;
-  z-index: 100;
-  bottom: 1rem;
-  left: 50%;
-  transform: translateX(-50%);
-}
-.captcha-panel.captcha-interactive {
-  background: var(--panel);
-  border: 1px solid var(--gold);
-  padding: 10px;
-}
-.captcha-panel button {
-  color: var(--gold);
-  min-height: 40px;
-}
 @media print {
-  .analytics-consent,
-  .captcha-panel {
+  .analytics-consent {
     display: none;
   }
 }
@@ -2858,5 +2994,409 @@ dialog:has(.crossroads) {
   .analytics-consent .analytics-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+.about-reading {
+  max-width: 62ch;
+  margin-inline: auto;
+  line-height: 1.75;
+}
+.about-reading h2 {
+  font: 1.65rem/1.2 var(--serif);
+  margin: clamp(2.5rem, 6vw, 4rem) 0 1rem;
+}
+.about-reading p + p,
+.about-reading .gold {
+  margin-top: 1.1rem;
+}
+.about-paths {
+  padding: 0;
+  list-style: none;
+}
+.about-reading .about-paths li {
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.about-reading a:not(.gold) {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.owner-explorer {
+  margin: 2rem 0;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+}
+.owner-explorer label {
+  display: grid;
+  gap: 0.35rem;
+  margin: 1rem 0;
+}
+.owner-explorer select {
+  max-width: 100%;
+  padding: 0.5rem;
+  color: var(--ink);
+  background: var(--panel);
+}
+.owner-explorer > div {
+  margin-top: 1rem;
+}
+
+.quest-debrief,
+.encounter-result {
+  border-inline-start: 2px solid var(--gold, #c9aa76);
+  padding-inline-start: 1rem;
+}
+.quest-debrief {
+  margin-block: 1.5rem;
+  max-width: 62ch;
+}
+.quest-debrief h3 {
+  margin-block: 0.6rem;
+}
+.encounter-briefing .control-status {
+  color: #dec495;
+  font-weight: 600;
+}
+.encounter-briefing [aria-live] p {
+  margin-block: 0.5rem;
+}
+
+.constellation-gates {
+  border-top: 1px solid #494336;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.7rem;
+}
+.constellation-gates h3 {
+  grid-column: 1 / -1;
+  margin: 0 0 0.35rem;
+}
+.constellation-gates button {
+  background: #171d20;
+  color: #e8dfcb;
+  border: 1px solid #665c46;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.75rem;
+  text-align: left;
+}
+.constellation-gates button > span {
+  flex: 1;
+}
+.constellation-gates small {
+  display: block;
+  color: #c3b9a5;
+}
+
+.guild-hero {
+  background-image: var(--realm-landscape);
+}
+.realm-chart-shell {
+  container-type: inline-size;
+  display: grid;
+  flex: 1;
+}
+.chart .guild-star-chart {
+  min-height: 55rem;
+  isolation: isolate;
+}
+.guild-star-chart .sky {
+  opacity: 0.68;
+}
+.realm-stars {
+  position: absolute;
+  inset: 1.75rem 0.4rem 2.5rem;
+}
+.realm-paths {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.realm-paths.wide {
+  display: none;
+}
+.realm-paths line {
+  stroke: color-mix(in srgb, var(--realm-tone) 68%, #53504c);
+  stroke-width: 1.4px;
+  stroke-dasharray: 3 4;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 1px 2px #090a0d);
+}
+.realm-paths line.lit {
+  stroke: var(--realm-tone);
+  stroke-dasharray: none;
+  stroke-width: 2px;
+}
+.guild-star-chart .guild-star {
+  left: var(--narrow-x);
+  top: var(--narrow-y);
+  width: 38%;
+  height: 48px;
+  color: #c5c3ba;
+}
+.guild-star .orb {
+  background: radial-gradient(circle at 45% 28%, #373a39, #1b2024 76%);
+  box-shadow: 0 2px 6px #06080ac4;
+}
+.guild-star.available .orb,
+.guild-star.complete .orb {
+  border-color: var(--realm-tone);
+  outline-color: color-mix(in srgb, var(--realm-tone) 68%, #423c32);
+  color: var(--realm-tone);
+}
+.guild-star.selected .orb,
+.guild-star:focus-visible .orb {
+  color: #fff1cd;
+  background: radial-gradient(
+    circle at 50% 35%,
+    color-mix(in srgb, var(--realm-tone) 42%, #27231a),
+    #272623 85%
+  );
+  box-shadow: 0 0 18px color-mix(in srgb, var(--realm-tone) 35%, transparent);
+}
+.guild-star.boss-star .orb::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 1px solid var(--realm-tone);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.guild-star .node-name {
+  top: calc(50% + 28px);
+  width: max-content;
+  max-width: 100%;
+  color: #e4e0d4;
+  background: #101419e6;
+  border-radius: 2px;
+  text-shadow: 0 1px 2px #000;
+  line-height: 1.2;
+}
+.guild-star.selected .node-name {
+  color: #f5dba4;
+}
+.constellation-gates svg {
+  flex-shrink: 0;
+}
+.constellation-gates button:hover {
+  border-color: #dfc58e;
+}
+@container (min-width: 46rem) {
+  .chart .guild-star-chart {
+    min-height: 26rem;
+  }
+  .realm-stars {
+    inset: 1.1rem 0.75rem 2.2rem;
+  }
+  .realm-paths.narrow {
+    display: none;
+  }
+  .realm-paths.wide {
+    display: block;
+  }
+  .guild-star-chart .guild-star {
+    left: var(--wide-x);
+    top: var(--wide-y);
+    width: 10.5%;
+  }
+}
+
+.orb .gateway-triangle {
+  position: absolute;
+  width: 148%;
+  height: auto;
+  max-width: none;
+  left: 50%;
+  bottom: 0;
+  z-index: -1;
+  transform: translateX(-50%);
+  color: #a79574;
+  pointer-events: none;
+}
+.available .gateway-triangle {
+  color: #d3ac69;
+}
+.complete .gateway-triangle {
+  color: #f0cd88;
+}
+.orb:has(.gateway-triangle) {
+  outline: none;
+  box-shadow: inset 0 0 0 2px #191c1b;
+}
+.selected .orb:has(.gateway-triangle) {
+  box-shadow:
+    inset 0 0 0 2px #32291b,
+    0 0 10px #dca85650;
+}
+.orb:has(.gateway-triangle) i {
+  display: grid;
+  place-items: center;
+  inset: auto auto -5px 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  background: #22241f;
+}
+.selected .orb:has(.gateway-triangle)::before {
+  display: none;
+}
+.gateway-key {
+  color: #d3ac69;
+  font: 16px/1 var(--serif);
+}
+.chart .legend {
+  flex-wrap: wrap;
+  row-gap: 5px;
+}
+.gateway-destination {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #dfc28c;
+}
+
+.gateway-destination svg {
+  flex: none;
+}
+
+.observatory-footer nav {
+  display: flex;
+  align-items: center;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+}
+.raven-riddle {
+  min-width: 0;
+  margin: 8px 0;
+  padding: 14px;
+  border: 1px solid #736247;
+  background: #25251f;
+}
+.raven-riddle legend {
+  padding: 0 6px;
+  color: var(--gold);
+  font-family: var(--serif);
+}
+.raven-riddle input {
+  display: block;
+  width: 8rem;
+  margin: 8px 0;
+}
+@media (max-width: 650px) {
+  .observatory-footer {
+    display: grid;
+    gap: 12px;
+    font-size: 13px;
+    padding: 16px 0;
+  }
+  .observatory-footer nav,
+  .observatory-footer .audio-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 12px;
+  }
+  .observatory-footer nav {
+    border-top: 1px solid var(--line);
+    padding-top: 8px;
+  }
+  .observatory-footer nav > * {
+    display: flex;
+    align-items: center;
+    text-align: left;
+    min-height: 44px;
+  }
+  .observatory-footer .audio-tools button {
+    min-height: 44px;
+    justify-content: center;
+  }
+}
+
+.account-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem 1.5rem;
+}
+.account-progress {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0.45rem;
+  color: var(--muted);
+}
+.account-progress span {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.account-progress progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 5px;
+  appearance: none;
+  border: 0;
+  background: #383936;
+}
+.account-progress progress::-webkit-progress-bar {
+  background: #383936;
+}
+.account-progress progress::-webkit-progress-value {
+  background: var(--gold);
+}
+.account-progress progress::-moz-progress-bar {
+  background: var(--gold);
+}
+.account-guild {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding: clamp(1rem, 4vw, 1.6rem);
+  border: 1px solid #6b583d;
+  background:
+    linear-gradient(105deg, #171715fa, #171715e8 60%, #171715bf),
+    url('/art/observatory.jpg') center / cover;
+}
+.guild-emblem {
+  border: 1px solid #91754b;
+  border-radius: 50%;
+}
+.account-guild .guild-emblem {
+  width: clamp(44px, 10vw, 64px);
+  height: auto;
+}
+.account-guild h3 {
+  margin: 0;
+}
+.account-guild p {
+  margin: 0.35rem 0 0;
+}
+.account-guild .gold {
+  grid-column: 2;
+  justify-self: start;
+}
+.account-signout {
+  display: block;
+  min-height: 44px;
+  min-width: 44px;
+  margin: 0.5rem 0 0 auto;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 480px) {
+  .account-guild {
+    gap: 0.8rem;
+  }
+  .account-guild .gold {
+    grid-column: 1 / -1;
+    justify-self: stretch;
   }
 }

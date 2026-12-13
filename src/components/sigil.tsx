@@ -38,6 +38,12 @@ const shapes: Record<string, React.ReactNode> = {
       <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" />
     </>
   ),
+  unlock: (
+    <>
+      <rect x="5" y="10" width="14" height="11" rx="2" />
+      <path d="M16 10V6a4 4 0 0 1 7 0M12 14v3" />
+    </>
+  ),
   user: (
     <>
       <circle cx="12" cy="8" r="3.5" />
@@ -50,6 +56,8 @@ const shapes: Record<string, React.ReactNode> = {
       <path d="M12 6v7l4 2" />
     </>
   ),
+  switch: <path d="M3 8h17l-4-4M21 16H4l4 4" />,
+  undo: <path d="M4 10h10a6 6 0 0 1 0 12h-2M4 10l5-5m-5 5 5 5" />,
   arrow: <path d="M3 12h17m-6-6 6 6-6 6" />,
   check: <path d="m4 12 5 5L20 6" />,
 };

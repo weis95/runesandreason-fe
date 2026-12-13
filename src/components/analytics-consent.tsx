@@ -1,6 +1,5 @@
 'use client';
 
-import { captchaHeaders } from '@/lib/captcha';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
@@ -48,31 +47,22 @@ export function AnalyticsConsent() {
       return;
     }
     if (sent.current === pathname) return;
-    let active = true;
+
     try {
       const visitor = localStorage.getItem(visitorKey) || crypto.randomUUID();
       localStorage.setItem(visitorKey, visitor);
       sent.current = pathname;
-      void captchaHeaders('analytics/view', true)
-        .then((proof) => {
-          if (!active || choice() !== 'yes') return;
-          return fetch('/api/course/analytics/view', {
-            method: 'POST',
-            credentials: 'omit',
-            referrerPolicy: 'no-referrer',
-            keepalive: true,
-            headers: { 'Content-Type': 'application/json', ...proof },
-            body: JSON.stringify({ id: crypto.randomUUID(), visitor, page }),
-          });
-        })
-        .catch(() => undefined);
+      void fetch('/api/course/analytics/view', {
+        method: 'POST',
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: crypto.randomUUID(), visitor, page }),
+      }).catch(() => undefined);
     } catch {
       /* Optional when browser storage is unavailable. */
     }
-    return () => {
-      active = false;
-      sent.current = null;
-    };
   }, [preference, pathname, page]);
   if (preference !== null || !page) return null;
   function decide(value: 'yes' | 'no') {

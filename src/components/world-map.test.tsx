@@ -143,3 +143,18 @@ it.each([
   fireEvent.click(screen.getByRole('button', { name: 'Begin quest' }));
   expect(p.begin).toHaveBeenCalledOnce();
 });
+
+it('restores a saved sky camera and gives an explicit destination priority', () => {
+  const key = 'test.atlas.camera';
+  localStorage.setItem(key, JSON.stringify({ x: 0.6, y: 0.4, zoom: 3 }));
+  const first = render(<WorldMap {...props()} cameraKey={key} />);
+  const plane = () =>
+    screen
+      .getByRole('region', { name: 'Constellation world map' })
+      .querySelector<HTMLElement>('.celestial-plane')!;
+  expect(plane().style.transform).toContain('scale(3)');
+  first.unmount();
+  render(<WorldMap {...props()} cameraKey={key} arrival={11} />);
+  expect(plane().style.transform).toContain('scale(3.7)');
+  localStorage.removeItem(key);
+});

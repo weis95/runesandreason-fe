@@ -1,63 +1,73 @@
 import { constellations } from './atlas';
 const samples = [
   {
-    question: 'On a winter night, the bell recites the summer law. What would you check first?',
-    options: ['The retrieved rule', 'The voice of the bell'],
+    question:
+      'There’s ice on the rope. The bell faithfully reads the summer rule it was handed. Where did this ruling first go wrong?',
+    options: ['At the shelf where the rule was chosen', 'At the bell mouth that read it aloud'],
     answer: 0,
-    hint: 'The voice repeats exactly what it was given. Which part of the trace brought a summer rule into a winter decision?',
+    hint: 'The bell repeated its page word for word. Which earlier step put that page in its hands?',
     explanation:
-      'Retrieval supplied evidence for the wrong season. Check the source before changing how the oracle speaks.',
+      'The wrong season entered the trace during retrieval. Giving the bell a clearer voice would still leave it reading summer law.',
   },
   {
     question:
-      'Two scribes describe the same voyage in different words. Where should their accounts go when testing a model on unseen voyages?',
-    options: ['One in each pile', 'Together in one pile'],
+      'Two captains describe the same wreck. You want to know whether a model can recognize danger on a voyage it has never studied. How do you file their reports?',
+    options: [
+      'Train on one account and test on the other',
+      'Keep both accounts on the same side of the split',
+    ],
     answer: 1,
-    hint: 'Different wording can hide the same event. If the oracle saw that voyage during training, would the other account really test a new voyage?',
+    hint: 'Think of what the mirror might recall about the wreck even if the second captain uses different words.',
     explanation:
-      'Grouping by voyage prevents the model from recognizing a training example in the test set.',
+      'The voyage is the unit you want to test. Keeping its accounts together prevents a renamed or retold training case from slipping into the exam.',
   },
   {
     question:
-      'A scroll has room for eight tokens. The law takes five and the witness takes three. Will a two-token hymn fit as well?',
-    options: ['Yes', 'No'],
+      'Eight token slots remain. The ferry law takes five and the witness takes three. Is there room for a two-token prayer?',
+    options: ['Keep the prayer on the scroll', 'Leave the prayer on the shelf'],
     answer: 1,
-    hint: 'Count the spaces left after the law and the witness. The hymn needs two empty spaces.',
+    hint: 'Put the law and the witness in first. How many of the eight slots are still empty?',
     explanation:
-      'The law and witness use all eight tokens. Token budgets count the encoded material.',
+      'Five plus three fills the window. Even a very short prayer would displace evidence the judge needs.',
   },
   {
     question:
-      'The first tablet promises passage. The second begins “except in flood.” What should a retrieved passage preserve?',
-    options: ['The rule and its exception', 'The first tablet alone'],
+      'A law starts “Cross at dawn.” The next tablet begins “except in flood.” What must a reader receive to settle a dawn crossing after heavy rain?',
+    options: ['The opening rule with its exception', 'Just the sentence that mentions dawn'],
     answer: 0,
-    hint: 'Read the first tablet by itself on a flood day. What would the ferryman do without the next tablet?',
-    explanation: 'A chunk boundary can separate a claim from the condition that changes it.',
+    hint: 'Imagine how the ruling changes when the ferryman turns the second tablet over.',
+    explanation:
+      'The exception changes the action. Keeping it with the rule prevents a chunk boundary from changing the apparent meaning of the law.',
   },
   {
     question:
-      'A petition sits in a queue for nine seconds, then its reply streams quickly. Where should the keeper measure delay first?',
-    options: ['Between output tokens', 'Before the worker starts'],
+      'A pilgrim waits nine silent seconds for a desk. Once seated, she hears the whole answer at a brisk pace. Where would you take a timing first?',
+    options: ['Between the words she hears', 'From arrival until a worker takes her petition'],
     answer: 1,
-    hint: 'The nine silent seconds pass before a single token appears. Which part of the journey has already happened when streaming begins?',
+    hint: 'Separate the time she spends standing in line from the time she spends at the desk.',
     explanation:
-      'Queue time contributes to the delay before the first token. Faster decoding primarily affects later tokens.',
+      'The delay is already there when the worker begins. Measuring the queue helps explain time to first token on this visit.',
   },
   {
     question:
-      'A bell stays silent on every crossing. Out of ten confirmed curses, how many did it detect?',
-    options: ['Ten', 'Zero'],
+      'Ten cursed travelers crossed last night. The bell never rang. How many of the curses can the watch credit it with finding?',
+    options: ['All ten recorded by the morning watch', 'None of the ten'],
     answer: 1,
-    hint: 'Picture one cursed crossing. The bell stayed silent. Now count how many of the ten crossings raised an alarm.',
+    hint: 'A morning discovery tells you a curse was real. Did the bell itself signal any of them?',
     explanation:
-      'Recall measures the share of real curses detected. A quiet bell can appear accurate when curses are rare.',
+      'Recall counts the actual curses the bell detected. Here it caught zero out of ten, however many safe travelers passed in silence.',
   },
   {
-    question: 'A scribe must read one tide table. Which grant covers the errand?',
-    options: ['Read that table', 'Edit every ledger'],
+    question:
+      'The tide clerk sends a scribe for one reading from the east pier. Which key should come off the hook?',
+    options: [
+      'Read access to the east pier’s tide table',
+      'Read and write access to every harbor ledger',
+    ],
     answer: 0,
-    hint: 'Name the single ledger and the action the errand requires. Which permission would also allow the scribe to change unrelated records?',
-    explanation: 'Least privilege ties an allowed operation to the particular resource it needs.',
+    hint: 'Name the one record the errand needs, then the one action the scribe must take there.',
+    explanation:
+      'Read access at the east pier covers the errand. Least privilege leaves the other harbors and all writing keys outside the grant.',
   },
 ];
 export const constellationPages = constellations.map((chart, i) => ({

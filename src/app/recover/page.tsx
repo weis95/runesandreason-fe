@@ -12,6 +12,9 @@ export default function Recover() {
     () => location.hash.slice(1),
     () => '',
   );
+  return <RecoveryForm key={token} token={token} />;
+}
+function RecoveryForm({ token }: { token: string }) {
   const [busy, setBusy] = useState(false),
     [sent, setSent] = useState(false),
     [error, setError] = useState('');
@@ -69,7 +72,17 @@ export default function Recover() {
             </button>
           </form>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p role="alert">
+            {error}
+            {token && (
+              <>
+                {' '}
+                <a href="#">Request a fresh link</a>
+              </>
+            )}
+          </p>
+        )}
         <Link href="/">Return to Rune &amp; Reason</Link>
       </section>
     </main>

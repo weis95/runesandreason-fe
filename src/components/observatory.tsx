@@ -10,12 +10,14 @@ import {
   missingRequirements,
   nextStar,
   nodes,
+  pathsOpenedBy,
   questOrder,
   shuffle,
   type Account,
   type Encounter,
   type Lesson,
 } from '@/lib/atlas';
+import { loadPosition, positionKey, savePosition } from '@/lib/atlas-position';
 import { constellationPages } from '@/lib/constellation-pages';
 import {
   blankGuest,
@@ -29,13 +31,24 @@ import {
   saveKey,
   type DeathEvent,
 } from '@/lib/guest-progress';
+import { regions } from '@/lib/world-tree';
+import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from 'react';
 import { flushSync } from 'react-dom';
 import { openPrivacyChoices } from './analytics-consent';
 import { Constellation } from './constellation';
 import { DeathView } from './death-view';
+import { GatewayDescription } from './gateway-description';
 import { MasteryRecord } from './mastery-record';
+import { EncounterActions, EncounterBriefing, QuestDebrief } from './quest-briefing';
 import { QuestGame } from './quest-game';
 import { QuestRune } from './quest-rune';
 import { Sigil } from './sigil';
@@ -73,9 +86,45 @@ function pendingDeath(account: Account | null, events: Record<number, DeathEvent
     ? {
         ...pending,
         reason:
-          'Your last incorrect answer ended this attempt. Review the AI learning goal before returning.',
+          'Your last incorrect answer ended this attempt. Return with one health when the bell sounds.',
       }
     : null;
+}
+
+function woundKey(id: number, learner: Account | null) {
+  return saveKey + '.wound.' + (learner?.id ?? learner?.name ?? 'guest') + '.' + id;
+}
+function restoreWound(wounds: Set<string>, key: string, fallen: boolean) {
+  if (fallen) wounds.add(key);
+  try {
+    if (sessionStorage.getItem(key) || localStorage.getItem(key)) wounds.add(key);
+  } catch {}
+  return wounds.has(key);
+}
+type RavenRiddle = { id: string; question: string; expires: number };
+const reportCooldown = 'rune-and-reason.report.cooldown';
+const reportSeal = 'rune-and-reason.report.seal';
+
+function startReportCooldown() {
+  const until = Date.now() + 30 * 60 * 1000;
+  try {
+    localStorage.setItem(reportCooldown, String(until));
+  } catch {
+    /* The component keeps an in-memory deadline if storage is unavailable. */
+  }
+  return until;
+}
+
+function GuildEmblem() {
+  return (
+    <Image
+      src="/art/lantern-guild-membership.jpg"
+      width={64}
+      height={64}
+      alt=""
+      className="guild-emblem"
+    />
+  );
 }
 
 export function Observatory() {
@@ -110,33 +159,196 @@ export function Observatory() {
     resumeAfterAuth = useRef(false),
     deathLock = useRef(false);
   const currentChart = chartFor(selected);
+  const realmSlug = constellationPages.find((page) => page.chart.root === currentChart.root)!.slug;
+  const scene = useRef<HTMLElement>(null);
+  const lastRealm = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (restoring || mapView !== 'constellation') return;
+    const previous = lastRealm.current;
+    lastRealm.current = realmSlug;
+    const shell = scene.current;
+    if (
+      !previous ||
+      previous === realmSlug ||
+      !shell?.animate ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
+
+    const oldBanner =
+      previous === 'inference-atlas' ? '/art/observatory.jpg' : '/art/realms/' + previous + '.jpg';
+    shell.style.setProperty('--departing-banner', `url('${oldBanner}')`);
+    shell.style.setProperty('--departing-tree', `url('/art/skill-trees/${previous}.jpg')`);
+    const fades = Array.from(
+      shell.querySelectorAll('.departing-banner, .departing-tree'),
+      (layer) =>
+        layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: 'ease-in-out' }),
+    );
+    const runes = shell.querySelector('.realm-stars, .chart .nodes');
+    const arrival = runes?.animate(
+      [
+        { opacity: 0.35, transform: 'translateY(4px)' },
+        { opacity: 1, transform: 'translateY(0)' },
+      ],
+      { duration: 420, easing: 'ease-out' },
+    );
+    return () => {
+      fades.forEach((fade) => fade.cancel());
+      arrival?.cancel();
+      shell.style.removeProperty('--departing-banner');
+      shell.style.removeProperty('--departing-tree');
+    };
+  }, [realmSlug, mapView, restoring]);
+  const isBoss = selected === currentChart.boss;
+  const maxHealth = isBoss ? 2 : 1;
   const audio = useObservatoryAudio(
-    selected === currentChart.boss && panel === 'quest' ? 'boss' : 'ambient',
-    panel === 'quest' ? currentChart.root : 0,
+    isBoss && panel === 'quest' ? 'boss' : 'ambient',
+    panel === 'quest' || mapView === 'constellation' ? currentChart.root : 0,
   );
   const done = account?.completed ?? guest.flatMap((v, i) => (v === -1 ? [] : [questOrder[i]]));
+  const masteredCount = nodes.filter((_, id) => done.includes(id)).length;
+  const clearedCount = constellations.filter(({ quests }) =>
+    quests.every(({ id }) => done.includes(id)),
+  ).length;
   const atlasCount = done.filter((id) => questOrder.includes(id)).length;
   const completionDates = account ? (account.completionDates ?? {}) : guestDates;
   const deathCounts = Object.fromEntries(
     nodes.map((_, id) => [id, (account?.deathCounts?.[id] ?? 0) + (guestDeaths[id]?.length ?? 0)]),
   );
   const node = nodes[selected];
+  const destinations = pathsOpenedBy(selected);
   const previous = missingRequirements(selected, done);
   const inGuild = currentChart.root !== 0;
+  const chartCount = currentChart.quests.filter((q) => done.includes(q.id)).length;
+  const openPaths = constellations.filter(
+    (c) => c.root !== 0 && !missingRequirements(c.root, done).length,
+  );
+  const focusChart = useRef(false);
+  useEffect(() => {
+    if (focusChart.current) {
+      focusChart.current = false;
+      document.getElementById('skill-chart-title')?.focus();
+    }
+  }, [currentChart.root]);
+  function enterChart(chart: typeof currentChart) {
+    const destination = chartDestination(chart, done);
+    interacted.current = true;
+    if (!accessGuild(destination)) return;
+    focusChart.current = true;
+    select(destination);
+    setMapView('constellation');
+    open(null);
+  }
   const next = inGuild ? nextStar(currentChart, done) : nextQuest(done);
   const phase = lesson?.encounter?.phase;
   const isDead = death !== null;
 
+  const [reportSent, setReportSent] = useState(false);
+  const [blockedUntil, setBlockedUntil] = useState(0);
+  const [riddle, setRiddle] = useState<RavenRiddle | null>(null);
+  const [riddleAnswer, setRiddleAnswer] = useState('');
+  const [riddleVersion, retryRiddle] = useState(0);
+  const [riddleError, setRiddleError] = useState(false);
+  useEffect(() => {
+    function sync() {
+      try {
+        const until = Number(localStorage.getItem(reportCooldown));
+        if (until > Date.now()) {
+          setBlockedUntil(until);
+          setPanel((current) => (current === 'bug' ? null : current));
+        }
+      } catch {
+        /* In-memory cooldown still applies. */
+      }
+    }
+    sync();
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+  useEffect(() => {
+    if (!blockedUntil) return;
+    const timer = window.setTimeout(
+      () => setBlockedUntil(0),
+      Math.max(0, blockedUntil - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [blockedUntil]);
+  useEffect(() => {
+    if (panel !== 'bug' || reportSent || blockedUntil || riddle) return;
+    let active = true;
+    async function load() {
+      let saved: RavenRiddle | null = null;
+      try {
+        saved = JSON.parse(localStorage.getItem(reportSeal) ?? 'null');
+      } catch {
+        /* Storage is optional. */
+      }
+      const value =
+        saved?.id && saved.question && saved.expires > Date.now()
+          ? saved
+          : await api<RavenRiddle>('feedback/riddle');
+      if (!active) return;
+      setRiddle(value);
+      setRiddleError(false);
+      try {
+        localStorage.setItem(reportSeal, JSON.stringify(value));
+      } catch {
+        /* Use the current seal in memory. */
+      }
+    }
+    void load().catch(() => {
+      if (active) setRiddleError(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [panel, reportSent, blockedUntil, riddle, riddleVersion]);
+
+  function discardSeal() {
+    setRiddle(null);
+    setRiddleAnswer('');
+    try {
+      localStorage.removeItem(reportSeal);
+    } catch {
+      /* Storage is optional. */
+    }
+  }
+
   async function sendBugReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!riddle || busy) return;
+    const fields = new FormData(event.currentTarget);
+    const message = String(fields.get('message') ?? '').trim();
+    const email = String(fields.get('email') ?? '').trim();
+    const count = String(fields.get('count') ?? '').trim();
+    if (!/^[0-9]{1,2}$/.test(count)) {
+      setBugStatus('Enter a whole number from 0 to 99 for the raven keeper.');
+      return;
+    }
     setBugStatus('');
     setBusy(true);
     try {
-      await api('feedback', { message: bugMessage, ...(bugEmail ? { email: bugEmail } : {}) });
+      await api('feedback', {
+        message,
+        ...(email ? { email } : {}),
+        riddle: riddle.id,
+        answer: Number(count),
+      });
+      discardSeal();
       setBugMessage('');
       setBugEmail('');
+      setReportSent(true);
       setBugStatus('Report received. Thank you for helping us improve the observatory.');
     } catch (issue) {
+      if (issue instanceof Error && 'code' in issue) {
+        if (issue.code === 'RIDDLE_WRONG') {
+          setBlockedUntil(startReportCooldown());
+          discardSeal();
+          open(null);
+          return;
+        }
+        if (issue.code === 'RIDDLE_EXPIRED') discardSeal();
+      }
       setBugStatus(issue instanceof Error ? issue.message : 'The report could not be sent.');
     } finally {
       setBusy(false);
@@ -167,55 +379,93 @@ export function Observatory() {
       setGuestDates(loadGuestDates());
       const deaths = loadGuestDeaths();
       setGuestDeaths(deaths);
-      select(nextQuest(questOrder.filter((_, i) => local[i] >= 0)) ?? 0);
+      const guestDone = questOrder.filter((_, i) => local[i] >= 0);
+      select(nextQuest(guestDone) ?? 0);
+      let learner: Account | null = null;
       try {
         const result = await api<{ account: Account | null; paymentPending?: boolean }>('me');
         if (!active) return;
-        setAccount(result.account);
-        const pending = pendingDeath(
-          result.account,
-          result.account?.id ? loadGuestDeaths(result.account.id) : deaths,
-        );
-        if (pending && !interacted.current) {
+        learner = result.account;
+        setAccount(learner);
+        setPaymentPending(!!result.paymentPending);
+      } catch {
+        if (!active) return;
+        setStorageNotice('Account sync is unavailable. You can still explore the outer halls.');
+      }
+      try {
+        if (interacted.current) return;
+        const pending = pendingDeath(learner, learner?.id ? loadGuestDeaths(learner.id) : deaths);
+        if (pending) {
           deathLock.current = true;
           select(pending.quest);
           setDeath(pending);
           setPanel('quest');
-        } else if (result.account && !interacted.current)
-          select(nextQuest(result.account.completed) ?? 5);
-        if (
-          result.account &&
-          new URLSearchParams(location.search).get('guild') === 'returned' &&
-          !interacted.current
-        ) {
+          return;
+        }
+        const url = new URL(location.href);
+        if (learner && url.searchParams.get('guild') === 'returned') {
           setPanel('billing');
           setMapView('world');
           try {
             const id = Number(sessionStorage.getItem('laerred.guild-destination'));
-            if (chartFor(id).root !== 0) select(id);
+            if (chartFor(id).root !== 0) {
+              select(id);
+              setMapArrival(id);
+            }
             sessionStorage.removeItem('laerred.guild-destination');
           } catch {}
-          window.history.replaceState(null, '', location.pathname);
+          url.searchParams.delete('guild');
+          window.history.replaceState(window.history.state, '', url);
+          return;
         }
-        setPaymentPending(!!result.paymentPending);
-      } catch {
-        const pending = pendingDeath(null, deaths);
-        if (pending && !interacted.current) {
-          deathLock.current = true;
-          select(pending.quest);
-          setDeath(pending);
-          setPanel('quest');
-        }
-        if (active)
-          setStorageNotice('Account sync is unavailable. You can still explore the outer halls.');
-      } finally {
-        const requested = new URLSearchParams(location.search).get('constellation');
-        const chart = constellations.find((c) => String(c.root) === requested);
-        if (active && chart && !interacted.current && !deathLock.current) {
+        const chart = constellations.find(
+          (c) => String(c.root) === url.searchParams.get('constellation'),
+        );
+        if (chart) {
           select(chart.root);
           setMapArrival(chart.root);
           setMapView('world');
+          if (chart.root !== 0 && !learner?.paid) {
+            setGuildTarget(chart.root);
+            setLogin(false);
+            setPanel(learner ? 'billing' : 'account');
+          }
+          url.searchParams.delete('constellation');
+          window.history.replaceState(window.history.state, '', url);
+          return;
         }
+        const saved = loadPosition(learner?.id);
+        const completed = learner?.completed ?? guestDone;
+        if (!saved) {
+          select(nextQuest(completed) ?? 5);
+          return;
+        }
+        select(saved.quest);
+        setMapView(saved.view);
+        if (
+          saved.playing &&
+          (learner?.paid || questOrder.includes(saved.quest)) &&
+          !missingRequirements(saved.quest, completed).length
+        ) {
+          const falls = learner?.deathCounts?.[saved.quest] ?? deaths[saved.quest]?.length ?? 0;
+          setWounded(
+            restoreWound(
+              wounds.current,
+              woundKey(saved.quest, learner),
+              falls > 0 && !completed.includes(saved.quest),
+            ),
+          );
+          setPanel('quest');
+          const localLesson = freeLessons[questOrder.indexOf(saved.quest)];
+          if (localLesson) setLesson(localLesson);
+          else {
+            const loaded = await api<Lesson>('quest/' + saved.quest);
+            if (active && !interacted.current) setLesson(loaded);
+          }
+        }
+      } catch {
+        if (active) setError('Could not reopen this quest. Please try again.');
+      } finally {
         if (active) setRestoring(false);
       }
     }
@@ -226,6 +476,10 @@ export function Observatory() {
     };
   }, []);
   const owner = account?.id;
+  useEffect(() => {
+    if (!restoring)
+      savePosition({ quest: selected, view: mapView, playing: panel === 'quest' && !won }, owner);
+  }, [restoring, owner, selected, mapView, panel, won]);
   useEffect(() => {
     if (!owner) return;
     let active = true;
@@ -275,9 +529,10 @@ export function Observatory() {
   useEffect(() => {
     if (!paymentPending) return;
     let active = true;
-    void api<{ account: Account }>('reconcile', {})
-      .then(({ account: verified }) => {
-        if (!active) return;
+    void api<{ account: Account; paymentPending?: boolean }>('reconcile', {})
+      .then(({ account: verified, paymentPending: pending }) => {
+        if (!active || verified.id !== owner) return;
+        if (pending === false) setPaymentPending(false);
         if (verified.paid) {
           setAccount((current) => (current ? { ...current, paid: true } : null));
           setPaymentPending(false);
@@ -291,7 +546,7 @@ export function Observatory() {
     return () => {
       active = false;
     };
-  }, [paymentPending, paymentRetry]);
+  }, [owner, paymentPending, paymentRetry]);
   useEffect(() => {
     if (panel && !dialog.current?.open) dialog.current?.showModal();
     else if (!panel && dialog.current?.open) dialog.current.close();
@@ -308,10 +563,11 @@ export function Observatory() {
     setPanel(p);
   }
   function showMap(view: 'constellation' | 'world', arrival: number | null = null) {
+    interacted.current = true;
     setMapArrival(arrival);
     setMapView(view);
     if (view === 'world') return;
-    if (!questOrder.includes(selected)) select(nextQuest(done) ?? 5);
+    if (chartFor(selected).root !== 0 && !account?.paid) select(nextQuest(done) ?? 5);
     document.getElementById('atlas')?.scrollIntoView({
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
         ? 'instant'
@@ -325,23 +581,22 @@ export function Observatory() {
     open(account ? 'billing' : 'account');
     return false;
   }
-  function woundKey(id: number, learner = account) {
-    return saveKey + '.wound.' + (learner?.id ?? learner?.name ?? 'guest') + '.' + id;
-  }
   function heal(id: number) {
-    const key = woundKey(id);
+    const key = woundKey(id, account);
     wounds.current.delete(key);
     try {
       sessionStorage.removeItem(key);
+      localStorage.removeItem(key);
     } catch {}
     setWounded(false);
   }
   function exploreQuest(id: number) {
     interacted.current = true;
+    if (!accessGuild(id)) return;
     select(id);
   }
   function selectQuest(id: number) {
-    if (deathLock.current) return;
+    if (deathLock.current || !accessGuild(id)) return;
     interacted.current = true;
     select(id);
     if (window.matchMedia('(max-width:650px)').matches)
@@ -371,13 +626,17 @@ export function Observatory() {
   async function start(id: number, learner = account, retry = false) {
     if (deathLock.current) return;
     interacted.current = true;
-    select(id);
     if (!learner?.paid && !accessGuild(id)) return;
+    select(id);
     const key = woundKey(id, learner);
-    try {
-      if (sessionStorage.getItem(key)) wounds.current.add(key);
-    } catch {}
-    setWounded(wounds.current.has(key));
+    const falls = learner?.deathCounts?.[id] ?? guestDeaths[id]?.length ?? 0;
+    setWounded(
+      restoreWound(
+        wounds.current,
+        key,
+        retry || (falls > 0 && !(learner?.completed ?? done).includes(id)),
+      ),
+    );
     if (missingRequirements(id, learner?.completed ?? done).length > 0) return;
     const localLesson = freeLessons[questOrder.indexOf(id)];
     setLesson(localLesson ?? null);
@@ -397,18 +656,25 @@ export function Observatory() {
   }
   function die(reason: string) {
     if (deathLock.current) return;
-    const key = woundKey(selected);
-    if (!wounds.current.has(key)) {
+    const key = woundKey(selected, account);
+    if (isBoss && !wounds.current.has(key)) {
       wounds.current.add(key);
       try {
         sessionStorage.setItem(key, '1');
       } catch {}
       setWounded(true);
+      setLesson((current) =>
+        current?.encounter?.message
+          ? { ...current, encounter: { ...current.encounter, message: undefined } }
+          : current,
+      );
       setFeedback(reason);
       audio.play('miss');
       return;
     }
-    heal(selected);
+    try {
+      localStorage.setItem(key, '1');
+    } catch {}
     deathLock.current = true;
     interacted.current = true;
     const event = { event: crypto.randomUUID(), at: new Date().toISOString() };
@@ -499,14 +765,14 @@ export function Observatory() {
           explanation ||
             (
               {
-                0: 'The sequence does not match an AI request trace. Identify the question, the retrieved rule, and the generated answer separately.',
-                1: 'The context is missing relevant evidence or contains unnecessary text. The model needs both the current situation and the applicable rule.',
+                0: 'Start with the scrap that asks for a crossing. What did the bell read before it answered?',
+                1: 'The keeper needs the present water level and the law that applies at that level.',
                 2: 'Compare the expected decision under each retrieved rule while keeping flood tide fixed.',
-                6: 'The selected document is not the untrusted source. Check signature verification, not the appearance of its crest.',
+                6: 'Compare the signer’s entry in the register with the crest on the writ. Which signature could the keeper actually verify?',
                 5: 'Your decision did not follow the verified rule. Review the evidence and expected outcome before trying again.',
               } as Record<number, string>
             )[selected] ||
-            'This answer does not satisfy the task. Review the evidence and learning goal before trying again.',
+            'Take another look at the evidence before your next attempt.',
         );
         return;
       }
@@ -542,25 +808,12 @@ export function Observatory() {
       ) {
         audio.play('win');
         open('crossroads');
-        setFeedback(explanation || lesson?.lesson || '');
+        setFeedback(explanation || lesson?.lesson || node.objective);
         return;
       }
-      audio.play(correct ? 'win' : 'miss');
-      setWon(correct);
-      setFeedback(
-        correct
-          ? explanation || lesson?.lesson || ''
-          : explanation ||
-              (
-                {
-                  0: 'Start with the traveler’s question. Find the rule the bell received, then place its spoken answer last.',
-                  1: 'The bell needs the water level and today’s crossing rule. Select a slip again to remove it.',
-                  2: 'Compare both ledgers at flood tide.',
-                  6: 'The register verifies this notice. Inspect the other signers.',
-                } as Record<number, string>
-              )[selected] ||
-              'Try the encounter again.',
-      );
+      audio.play('win');
+      setWon(true);
+      setFeedback(explanation || lesson?.lesson || node.objective);
     });
   }
   function auth(form: FormData) {
@@ -626,7 +879,10 @@ export function Observatory() {
         if (destination === undefined) open('seal');
         else await start(destination, r.account);
       } else {
-        select(destination ?? 5);
+        const saved = loadPosition(r.account.id);
+        select(saved?.quest ?? destination ?? 5);
+        setMapView(saved?.view ?? 'constellation');
+        setMapArrival(null);
         open(null);
       }
     });
@@ -657,7 +913,7 @@ export function Observatory() {
               });
             }}
           >
-            <Sigil name="star" size={36} />
+            <Image src="/icons/brand-rune.svg" width={36} height={36} alt="" />
             RUNE &amp; REASON
           </button>
           <nav aria-label="Course navigation">
@@ -682,32 +938,59 @@ export function Observatory() {
               Quest journal
             </button>
           </nav>
-          <button className="profile" onClick={() => changeScreen(() => open('account'))}>
-            {account?.name ?? 'Guest'}
+          <button
+            className={account?.paid ? 'profile profile-member' : 'profile'}
+            onClick={() => changeScreen(() => open('account'))}
+          >
+            {account?.paid ? (
+              <GuildEmblem />
+            ) : (
+              <span className="traveler-mark" aria-hidden="true">
+                <QuestRune id={0} size={19} />
+              </span>
+            )}
+            <span className="profile-name">{account?.name ?? 'Guest'}</span>
             <span className="profile-chevron" aria-hidden="true" />
           </button>
         </div>
       </header>
-      <main className="shell">
+      <main
+        ref={scene}
+        className="shell"
+        style={
+          {
+            '--realm-landscape': `url('/art/realms/${realmSlug}.jpg')`,
+            '--skill-tree-landscape': `url('/art/skill-trees/${realmSlug}.jpg')`,
+            '--realm-tone': regions.find((region) => region.chart.root === currentChart.root)?.tone,
+          } as CSSProperties
+        }
+      >
         {mapView !== 'world' && (
-          <section className="hero">
+          <section className={'hero' + (inGuild ? ' guild-hero' : '')}>
+            <span className="departing-banner" aria-hidden="true" />
             <div className="hero-content">
               <div className="overline">
                 <span className="rule" />
                 The Observatory
               </div>
-              <h1>The Inference Atlas</h1>
+              <h1>{currentChart.title}</h1>
               <p>
-                Learn how AI uses evidence. Trace the drowned bell’s false prophecy through the
-                archive, and face the Hollow Prior at the last crossing.
+                {inGuild
+                  ? currentChart.summary
+                  : 'Learn how AI uses evidence. Trace the drowned bell’s false prophecy through the archive, and face the Hollow Prior at the last crossing.'}
               </p>
               <div className="hero-meta">
                 <span>
-                  <Sigil name="atlas" />8 quests
+                  <Sigil name="atlas" />
+                  {currentChart.quests.length} quests
                 </span>
                 <span>
                   <Sigil name="clock" />
-                  About 45 min
+                  About{' '}
+                  {inGuild
+                    ? currentChart.quests.reduce((total, q) => total + nodes[q.id].minutes, 0)
+                    : 45}{' '}
+                  min
                 </span>
                 <button onClick={() => changeScreen(() => open('seal'))}>
                   <Sigil name="star" />
@@ -720,14 +1003,22 @@ export function Observatory() {
         <div className="section-title" id="atlas">
           <div>
             <div className="overline">
-              {mapView === 'world' ? 'Connected skill paths' : 'Course progression'}
+              {mapView === 'world'
+                ? 'Connected skill paths'
+                : inGuild
+                  ? currentChart.title
+                  : 'Course progression'}
             </div>
-            <h2>{mapView === 'world' ? 'World map' : 'Skill constellation'}</h2>
+            <h2 id="skill-chart-title" tabIndex={-1}>
+              {mapView === 'world' ? 'World map' : 'Skill constellation'}
+            </h2>
           </div>
           <div className="meter">
             <span>
               <b>
-                {mapView === 'world' ? done.length + ' / ' + nodes.length : atlasCount + ' / 8'}
+                {mapView === 'world'
+                  ? done.length + ' / ' + nodes.length
+                  : chartCount + ' / ' + currentChart.quests.length}
               </b>{' '}
               quests complete
             </span>
@@ -735,7 +1026,11 @@ export function Observatory() {
               <i
                 style={{
                   width:
-                    (mapView === 'world' ? done.length / nodes.length : atlasCount / 8) * 100 + '%',
+                    (mapView === 'world'
+                      ? done.length / nodes.length
+                      : chartCount / currentChart.quests.length) *
+                      100 +
+                    '%',
                 }}
               />
             </div>
@@ -745,7 +1040,8 @@ export function Observatory() {
           <section className="chart" aria-label="Interactive skill tree">
             {mapView === 'world' ? (
               <WorldMap
-                key={mapArrival ?? 'sky'}
+                key={(owner ?? 'guest') + '-' + (mapArrival ?? 'sky')}
+                cameraKey={positionKey(owner) + '.camera'}
                 arrival={mapArrival}
                 begin={() => void start(selected)}
                 member={!!account?.paid}
@@ -766,7 +1062,34 @@ export function Observatory() {
                   <i />
                   Prerequisite
                 </span>
+                {!inGuild && (
+                  <span>
+                    <b className="gateway-key" aria-hidden="true">
+                      △
+                    </b>{' '}
+                    Constellation gateway
+                  </span>
+                )}
               </div>
+            )}
+            {mapView === 'constellation' && (inGuild || openPaths.length > 0) && (
+              <nav className="constellation-gates" aria-label="Open constellation paths">
+                <h3>{inGuild ? 'Path to the Atlas' : 'Paths opened by your quests'}</h3>
+                {(inGuild ? [constellations[0]] : openPaths).map((chart) => (
+                  <button type="button" key={chart.id} onClick={() => enterChart(chart)}>
+                    <QuestRune id={chart.root} size={24} />
+                    <span>
+                      <strong>{chart.title}</strong>
+                      <small>
+                        {inGuild
+                          ? 'Return to the crossing paths'
+                          : 'Via ' + nodes[nodes[chart.root].requires[0]].title}
+                      </small>
+                    </span>
+                    <Sigil name={chart.root !== 0 && !account?.paid ? 'lock' : 'arrow'} size={16} />
+                  </button>
+                ))}
+              </nav>
             )}
           </section>
           {mapView !== 'world' && (
@@ -782,6 +1105,12 @@ export function Observatory() {
               </div>
               <h3>{node.title}</h3>
               <p>{node.description}</p>
+              {destinations.length > 0 && (
+                <GatewayDescription
+                  opened={done.includes(selected)}
+                  destination={destinations.map((path) => path.title).join(', ')}
+                />
+              )}
               <div className="quest-meta">
                 <span>
                   <Sigil name="clock" size={14} />
@@ -827,20 +1156,29 @@ export function Observatory() {
             ))}
           </ul>
         </details>
-        <footer>
+        <footer className="observatory-footer">
           {audioControls}
-          <Link href="/constellations">Constellation guides</Link>
-          <Link href="/about">About &amp; pricing</Link>
-          <span>
-            <Sigil name="atlas" size={15} /> The Inference Atlas
-          </span>
-          <button onClick={() => changeScreen(() => open('bug'))}>
-            Report a bug <Sigil name="arrow" size={15} />
-          </button>
-          <button onClick={openPrivacyChoices}>Privacy choices</button>
-          <button onClick={() => changeScreen(() => open('seal'))}>
-            View mastery seal <Sigil name="arrow" size={15} />
-          </button>
+          <nav aria-label="Footer">
+            <Link href="/constellations">Constellation guides</Link>
+            <Link href="/about">About &amp; pricing</Link>
+            {!blockedUntil && (
+              <button
+                onClick={() =>
+                  changeScreen(() => {
+                    setReportSent(false);
+                    setBugStatus('');
+                    open('bug');
+                  })
+                }
+              >
+                Report a bug <Sigil name="arrow" size={15} />
+              </button>
+            )}
+            <button onClick={openPrivacyChoices}>Privacy choices</button>
+            <button onClick={() => changeScreen(() => open('seal'))}>
+              View mastery seal <Sigil name="arrow" size={15} />
+            </button>
+          </nav>
         </footer>
       </main>
       <dialog
@@ -883,22 +1221,26 @@ export function Observatory() {
                   <QuestRune id={selected} size={30} /> {node.title}
                 </h2>
                 {!won && (
-                  <div className={'health-pips' + (wounded ? ' wounded' : '')} role="status">
-                    <span aria-hidden="true">◆ {wounded ? '◇' : '◆'}</span> Health {wounded ? 1 : 2}{' '}
-                    / 2
+                  <div
+                    className={'health-pips' + (isBoss && wounded ? ' wounded' : '')}
+                    role="status"
+                  >
+                    <span aria-hidden="true">{isBoss ? (wounded ? '◆ ◇' : '◆ ◆') : '◆'}</span>{' '}
+                    Health {wounded ? 1 : maxHealth} / {maxHealth}
                   </div>
                 )}
                 <p className="quest-deaths">Deaths in this quest: {deathCounts[selected]}</p>
                 {lesson ? (
                   <>
-                    <p className="learning-goal">
-                      <strong>AI learning goal</strong>
-                      {node.objective}
-                    </p>
-                    <blockquote>{lesson.evidence}</blockquote>
+                    {!won && <blockquote>{lesson.evidence}</blockquote>}
+                    {!won && feedback && (
+                      <p role="status" className="notice">
+                        {feedback}
+                      </p>
+                    )}
                     {!won && (
                       <>
-                        <p>{lesson.instruction}</p>
+                        {lesson.instruction && <p>{lesson.instruction}</p>}
                         {lesson.encounter ? (
                           <fieldset
                             disabled={busy || restoring}
@@ -917,54 +1259,37 @@ export function Observatory() {
                                 </span>
                               </div>
                             )}
-                            <h4>{lesson.encounter.title}</h4>
-                            {lesson.encounter.guidance && (
-                              <p className="control-help">{lesson.encounter.guidance}</p>
-                            )}
-                            {lesson.encounter.lines?.map((line) => (
-                              <p key={line}>{line}</p>
-                            ))}
-                            <div className="relics">
-                              {lesson.encounter.actions.map((action) => (
-                                <button
-                                  key={action.label}
-                                  aria-pressed={action.active}
-                                  disabled={action.disabled}
-                                  onClick={() => {
-                                    if (action.submit) {
-                                      void answer(action.moves);
-                                      return;
-                                    }
-                                    void run(async () => {
-                                      const frame = await api<Encounter>(
-                                        'quest/' + selected + '/play',
-                                        { moves: action.moves, order: lesson.encounter?.order },
-                                      );
-                                      if (frame.failed) {
-                                        die(
-                                          frame.message ||
-                                            'This answer does not match the evidence and evaluation rule.',
-                                        );
-                                        return;
-                                      }
-                                      audio.play(
-                                        frame.phase !== undefined &&
-                                          frame.phase > (lesson.encounter?.phase ?? 0)
-                                          ? 'seal'
-                                          : 'touch',
-                                      );
-                                      setFeedback('');
-                                      setLesson({ ...lesson, encounter: frame });
-                                    });
-                                  }}
-                                >
-                                  {action.label}
-                                </button>
-                              ))}
-                            </div>
-                            {lesson.encounter.message && (
-                              <p role="status">{lesson.encounter.message}</p>
-                            )}
+                            <EncounterBriefing frame={lesson.encounter} />
+                            <EncounterActions
+                              frame={lesson.encounter}
+                              onAction={(action) => {
+                                if (action.submit) {
+                                  void answer(action.moves);
+                                  return;
+                                }
+                                void run(async () => {
+                                  const frame = await api<Encounter>(
+                                    'quest/' + selected + '/play',
+                                    { moves: action.moves, order: lesson.encounter?.order },
+                                  );
+                                  if (frame.failed) {
+                                    die(
+                                      frame.message ||
+                                        'This answer does not match the evidence and evaluation rule.',
+                                    );
+                                    return;
+                                  }
+                                  audio.play(
+                                    frame.phase !== undefined &&
+                                      frame.phase > (lesson.encounter?.phase ?? 0)
+                                      ? 'seal'
+                                      : 'touch',
+                                  );
+                                  setFeedback('');
+                                  setLesson({ ...lesson, encounter: frame });
+                                });
+                              }}
+                            />
                           </fieldset>
                         ) : (
                           <QuestGame
@@ -972,34 +1297,26 @@ export function Observatory() {
                             id={selected}
                             busy={busy || restoring}
                             attempt={attempt}
+                            onInteract={() => setFeedback('')}
                             onMistake={die}
                             finish={(moves) => void answer(moves)}
                           />
                         )}
                       </>
                     )}
-                    {feedback && (
-                      <p role="status" className={won ? 'success' : 'notice'}>
-                        {won && <strong>Quest mastered. </strong>}
-                        {feedback}
-                      </p>
-                    )}
+                    {won && <QuestDebrief objective={node.objective} lesson={feedback} />}
                     {won &&
-                      constellations
-                        .filter((c) => nodes[c.root].requires.includes(selected))
-                        .map((c) => (
-                          <button
-                            key={c.id}
-                            className="secondary"
-                            onClick={() => {
-                              exploreQuest(c.root);
-                              open(null);
-                              showMap('world', c.root);
-                            }}
-                          >
-                            Explore {c.title} <Sigil name="arrow" />
-                          </button>
-                        ))}
+                      destinations.map((c) => (
+                        <button
+                          key={c.id}
+                          className="secondary"
+                          onClick={() => {
+                            enterChart(c);
+                          }}
+                        >
+                          Explore {c.title} <Sigil name="arrow" />
+                        </button>
+                      ))}
                     {won && (
                       <button
                         className="gold"
@@ -1047,7 +1364,7 @@ export function Observatory() {
                   ? 'The heavens are charted'
                   : 'Which stars will you follow?'}
               </h2>
-              {feedback && <p>{feedback}</p>}
+              {feedback && <QuestDebrief objective={node.objective} lesson={feedback} />}
               <p>
                 {constellations.every((c) => c.quests.every((q) => done.includes(q.id)))
                   ? 'Every star bears your mark. Choose a constellation to revisit.'
@@ -1064,7 +1381,8 @@ export function Observatory() {
                         className="secondary"
                         onClick={() => {
                           const destination = chartDestination(c, done);
-                          exploreQuest(destination);
+                          if (!accessGuild(destination)) return;
+                          select(destination);
                           open(null);
                           showMap('world', destination);
                         }}
@@ -1124,25 +1442,57 @@ export function Observatory() {
               </h2>
               {account ? (
                 <>
-                  <p>{atlasCount} of 8 atlas quests saved to your account.</p>
-                  <h3>Billing</h3>
-                  <p>
-                    {account.paid
-                      ? 'Lantern Guild membership active.'
-                      : 'No active guild membership.'}
-                  </p>
-                  <button className="secondary" onClick={() => changeScreen(() => open('billing'))}>
-                    View billing
-                  </button>
+                  <div className="account-stats">
+                    <div className="account-progress">
+                      <label htmlFor="account-mastery">Quests mastered</label>
+                      <span>
+                        {masteredCount} of {nodes.length}
+                      </span>
+                      <progress id="account-mastery" value={masteredCount} max={nodes.length} />
+                    </div>
+                    <div className="account-progress">
+                      <label htmlFor="account-constellations">Constellations cleared</label>
+                      <span>
+                        {clearedCount} of {constellations.length}
+                      </span>
+                      <progress
+                        id="account-constellations"
+                        value={clearedCount}
+                        max={constellations.length}
+                      />
+                    </div>
+                  </div>
+                  <section className="account-guild">
+                    <GuildEmblem />
+                    <div>
+                      <h3>{account.paid ? 'Lantern Guild member' : 'The Lantern Guild'}</h3>
+                      {account.paid ? (
+                        <p>Your lantern bears the guild seal.</p>
+                      ) : (
+                        <p>
+                          Trace a whisper through a model, search the Echo Library, and face the
+                          keepers of six guild constellations.
+                        </p>
+                      )}
+                    </div>
+                    {!account.paid && (
+                      <button className="gold" onClick={() => changeScreen(() => open('billing'))}>
+                        Join Lantern Guild <Sigil name="arrow" />
+                      </button>
+                    )}
+                  </section>
                   <button
-                    className="secondary"
+                    className="account-signout"
                     disabled={busy}
                     onClick={() =>
                       void run(async () => {
                         await api('logout', {});
                         setPaymentPending(false);
                         setAccount(null);
-                        select(0);
+                        const saved = loadPosition();
+                        select(saved?.quest ?? 0);
+                        setMapView(saved?.view ?? 'constellation');
+                        setMapArrival(null);
                         open(null);
                       })
                     }
@@ -1209,9 +1559,9 @@ export function Observatory() {
           )}
           {panel === 'billing' && account && (
             <>
-              <div className="overline">Lantern Guild</div>
+              <GuildEmblem />
               <h2 id="dialog-title" tabIndex={-1}>
-                Guild billing
+                {account.paid ? 'Lantern Guild member' : 'Join Lantern Guild'}
               </h2>
               <p>
                 {account.paid
@@ -1224,15 +1574,26 @@ export function Observatory() {
                   disabled={busy}
                   onClick={() =>
                     void run(async () => {
-                      const result = await api<{ url: string }>('checkout', {});
+                      const result = await api<{ url: string } | { account: Account }>(
+                        'checkout',
+                        {},
+                      );
+                      if ('account' in result) {
+                        setAccount(result.account);
+                        setPaymentPending(false);
+                        return;
+                      }
                       try {
-                        sessionStorage.setItem('laerred.guild-destination', String(selected));
+                        sessionStorage.setItem(
+                          'laerred.guild-destination',
+                          String(guildTarget ?? selected),
+                        );
                       } catch {}
                       window.location.assign(result.url);
                     })
                   }
                 >
-                  {paymentPending ? 'Continue checkout' : 'Join the guild · €29'}
+                  {paymentPending ? 'Continue checkout' : 'Join Lantern Guild · €29'}
                 </button>
               )}
               {paymentPending && (
@@ -1252,33 +1613,72 @@ export function Observatory() {
                 Tell us what went wrong. Your report is kept for up to 180 days; an email is
                 optional.
               </p>
-              <form className="bug-form" onSubmit={(event) => void sendBugReport(event)}>
-                <label htmlFor="bug-message">What happened?</label>
-                <textarea
-                  id="bug-message"
-                  required
-                  minLength={10}
-                  maxLength={3000}
-                  value={bugMessage}
-                  onChange={(event) => setBugMessage(event.target.value)}
-                />
-                <label htmlFor="bug-email">Email for a reply (optional)</label>
-                <input
-                  id="bug-email"
-                  type="email"
-                  maxLength={254}
-                  value={bugEmail}
-                  onChange={(event) => setBugEmail(event.target.value)}
-                />
-                {bugStatus && <p role="status">{bugStatus}</p>}
-                <button
-                  className="gold"
-                  disabled={busy || bugMessage.trim().length < 10}
-                  type="submit"
+              {reportSent ? (
+                <p role="status">{bugStatus}</p>
+              ) : (
+                <form
+                  className="bug-form"
+                  noValidate
+                  onSubmit={(event) => void sendBugReport(event)}
                 >
-                  Send report <Sigil name="arrow" />
-                </button>
-              </form>
+                  <label htmlFor="bug-message">What happened?</label>
+                  <textarea
+                    id="bug-message"
+                    name="message"
+                    required
+                    minLength={10}
+                    maxLength={3000}
+                    value={bugMessage}
+                    onChange={(event) => setBugMessage(event.target.value)}
+                  />
+                  <label htmlFor="bug-email">Email for a reply (optional)</label>
+                  <input
+                    id="bug-email"
+                    name="email"
+                    type="email"
+                    maxLength={254}
+                    value={bugEmail}
+                    onChange={(event) => setBugEmail(event.target.value)}
+                  />
+                  <fieldset className="raven-riddle" disabled={busy}>
+                    <legend>The raven keeper’s seal</legend>
+                    {riddle ? (
+                      <label>
+                        {riddle.question}
+                        <input
+                          required
+                          inputMode="numeric"
+                          pattern="[0-9]{1,2}"
+                          maxLength={2}
+                          name="count"
+                          placeholder="Your count"
+                          value={riddleAnswer}
+                          onChange={(e) => setRiddleAnswer(e.target.value)}
+                        />
+                      </label>
+                    ) : (
+                      <p role="status">
+                        {riddleError
+                          ? 'The keeper could not send a riddle.'
+                          : 'The keeper is counting the flock…'}
+                      </p>
+                    )}
+                    {!riddle && riddleError && (
+                      <button
+                        type="button"
+                        className="encounter-utility"
+                        onClick={() => retryRiddle((n) => n + 1)}
+                      >
+                        Retry loading seal
+                      </button>
+                    )}
+                  </fieldset>
+                  {bugStatus && <p role="status">{bugStatus}</p>}
+                  <button className="gold" disabled={busy || !riddle} type="submit">
+                    Send report <Sigil name="arrow" />
+                  </button>
+                </form>
+              )}
             </>
           )}
           {panel === 'journal' && (

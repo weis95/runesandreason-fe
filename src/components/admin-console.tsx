@@ -1,8 +1,10 @@
 'use client';
 
 import { api } from '@/lib/atlas';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
+import { OwnerQuestExplorer } from './owner-quest-explorer';
 import { Sigil } from './sigil';
 
 type Overview = {
@@ -95,7 +97,7 @@ export function AdminConsole() {
     return (
       <main className="admin-page">
         <Link className="admin-brand" href="/">
-          <Sigil name="star" size={28} /> RUNE &amp; REASON
+          <Image src="/icons/brand-rune.svg" width={28} height={28} alt="" /> RUNE &amp; REASON
         </Link>
         <section className="admin-login">
           <div className="overline">Owner access</div>
@@ -153,7 +155,7 @@ export function AdminConsole() {
     <main className="admin-page admin-dashboard">
       <header className="admin-header">
         <Link className="admin-brand" href="/">
-          <Sigil name="star" size={28} /> RUNE &amp; REASON
+          <Image src="/icons/brand-rune.svg" width={28} height={28} alt="" /> RUNE &amp; REASON
         </Link>
         <button className="secondary" onClick={() => void lock()}>
           Lock console
@@ -164,6 +166,7 @@ export function AdminConsole() {
         <h1>Observatory ledger</h1>
         <p>Updated {new Date(data.generatedAt).toLocaleString()}</p>
       </div>
+      <OwnerQuestExplorer />
       <section className="admin-metrics" aria-label="Platform insights">
         <article>
           <span>Opted-in browsers · 30 days</span>

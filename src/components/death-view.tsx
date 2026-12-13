@@ -43,8 +43,8 @@ export function DeathView({
         Respawning in {remaining} {remaining === 1 ? 'second' : 'seconds'}
       </p>
       <p className="death-help">
-        Review the explanation. Your completed quests are safe. You return with both health points
-        when the timer ends.
+        Review the explanation. Your completed quests are safe. You return to this quest with one
+        health when the timer ends.
       </p>
     </div>
   );

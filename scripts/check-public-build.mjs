@@ -4,7 +4,7 @@ import { join } from 'node:path';
 // Representative private material from each game, including the final boss scene.
 const privateText = [
   'Old flood charter',
-  'Ordinary passage · already covered',
+  'Nineteen dry trials already covered this case.',
   'A charcoal hound limps',
   'Rewrite tide table',
 ];

@@ -2,9 +2,6 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest';
 import { AnalyticsConsent, openPrivacyChoices } from './analytics-consent';
 
-vi.mock('@/lib/captcha', () => ({
-  captchaHeaders: async () => ({ 'x-captcha-token': 'test-proof' }),
-}));
 vi.mock('next/navigation', () => ({ usePathname: () => '/certificate/private-seal' }));
 afterEach(() => {
   vi.unstubAllGlobals();

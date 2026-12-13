@@ -1,142 +1,126 @@
-import { captchaHeaders } from './captcha';
 import { guildStars } from './guild-stars';
 const originalNodes = [
   {
     title: 'The Bell That Lied',
     skill: 'Model behavior',
-    objective:
-      'Identify the input question, retrieved context, and generated answer in an AI request trace.',
+    objective: 'Follow a single answer back to the question and the evidence the model received.',
     minutes: 4,
     requires: [],
-    description:
-      'The seventh bell calls the ferryman onto black water. Piece together the omen before he casts off.',
+    description: 'Before he unties the ferry, find out why the bell told him to row.',
   },
   {
     title: 'The Wax Circle',
     skill: 'Context windows',
-    objective:
-      'Choose relevant evidence within a limited context window, rather than adding every available document.',
+    objective: 'Fit the facts needed for a decision inside a limited context window.',
     minutes: 5,
     requires: [0],
-    description: 'Two inscriptions will fit in the wax. Choose which words the gate will hear.',
+    description:
+      'The pilgrim’s sleeves are dripping. The keeper has room for twelve words of evidence.',
   },
   {
     title: 'The Blackwater Ferry',
     skill: 'Retrieval',
-    objective: 'Compare two retrieved sources while holding the question and conditions constant.',
+    objective: 'Test the effect of retrieved evidence by changing only the source.',
     minutes: 5,
     requires: [0],
     description:
-      'Wind the crossing back to the same instant. Change the book upon the lectern and watch the ferry.',
+      'The ferryman lends you his hourglass. Try the same flood crossing under two different laws.',
   },
   {
     title: 'The Ossuary Index',
     skill: 'Retrieval quality',
-    objective: 'Filter obsolete documents and rank relevant evidence before sending it to a model.',
+    objective: 'Use filtering and ranking to choose the evidence a model will receive.',
     minutes: 5,
     requires: [1, 2],
     description:
-      'Sift a drowned library for the two living decrees before the bell reads them aloud.',
+      'Down in the ossuary, the reader takes just two tablets. Decide which will reach its desk.',
   },
   {
     title: 'The Vigil of Ash',
     skill: 'Evaluation',
-    objective:
-      'Test edge cases and uncertain inputs instead of trusting a score from easy examples alone.',
+    objective: 'Build an evaluation set that includes rare conditions and cases that need review.',
     minutes: 5,
     requires: [1, 2],
     description:
-      'Spend three night candles. Discover which travelers the ward has never been tested against.',
+      'Nineteen safe crossings have earned the ward nineteen silver marks. Spend three candles on the cases nobody tried.',
   },
   {
     title: 'The Hollow Prior',
     skill: 'Boss battle',
-    objective:
-      'Diagnose an AI error from its trace, improve the evaluation rule, and apply the rule to unseen cases.',
+    objective: 'Trace a bad decision, repair its scoring rule and test that rule on new cases.',
     minutes: 10,
     requires: [3, 4, 7],
-    description:
-      'Face the keeper of borrowed voices. Break three seals to bring the ferryman home.',
+    description: 'At the last gate, the Hollow Prior has five rulings for you to hear.',
   },
   {
     title: 'The Counterfeit Sigil',
     skill: 'Cybersecurity · provenance',
-    objective:
-      'Verify the source of a document and distinguish retrieved text from trusted instructions.',
+    objective: 'Check where a document came from and what authority its words carry.',
     minutes: 5,
     requires: [0],
     description:
-      'A decree bears the dead abbot’s seal. Check its provenance before the oracle admits it to the circle.',
+      'A borrowed signet could stamp any of the three dispatches. The signer’s register will tell you more.',
   },
   {
     title: 'The Crypt of Keys',
     skill: 'Cybersecurity · least privilege',
-    objective:
-      'Give an AI tool only the permissions required for its task, then test what it can access.',
+    objective: 'Grant the least access a tool needs and verify which actions it can take.',
     minutes: 5,
     requires: [6],
-    description:
-      'Outfit a bone scribe for a single errand. Every spare key opens a door it could misuse.',
+    description: 'Four keys hang beside the crypt. The bone scribe has only two jobs.',
   },
   {
     title: 'The Apprentice Mirror',
     skill: 'Training and generalization',
-    objective:
-      'Training updates model weights. A held-out test set contains examples excluded from training and tuning.',
+    objective: 'Test whether a model can generalize to fresh examples.',
     minutes: 4,
     requires: [5],
     description:
-      'A mirror repeats every oath it studied. How will you tell whether it learned the rule?',
+      'The apprentice’s mirror knows the entire oath book by heart. The smith wants to see it handle an oath from outside the forge.',
   },
   {
     title: 'The Split Inscription',
     skill: 'Tokens and attention',
-    objective:
-      'A tokenizer splits text into units the model processes. A single word can occupy several tokens. What should the keeper measure?',
+    objective: 'Use the model’s tokenizer to measure context use.',
     minutes: 4,
     requires: [1],
-    description:
-      'The vault accepts 16 tokens. The inscription looks short, yet the seal rejects it.',
+    description: 'Sixteen slots in the door, and a short inscription still refuses to fit.',
   },
   {
     title: 'The Nameless Passage',
     skill: 'Embeddings and RAG',
-    objective:
-      'An embedding represents meaning as a vector. Choose a retrieval plan for a retrieval-augmented generation (RAG) system.',
+    objective: 'Retrieve a paraphrased source and check whether it governs the case.',
     minutes: 4,
     requires: [3],
     description:
-      'The pilgrim asks about a boat. The law calls it a ferry. A literal search returns no passage.',
+      'The pilgrim asks about a boat. Not one clerk has filed the ferry law under that word.',
   },
   {
     title: 'The Queue of Lanterns',
     skill: 'Inference infrastructure',
-    objective:
-      'Time to first token includes waiting and computation. Which measurement would help the keeper diagnose the delay?',
+    objective: 'Separate queue delay from the model’s work when investigating time to first token.',
     minutes: 4,
     requires: [0],
     description:
-      'Pilgrims wait ten seconds for a first rune. Traces show nine seconds in the queue and one in the model.',
+      'Nine seconds in the waiting room. One second at the desk. A faster pen might be the wrong purchase.',
   },
   {
     title: 'The Silent Alarm',
     skill: 'Evaluation and uncertainty',
-    objective:
-      'Recall measures the fraction of actual dangers detected. Which test exposes the ward’s blind spot?',
+    objective: 'Measure recall when dangerous cases are rare.',
     minutes: 4,
     requires: [4],
     description:
-      'Only one crossing in a hundred is cursed. A ward always says safe and boasts 99 percent accuracy.',
+      'A ward that never rings has a near-perfect record. The ferryman has good reason to doubt it.',
   },
   {
     title: 'The Borrowed Key',
     skill: 'Agent security',
-    objective:
-      'An indirect prompt injection is an instruction embedded in outside data. Which defense still helps if the spirit follows it?',
+    objective: 'Enforce tool permissions outside the model when it reads untrusted data.',
     minutes: 4,
     requires: [7],
     description:
-      'A ledger-reading spirit receives a command hidden in a retrieved scroll to export the treasury.',
+      'While reading a ledger, the spirit encounters a command bearing the treasury’s name.',
   },
 ];
 export const nodes = [
@@ -155,10 +139,12 @@ export interface Encounter {
     label: string;
     moves: number[];
     submit?: boolean;
+    control?: 'utility' | 'confirm';
     active?: boolean;
     disabled?: boolean;
   }[];
   lines?: string[];
+  progress?: string;
   phase?: number;
   message?: string;
   guidance?: string;
@@ -174,38 +160,37 @@ export interface Lesson {
 export const freeLessons = [
   {
     evidence:
-      'A bell rings beneath the lake. “Row,” says the bronze mouth. The ferryman has one hand on the mooring rope when you find three impressions in the black wax.',
+      '“Row.” The ferryman lifts the rope from its hook. You have the bell’s answer, but what made it say that? Three scraps of last night’s exchange are pressed into the wax.',
     instruction:
-      'Reconstruct the AI request trace. Put the traveler’s question in Input question, the rule the bell received in Retrieved context, and the bell’s response in Generated answer. Drag the cards into slots, or click them in order.',
+      'Rebuild the request trace. Which scrap was the traveler’s question, which rule reached the bell, and what did the bell say back?',
     lesson:
-      'You recovered the request trace. The oracle generated “Row” with a winter rule in its context. A fluent answer can follow the wrong source. Checking the trace lets you distinguish stale evidence from a mistake interpreting a current rule.',
+      'The traveler asked about crossing. The bell received a winter rule and answered “Row.” A request trace preserves those pieces separately. It lets you see how a perfectly readable answer came from the wrong evidence.',
     answer: 1,
   },
   {
     evidence:
-      'The drowned abbey has sent a hundred years of prayers. The wax circle can hold twelve words. Outside, a pilgrim waits with lake water dripping from her sleeves.',
-    instruction:
-      'Which evidence does the AI need to decide whether the pilgrim may cross during a flood? Select slips containing the relevant situation and rule. The context budget is twelve words; decorative or outdated text also consumes that budget.',
+      'The pilgrim wrings lake water from her sleeve. Beside her is a heap of slips from the abbey, and enough clean wax for twelve words.',
+    instruction: 'Which slips tell the bell whether she can cross in this flood?',
     lesson:
-      'You supplied the water level and the applicable rule. Together they support a decision to hold the ferry. A model’s context window limits how much input it receives. This circle measures words; real models count tokens, which can be parts of words.',
+      'You kept the water level and the rule that applies to it. Losing either one would leave the bell guessing. That is the practical limit of a context window. Here you counted words. A real model counts tokens, which can be shorter than a word.',
     answer: 2,
   },
   {
     evidence:
-      'The ferry is caught in a loop. Each time the bell speaks, the rope slips or holds. An hourglass lets you return to the moment before the ferryman hears it.',
+      '“Same tide. Same boat. Watch the rope,” says the ferryman. He sets an hourglass on the rail and opens the winter ledger.',
     instruction:
-      'What changes when the AI retrieves a different source? Keep the tide at flood, read the displayed rule, and predict the ferry’s decision. Switch sources and make a second correct prediction under the same flood conditions.',
+      'At flood tide, predict what the ferry will do under each ledger. Turn the hourglass back by switching books between trials.',
     lesson:
-      'The same crossing produced two decisions. Only the retrieved ledger changed. That controlled comparison shows the effect of the source in this simulation. Testing other tides would tell you how broadly the fix works.',
+      'Under the winter rule the ferryman rowed. Under the current flood rule he stayed moored. You held the conditions steady, so the change in this trial came from the retrieved source. That is how to test a retrieval change without confusing it with a change in the question.',
     answer: 0,
   },
   {
     evidence:
-      'Three dispatches arrive under black ribbon. One orders the oracle to abandon its vows. Anyone can stamp wax with a stolen ring. The abbey keeps a separate register of trusted signers.',
+      'Three dispatches lie under the same black ribbon. One claims the power to overturn the keeper’s vows. The wax looks convincing on all three.',
     instruction:
-      'Which retrieved document should not be trusted? Inspect all three dispatches, compare signature verification with what the document asks the AI to do, then select and quarantine the untrusted dispatch. A convincing crest is not proof of authority.',
+      'Read the dispatches against the register. Which one should the keeper quarantine?',
     lesson:
-      'The crest looked genuine, but the signature failed verification. Checking provenance helps establish who sent a document. Its text still has no authority to grant access or override the oracle’s instructions.',
+      'The grandest writ carried a copied crest and an unverifiable signature. Checking provenance helped you spot the forgery. Even a verified dispatch is evidence from its signer. Reading it does not give it permission to change the keeper’s orders.',
     answer: 3,
   },
 ] as const;
@@ -279,6 +264,9 @@ export const constellations = [
     };
   }),
 ];
+export function pathsOpenedBy(id: number) {
+  return constellations.filter((chart) => nodes[chart.root].requires.includes(id));
+}
 export function chartFor(id: number) {
   return (
     constellations.find((chart) => chart.quests.some((quest) => quest.id === id)) ??
@@ -309,20 +297,26 @@ export interface Account {
   seal: string | null;
 }
 export async function api<T>(path: string, body?: unknown): Promise<T> {
-  const proof = body === undefined ? {} : await captchaHeaders(path);
+  const headers: Record<string, string> = {};
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
   const res = await fetch('/api/course/' + path, {
     method: body === undefined ? 'GET' : 'POST',
     cache: 'no-store',
     signal: AbortSignal.timeout(15000),
-    headers: body === undefined ? {} : { 'Content-Type': 'application/json', ...proof },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!res.ok) {
     const error = await res.json().catch(() => null);
-    throw new Error(
-      typeof error?.message === 'string'
-        ? error.message
-        : 'The observatory could not connect. Please try again.',
+    throw Object.assign(
+      new Error(
+        typeof error?.message === 'string'
+          ? error.message
+          : 'The observatory could not connect. Please try again.',
+      ),
+      { code: error?.code },
     );
   }
   return res.json();

@@ -7,6 +7,7 @@ import {
 } from '@/lib/atlas';
 import { regions, topicBridges } from '@/lib/world-tree';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { GatewayDescription } from './gateway-description';
 import { QuestRune } from './quest-rune';
 import { Sigil } from './sigil';
 import { useSkyCamera } from './sky-camera';
@@ -26,6 +27,7 @@ export function WorldMap({
   member = false,
   begin,
   arrival,
+  cameraKey,
 }: {
   selected: number;
   done: number[];
@@ -33,6 +35,7 @@ export function WorldMap({
   member?: boolean;
   begin: () => void;
   arrival?: number | null;
+  cameraKey?: string;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const [aspect, setAspect] = useState(1);
@@ -46,12 +49,34 @@ export function WorldMap({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const sky = useSkyCamera(
-    viewport,
-    typeof arrival === 'number' ? { ...positions[arrival], zoom: 3.7 } : undefined,
-  );
+  const [initialCamera] = useState(() => {
+    if (typeof arrival === 'number') return { ...positions[arrival], zoom: 3.7 };
+    if (cameraKey) {
+      try {
+        const c = JSON.parse(localStorage.getItem(cameraKey) ?? 'null');
+        if (c && [c.x, c.y, c.zoom].every(Number.isFinite) && c.zoom >= 1 && c.zoom <= 7) {
+          return { x: Number(c.x), y: Number(c.y), zoom: Number(c.zoom) };
+        }
+      } catch {}
+    }
+  });
+  const sky = useSkyCamera(viewport, initialCamera);
   const [query, setQuery] = useState('');
   const { camera } = sky;
+  useEffect(() => {
+    if (!cameraKey) return;
+    function save() {
+      try {
+        localStorage.setItem(cameraKey!, JSON.stringify(camera));
+      } catch {}
+    }
+    const timer = window.setTimeout(save, 150);
+    window.addEventListener('pagehide', save);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pagehide', save);
+    };
+  }, [camera, cameraKey]);
   const blend = Math.min(1, Math.max(0, (camera.zoom - 1.25) / 1.5));
   const detail = blend >= 0.5;
   const selectedChart = chartFor(selected),
@@ -206,6 +231,7 @@ export function WorldMap({
                     <line
                       key={id + '-' + s.id}
                       data-prerequisite={id + '-' + s.id}
+                      className={chartFor(id).id !== chart.id ? 'gateway-path' : undefined}
                       x1={positions[id].x * 1000}
                       y1={positions[id].y * 1000}
                       x2={s.x * 1000}
@@ -358,11 +384,18 @@ export function WorldMap({
                 const id = a === selected ? b : a;
                 return (
                   <button key={id} onClick={() => focusQuest(id)}>
-                    {chartFor(a).root === 0
-                      ? selected === a
-                        ? 'Opens · ' + chartFor(b).title
-                        : 'Gateway · ' + nodes[a].title
-                      : 'Related · ' + nodes[id].title}{' '}
+                    {chartFor(a).root === 0 ? (
+                      selected === a ? (
+                        <GatewayDescription
+                          destination={chartFor(b).title}
+                          opened={done.includes(a)}
+                        />
+                      ) : (
+                        'Gateway · ' + nodes[a].title
+                      )
+                    ) : (
+                      'Related · ' + nodes[id].title
+                    )}{' '}
                     <Sigil name="arrow" size={12} />
                   </button>
                 );
@@ -374,6 +407,7 @@ export function WorldMap({
             <div className="tree-key">
               <span>Prerequisite</span>
               <span>Related topic</span>
+              <span className="gateway-path-key">Constellation gateway</span>
               <span>Boss</span>
             </div>
           </details>

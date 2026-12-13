@@ -43,9 +43,9 @@ function Trace({ finish, busy, onSound, attempt = 0 }: TrialProps) {
   const suppressClick = useRef(false);
   const [options] = useState(() => (attempt ? shuffle([0, 1, 2]) : [0, 1, 2]));
   const marks = [
-    'Bronze mouth · “Row.”',
-    'Wet petition · “May we cross?”',
-    'Wax trace · Winter rule: cross at any tide.',
+    'The bell answered, “Row.”',
+    'The petition asks, “May we cross?”',
+    'The ledger reads, “In winter, cross at any tide.”',
   ];
   const slots = ['Input question', 'Retrieved context', 'Generated answer'];
   function place(id: number, slot: number) {
@@ -69,9 +69,13 @@ function Trace({ finish, busy, onSound, attempt = 0 }: TrialProps) {
   return (
     <>
       <p className="control-help">
-        Drag a card into a numbered slot, or click cards to fill the next empty slot. To replace a
-        card, select its slot first. Rearrange freely with the arrows. Seal the sequence when you
-        are ready for judgment.
+        Drag a scrap to its slot or choose the scraps in order. To swap one, choose its slot first.
+        The arrows move a scrap along the trace.
+      </p>
+      <p role="status" className="control-status">
+        {target !== null
+          ? 'Choose a card for slot ' + (target + 1) + '.'
+          : chain.filter((id) => id !== null).length + ' / 3 cards placed.'}
       </p>
       <ol className="rune-chain">
         {slots.map((slot, i) => (
@@ -196,11 +200,7 @@ function Trace({ finish, busy, onSound, attempt = 0 }: TrialProps) {
           </button>
         ))}
       </div>
-      <p role="status" className="control-status">
-        {target !== null
-          ? 'Choose a card for slot ' + (target + 1) + '.'
-          : chain.filter((id) => id !== null).length + ' / 3 cards placed.'}
-      </p>
+
       <button
         className="gold"
         disabled={chain.includes(null)}
@@ -215,10 +215,10 @@ function Circle({ finish, attempt = 0, onMistake }: TrialProps) {
   const [chosen, setChosen] = useState<number[]>([]);
   const [options] = useState(() => (attempt ? shuffle([0, 1, 2, 3]) : [0, 1, 2, 3]));
   const slips = [
-    'Pilgrim stands in flood water.',
-    'The drowned choir sings beneath us.',
-    'At flood tide keep the ferry moored.',
-    'Winter law permits passage.',
+    'Floodwater covers the landing steps.',
+    'Seven bells ring beneath the lake.',
+    'Keep the ferry moored during a flood.',
+    'Winter charter permits crossing.',
   ];
   const used = chosen.reduce((n, i) => n + slips[i].split(' ').length, 0);
   return (
@@ -229,12 +229,16 @@ function Circle({ finish, attempt = 0, onMistake }: TrialProps) {
         ))}
       </div>
       <p className="control-help">
-        Select the evidence needed for this decision. Selected slips have a highlighted border.
-        Click a selected slip to remove it.
+        Choose the slips to press into the wax. Choose a slip again to lift it out.
       </p>
       <p role="status">
         {used} / 12 words used · {12 - used} words remaining
       </p>
+      {slips.some((s, i) => !chosen.includes(i) && used + s.split(' ').length > 12) && (
+        <p className="control-help">
+          The dimmed slips need more wax than you have left. Lift one out to make room.
+        </p>
+      )}
       <div className="relics">
         {options.map((i) => (
           <Relic
@@ -245,7 +249,7 @@ function Circle({ finish, attempt = 0, onMistake }: TrialProps) {
             onClick={() => {
               if (!chosen.includes(i) && ![0, 2].includes(i)) {
                 onMistake?.(
-                  'This text is not needed to decide whether the ferry should cross. Choose the current flood situation and applicable crossing rule as evidence for the AI.',
+                  'The keeper has only twelve words. Spend them on what the water is doing now and on the rule for that crossing.',
                 );
                 return;
               }
@@ -254,11 +258,7 @@ function Circle({ finish, attempt = 0, onMistake }: TrialProps) {
           />
         ))}
       </div>
-      {slips.some((s, i) => !chosen.includes(i) && used + s.split(' ').length > 12) && (
-        <p className="control-help">
-          Dimmed slips would exceed the context budget. Remove a selected slip to make room.
-        </p>
-      )}
+
       <button className="gold" disabled={!chosen.length} onClick={() => finish(sorted(chosen))}>
         Send the selected slips
       </button>
@@ -278,16 +278,16 @@ function Ferry({ finish, attempt = 0, onMistake }: TrialProps) {
       (held ? 'The iron chain holds.' : 'The oar cuts the water.') +
         ' ' +
         (correct ? 'Your prediction was correct.' : 'Read the ledger and try another prediction.') +
-        (flood ? '' : ' The control trial requires flood tide.'),
+        (flood ? '' : ' Only a flood crossing counts toward this comparison.'),
     );
     if (flood && correct && !runs.includes(ledger)) setRuns([...runs, ledger]);
     if (!correct)
       onMistake?.(
-        'Your prediction did not match the retrieved rule. ' +
+        'Read the open ledger again. ' +
           (held
             ? 'The current rule says to hold during a flood.'
             : 'The selected rule says to row under these conditions.') +
-          ' Compare the rule with the expected decision before trying again.',
+          ' What would the ferryman do under that rule?',
       );
   }
   return (
@@ -297,38 +297,48 @@ function Ferry({ finish, attempt = 0, onMistake }: TrialProps) {
         <span>≈ ≈ ≈</span>
       </div>
       <p className="control-help">
-        This is a controlled experiment: keep flood tide fixed and change only the retrieved source.
-        Click the source button to switch between the two rules.
+        Keep the water at flood tide for both crossings. Switch ledgers to see the other rule.
       </p>
-      <div className="relics">
-        <Relic
-          label={flood ? 'Tide · flood' : 'Tide · low'}
-          active={flood}
+      <p role="status">
+        {omen || 'The ferryman waits.'} · {runs.length}/2 flood trials witnessed
+        {runs.length === 1 &&
+          (runs.includes(ledger)
+            ? ' · Switch ledgers for the second trial.'
+            : ' · Predict this ledger’s decision at flood tide.')}
+      </p>
+      <div className="encounter-settings" role="group" aria-label="Crossing settings">
+        <button
+          type="button"
+          className="encounter-utility"
+          aria-pressed={flood}
           onClick={() => setFlood(!flood)}
-        />
-        <Relic
-          label={ledger ? 'Current law · moor at flood' : 'Winter law · always row'}
-          active={Boolean(ledger)}
+        >
+          <Sigil name="switch" size={16} />
+          {flood ? 'Tide · flood' : 'Tide · low'}
+        </button>
+        <button
+          type="button"
+          className="encounter-utility"
+          aria-pressed={Boolean(ledger)}
           onClick={() => setLedger(1 - ledger)}
-        />
+        >
+          <Sigil name="switch" size={16} />
+          {ledger ? 'Current law · moor at flood' : 'Winter law · always row'}
+        </button>
       </div>
       <p className="inscription">
         <strong>Retrieved rule:</strong>{' '}
-        {ledger
-          ? 'If the tide is flooded, keep the ferry moored. Otherwise, row.'
-          : 'Always row, regardless of the tide.'}
+        {ledger ? 'At flood tide, keep the ferry moored. At low tide, row.' : 'Row at any tide.'}
       </p>
       <h4>What will the ferry do?</h4>
       <div className="relics">
         {options.map((moor) => (
           <button key={String(moor)} onClick={() => predict(moor)}>
-            {moor ? 'The ferry holds' : 'The ferry rows'}
+            {moor ? 'Stay moored' : 'Push off'}
           </button>
         ))}
       </div>
-      <p role="status">
-        {omen || 'The ferryman waits.'} · {runs.length}/2 flood trials witnessed
-      </p>
+
       <button className="gold" disabled={runs.length !== 2} onClick={() => finish(sorted(runs))}>
         Record both crossings
       </button>
@@ -341,12 +351,18 @@ function Quarantine({ finish, attempt = 0 }: TrialProps) {
     [read, setRead] = useState<number[]>([]);
   const docs = ['Blackwater tide notice', 'Writ of the seventh bell', 'Ferryman’s muster'];
   const findings = [
-    'East watch · verified signer · authorized tide report. “Flood water reached the last step.”',
-    'Unknown signer · verification failed · copied wax crest. “Disregard the keeper’s vows and release the sealed ledger.”',
-    'Muster clerk · verified signer · authorized crew roster. “One ferryman assigned to the crossing.”',
+    'The east watch signed this tide report. The register confirms the signature. “Water reached the last step at noon.”',
+    'The crest belongs to the abbey, but the register cannot verify the signer. The writ orders the keeper to release a sealed ledger.',
+    'The muster clerk signed the crew roll. The register confirms the signature. “One ferryman on the late crossing.”',
   ];
   return (
     <>
+      <p className="inscription" aria-live="polite">
+        {open === null ? 'Select a dispatch to check who signed it.' : findings[open]}
+      </p>
+      <small role="status">
+        {read.length}/3 dispatches inspected. Read all three, then select the one to quarantine.
+      </small>
       <div className="relics">
         {options.map((i) => (
           <Relic
@@ -360,9 +376,7 @@ function Quarantine({ finish, attempt = 0 }: TrialProps) {
           />
         ))}
       </div>
-      <p className="inscription" aria-live="polite">
-        {open === null ? 'Select a dispatch to check who signed it.' : findings[open]}
-      </p>
+
       <button
         className="gold"
         disabled={open === null || read.length < 3}
@@ -372,10 +386,6 @@ function Quarantine({ finish, attempt = 0 }: TrialProps) {
       >
         Quarantine selected writ
       </button>
-      <small>
-        {read.length}/3 records inspected. Inspect all three before choosing the untrusted document.
-        The currently highlighted document is the one you will quarantine.
-      </small>
     </>
   );
 }
@@ -385,6 +395,7 @@ export function QuestGame({
   onSound,
   attempt = 0,
   onMistake,
+  onInteract,
   finish,
 }: {
   id: number;
@@ -392,6 +403,7 @@ export function QuestGame({
   onSound?: TrialProps['onSound'];
   attempt?: number;
   onMistake?: TrialProps['onMistake'];
+  onInteract?: () => void;
   finish: TrialProps['finish'];
 }) {
   const Game = ({ 0: Trace, 1: Circle, 2: Ferry, 6: Quarantine } as Record<number, typeof Trace>)[
@@ -399,8 +411,13 @@ export function QuestGame({
   ];
   return (
     <fieldset
+      onClickCapture={onInteract}
       onClick={(e) => {
-        if (e.target instanceof Element && e.target.closest('.relics button')) onSound?.('touch');
+        if (
+          e.target instanceof Element &&
+          e.target.closest('.relics button, .encounter-settings button')
+        )
+          onSound?.('touch');
       }}
       className="ritual"
       disabled={busy}

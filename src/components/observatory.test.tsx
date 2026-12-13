@@ -1,10 +1,11 @@
+import { nodes } from '@/lib/atlas';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Observatory } from './observatory';
+import { useObservatoryAudio } from './use-observatory-audio';
 
-vi.mock('@/lib/captcha', () => ({
-  captchaHeaders: async () => ({ 'x-captcha-token': 'test-proof' }),
-}));
+vi.mock('./use-observatory-audio', { spy: true });
+
 async function click(name: string | RegExp) {
   fireEvent.click(await screen.findByRole('button', { name }));
 }
@@ -12,8 +13,8 @@ function expectDialog(name: string) {
   return screen.findByRole('dialog', { name });
 }
 async function finishWax() {
-  await click('Pilgrim stands in flood water.');
-  await click('At flood tide keep the ferry moored.');
+  await click('Floodwater covers the landing steps.');
+  await click('Keep the ferry moored during a flood.');
   await click('Send the selected slips');
   await click('Continue to The Blackwater Ferry');
 }
@@ -45,6 +46,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 it('submits a guest bug report from the footer and confirms receipt', async () => {
+  vi.mocked(fetch).mockImplementation(async (path) =>
+    Response.json(
+      path === '/api/course/feedback/riddle'
+        ? { id: 'riddle-id', question: 'How many ravens remain?' }
+        : { account: null },
+    ),
+  );
   render(<Observatory />);
   fireEvent.click(
     within(document.querySelector('footer')!).getByRole('button', { name: 'Report a bug' }),
@@ -52,12 +60,58 @@ it('submits a guest bug report from the footer and confirms receipt', async () =
   const form = within(await expectDialog('Report a bug'));
   const message = 'The ferry rune overlaps the next quest.';
   fireEvent.change(form.getByLabelText('What happened?'), { target: { value: message } });
+  fireEvent.change(await form.findByLabelText('How many ravens remain?'), {
+    target: { value: '4' },
+  });
   fireEvent.click(form.getByRole('button', { name: 'Send report' }));
   expect(await form.findByText(/Report received/)).toBeVisible();
   expect(fetch).toHaveBeenCalledWith(
     '/api/course/feedback',
-    expect.objectContaining({ method: 'POST', body: JSON.stringify({ message }) }),
+    expect.objectContaining({
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, riddle: 'riddle-id', answer: 4 }),
+    }),
   );
+});
+it('keeps the assigned seal and hides bug reporting across reloads for thirty minutes after a wrong answer', async () => {
+  const served = vi.fn(async (path) => {
+    if (path === '/api/course/feedback/riddle')
+      return Response.json({
+        id: 'riddle-id',
+        question: 'How many ravens remain?',
+        expires: Date.now() + 600000,
+      });
+    if (path === '/api/course/feedback')
+      return Response.json({ code: 'RIDDLE_WRONG', message: 'Wrong count.' }, { status: 400 });
+    return Response.json({ account: null });
+  });
+  vi.stubGlobal('fetch', served);
+  const first = render(<Observatory />);
+  await click('Report a bug');
+  await screen.findByLabelText('How many ravens remain?');
+  expect(screen.queryByRole('button', { name: 'New riddle' })).toBeNull();
+  await click('Close');
+  await click('Report a bug');
+  expect(served.mock.calls.filter(([path]) => path === '/api/course/feedback/riddle')).toHaveLength(
+    1,
+  );
+  fireEvent.change(screen.getByLabelText('What happened?'), {
+    target: { value: 'The ferry rune is missing.' },
+  });
+  fireEvent.change(screen.getByLabelText('How many ravens remain?'), { target: { value: '99' } });
+  await click('Send report');
+  await act(async () => {});
+  expect(screen.queryByRole('dialog', { name: 'Report a bug' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Report a bug' })).toBeNull();
+  first.unmount();
+  vi.useFakeTimers();
+  render(<Observatory />);
+  expect(screen.queryByRole('button', { name: 'Report a bug' })).toBeNull();
+  await act(async () => {
+    vi.advanceTimersByTime(30 * 60000);
+  });
+  expect(screen.getByRole('button', { name: 'Report a bug' })).toBeVisible();
 });
 describe('next quest navigation', () => {
   it('restores an unfinished death penalty after reloading a browser-only quest', async () => {
@@ -132,6 +186,7 @@ describe('next quest navigation', () => {
     await screen.findByRole('button', { name: 'Traveler' });
     await click('Begin quest');
     await screen.findByRole('button', { name: 'Wrong diagnosis' });
+    expect(screen.getByText('Health 2 / 2')).toBeVisible();
     vi.useFakeTimers();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Wrong diagnosis' })));
     expect(screen.getByText('Health 1 / 2')).toBeVisible();
@@ -144,21 +199,22 @@ describe('next quest navigation', () => {
     expect(retryOrder).not.toEqual([0, 1, 2, 3, 4]);
     expect([...(retryOrder ?? [])].sort()).toEqual([0, 1, 2, 3, 4]);
     expect(screen.getByText('Deaths in this quest: 1')).toBeVisible();
+    expect(screen.getByText('Health 1 / 2')).toBeVisible();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'New trial' })));
+    expect(screen.getByRole('heading', { name: 'You died' })).toBeVisible();
+    expect(reported).toBe(2);
   });
   it('applies death penalties to a non-boss quest, saves its count, and shuffles the retry', async () => {
     render(<Observatory />);
     await click('Begin quest');
-    const firstWrong = await screen.findByRole('button', { name: 'Bronze mouth · “Row.”' });
+    const firstWrong = await screen.findByRole('button', { name: 'The bell answered, “Row.”' });
+    expect(screen.getByText('Health 1 / 1')).toBeVisible();
     vi.useFakeTimers();
     fireEvent.click(firstWrong);
-    fireEvent.click(screen.getByRole('button', { name: 'Wet petition · “May we cross?”' }));
+    fireEvent.click(screen.getByRole('button', { name: 'The petition asks, “May we cross?”' }));
     fireEvent.click(
-      screen.getByRole('button', { name: 'Wax trace · Winter rule: cross at any tide.' }),
+      screen.getByRole('button', { name: 'The ledger reads, “In winter, cross at any tide.”' }),
     );
-    await act(async () =>
-      fireEvent.click(screen.getByRole('button', { name: 'Seal the sequence' })),
-    );
-    expect(screen.getByText('Health 1 / 2')).toBeVisible();
     await act(async () =>
       fireEvent.click(screen.getByRole('button', { name: 'Seal the sequence' })),
     );
@@ -180,9 +236,9 @@ describe('next quest navigation', () => {
       .filter((button) => button.classList.contains('relic'))
       .map((button) => button.textContent);
     expect(cards).not.toEqual([
-      'Bronze mouth · “Row.”',
-      'Wet petition · “May we cross?”',
-      'Wax trace · Winter rule: cross at any tide.',
+      'The bell answered, “Row.”',
+      'The petition asks, “May we cross?”',
+      'The ledger reads, “In winter, cross at any tide.”',
     ]);
   });
   it('inspects world-map quests and returns journal selections to the local constellation', async () => {
@@ -209,6 +265,52 @@ describe('next quest navigation', () => {
       'true',
     );
   });
+  it.each([true, false])('shows the account membership state when paid is %s', async (paid) => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({
+        account: {
+          name: 'Traveler',
+          paid,
+          completed: paid ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [0, 1, 2, 3, 4, 5, 6],
+          seal: null,
+        },
+      }),
+    );
+    render(<Observatory />);
+    const profile = await screen.findByRole('button', { name: 'Traveler' });
+    expect(profile.firstElementChild?.matches(paid ? 'img.guild-emblem' : '.traveler-mark')).toBe(
+      true,
+    );
+    fireEvent.click(profile);
+    const dialog = within(await expectDialog('Traveler'));
+    const progress = dialog.getByRole('progressbar', { name: 'Quests mastered' });
+    expect(progress).toHaveAttribute('value', paid ? '9' : '7');
+    expect(progress).toHaveAttribute('max', String(nodes.length));
+    const cleared = dialog.getByRole('progressbar', { name: 'Constellations cleared' });
+    expect(cleared).toHaveAttribute('value', paid ? '1' : '0');
+    expect(cleared).toHaveAttribute('max', '7');
+    expect(dialog.queryByText('View billing')).toBeNull();
+    if (paid) {
+      expect(dialog.getByRole('heading', { name: 'Lantern Guild member' })).toBeVisible();
+      expect(dialog.queryByRole('button', { name: 'Join Lantern Guild' })).toBeNull();
+    } else {
+      fireEvent.click(dialog.getByRole('button', { name: 'Join Lantern Guild' }));
+      expect(await expectDialog('Join Lantern Guild')).toBeVisible();
+    }
+  });
+  it('prompts a signed-in nonmember on selecting an outer quest from map search', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ account: { name: 'Traveler', paid: false, completed: [], seal: null } }),
+    );
+    render(<Observatory />);
+    await screen.findByRole('button', { name: 'Traveler' });
+    await click('World map');
+    const search = screen.getByRole('searchbox');
+    fireEvent.change(search, { target: { value: nodes[59].title } });
+    fireEvent.click(screen.getByText(nodes[59].title, { selector: '.sky-search strong' }));
+    expect(await expectDialog('Join Lantern Guild')).toBeVisible();
+    expect(fetch).not.toHaveBeenCalledWith('/api/course/quest/59', expect.anything());
+  });
   it('routes a locked constellation through registration to billing', async () => {
     vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
@@ -223,15 +325,13 @@ describe('next quest navigation', () => {
     render(<Observatory />);
     await click('World map');
     await click('The Iron Spire');
-    expect(screen.getByRole('button', { name: 'The Queue of Lanterns' })).toBeEnabled();
-    await click('Enter the guildhall');
     await expectDialog('Save your progress');
     fireEvent.change(screen.getByLabelText('Certificate name'), { target: { value: 'Traveler' } });
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'test@example.test' } });
     fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'example-password' } });
     await click('Create account');
-    expect(await expectDialog('Guild billing')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Join the guild · €29' })).toBeEnabled();
+    expect(await expectDialog('Join Lantern Guild')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Join Lantern Guild · €29' })).toBeEnabled();
   });
   it('shows saved completion dates and labels older journal entries honestly', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(
@@ -260,27 +360,27 @@ describe('next quest navigation', () => {
       'Deaths: 2',
     );
   });
-  it('shows the account menu without a player icon and with a chevron', async () => {
+  it('shows the traveler rune and account menu chevron for a guest', async () => {
     render(<Observatory />);
     const profile = await screen.findByRole('button', { name: 'Guest' });
-    expect(profile.querySelector('svg')).toBeNull();
+    expect(profile.querySelector('.traveler-mark svg')).toBeInTheDocument();
     expect(profile.querySelector('.profile-chevron')).not.toBeNull();
   });
   it('plays the outer halls continuously through the account invitation and into the inner archive', async () => {
     render(<Observatory />);
     await click('Begin quest');
-    await click('Wet petition · “May we cross?”');
-    await click('Wax trace · Winter rule: cross at any tide.');
-    await click('Bronze mouth · “Row.”');
+    await click('The petition asks, “May we cross?”');
+    await click('The ledger reads, “In winter, cross at any tide.”');
+    await click('The bell answered, “Row.”');
     await click('Seal the sequence');
     await click('Continue to The Wax Circle');
     expect(await expectDialog('The Wax Circle')).toBeVisible();
     await finishWax();
     expect(await expectDialog('Keep your progress')).toBeVisible();
     await click('Keep playing');
-    await click('The ferry rows');
+    await click('Push off');
     await click('Winter law · always row');
-    await click('The ferry holds');
+    await click('Stay moored');
     await click('Record both crossings');
     await click('Continue to The Counterfeit Sigil');
     await click('Blackwater tide notice');
@@ -411,7 +511,9 @@ describe('next quest navigation', () => {
       ),
     );
     expect(await expectDialog('The Bell That Lied')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Wet petition · “May we cross?”' })).toBeEnabled();
+    expect(
+      screen.getByRole('button', { name: 'The petition asks, “May we cross?”' }),
+    ).toBeEnabled();
   });
   it('keeps the session and earned quests when payment verification is unavailable', async () => {
     const account = { name: 'Traveler', completed: [0, 1, 2, 6], paid: false, seal: null };
@@ -425,6 +527,124 @@ describe('next quest navigation', () => {
     expect(screen.getByText('4 / 8')).toBeVisible();
     await click('Check guild payment');
     await screen.findByRole('button', { name: 'Begin quest' });
+  });
+  it('opens a guild path on the front page as soon as its gateway quest is complete', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false })),
+    );
+    const account = { name: 'Traveler', completed: [], paid: true, seal: null };
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(Response.json({ account }))
+      .mockResolvedValueOnce(
+        Response.json({ correct: true, account: { ...account, completed: [0] } }),
+      );
+    render(<Observatory />);
+    await screen.findByRole('button', { name: 'Traveler' });
+    expect(screen.queryByRole('navigation', { name: 'Open constellation paths' })).toBeNull();
+    const tree = within(screen.getByRole('region', { name: 'Interactive skill tree' }));
+    const gateway = tree.getByRole('button', { name: 'The Bell That Lied' });
+    expect(gateway.querySelector('.gateway-triangle')).toBeInTheDocument();
+    expect(gateway).toHaveAttribute('title', '🔒 Opens a path to The Iron Spire');
+    expect(gateway).toHaveAccessibleDescription(/Opens a path to The Iron Spire/);
+    expect(
+      within(document.getElementById('selected-quest')!).getByText('Opens a path to The Iron Spire')
+        .firstElementChild?.tagName,
+    ).toBe('svg');
+    expect(
+      tree.getByRole('button', { name: 'The Blackwater Ferry' }).querySelector('.gateway-triangle'),
+    ).toBeNull();
+    await click('Begin quest');
+    expect(screen.queryByText('AI learning goal')).toBeNull();
+    await click(/The petition asks/);
+    await click(/The ledger reads/);
+    await click(/The bell answered/);
+    await click('Seal the sequence');
+    expect(await screen.findByRole('heading', { name: 'Quest completed' })).toBeVisible();
+    expect(screen.getByText('AI learning goal')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'What you learned' })).toBeVisible();
+    await click('Close');
+    fireEvent.click(gateway);
+    expect(gateway).toHaveAttribute('title', '🔓 Path opened to The Iron Spire');
+    expect(gateway).toHaveAccessibleDescription(/Mastered.*Path opened to The Iron Spire/);
+    expect(
+      within(document.getElementById('selected-quest')!).getByText('Path opened to The Iron Spire')
+        .firstElementChild?.tagName,
+    ).toBe('svg');
+    const paths = within(screen.getByRole('navigation', { name: 'Open constellation paths' }));
+    expect(paths.queryByText('The Whisper Vault')).toBeNull();
+    fireEvent.click(paths.getByRole('button', { name: /The Iron Spire/ }));
+    expect(screen.getByRole('heading', { name: 'The Iron Spire', level: 1 })).toBeVisible();
+    expect(screen.getByText('0 / 16')).toBeVisible();
+    expect(useObservatoryAudio).toHaveBeenLastCalledWith('ambient', 11);
+    expect(screen.getByRole('button', { name: 'Begin quest' })).toBeEnabled();
+    await click(/The Inference Atlas.*Return to the crossing paths/);
+    expect(screen.getByRole('heading', { name: 'The Inference Atlas', level: 1 })).toBeVisible();
+    expect(useObservatoryAudio).toHaveBeenLastCalledWith('ambient', 0);
+  });
+  it('preserves the membership gate on a path opened by a guest', async () => {
+    localStorage.setItem('laerred.atlas.v1', '[1,-1,-1,-1]');
+    render(<Observatory />);
+    await click(/The Iron Spire.*Via The Bell That Lied/);
+    expect(await screen.findByRole('button', { name: 'Create account' })).toBeVisible();
+  });
+  it('remembers a member’s selected guild star and reopens the same quest on a reload', async () => {
+    const member = {
+      id: 'learner-one',
+      name: 'Pilgrim',
+      completed: [0, 11],
+      paid: true,
+      seal: null,
+    };
+    vi.mocked(fetch).mockImplementation(async (url) => {
+      if (url === '/api/course/me') return Response.json({ account: member });
+      if (url === '/api/course/quest/59')
+        return Response.json({
+          evidence: 'Two traces.',
+          instruction: 'Inspect the wait.',
+          encounter: { title: 'The Last Lantern', actions: [] },
+        });
+      throw Error('Unexpected request');
+    });
+    let screenVisit = render(<Observatory />);
+    await click(/The Iron Spire.*Via The Bell That Lied/);
+    const tree = screen.getByRole('region', { name: 'Interactive skill tree' });
+    expect(within(tree).getAllByRole('button', { pressed: false })).toHaveLength(15);
+    screenVisit.unmount();
+    screenVisit = render(<Observatory />);
+    expect(await screen.findByRole('heading', { name: 'The Iron Spire', level: 1 })).toBeVisible();
+    await click('Begin quest');
+    await screen.findByText('Two traces.');
+    screenVisit.unmount();
+    render(<Observatory />);
+    expect(await screen.findByText('Two traces.')).toBeVisible();
+    expect(screen.getByRole('dialog')).toHaveTextContent('The Last Lantern');
+  });
+  it('gives an explicit chart link priority over the saved position and consumes the link', async () => {
+    localStorage.setItem(
+      'rune-and-reason.position.guest',
+      JSON.stringify({ quest: 1, view: 'constellation', playing: false }),
+    );
+    window.history.replaceState(null, '', '/?constellation=13');
+    render(<Observatory />);
+    expect(await screen.findByRole('region', { name: 'Constellation world map' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: nodes[13].title }).textContent).toBeTruthy();
+    expect(location.search).toBe('');
+  });
+  it('keeps post-death health on the fallen quest while a different quest starts fresh', async () => {
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
+    localStorage.setItem('laerred.atlas.v1', '[1,-1,-1,-1]');
+    localStorage.setItem(
+      'laerred.atlas.v1.death.1d875754-0b3a-4183-8306-d5d046a7e2e1',
+      JSON.stringify({ quest: 1, at: new Date(Date.now() - 60000).toISOString() }),
+    );
+    render(<Observatory />);
+    await click('Begin quest');
+    expect(screen.getByText('Health 1 / 1')).toBeVisible();
+    await click('Close');
+    await click('The Blackwater Ferry');
+    await click('Begin quest');
+    expect(screen.getByText('Health 1 / 1')).toBeVisible();
   });
   it('updates the visible progress when a different tab completes a branch', async () => {
     localStorage.setItem('laerred.atlas.v1', '[1,-1,-1,-1]');

@@ -62,6 +62,7 @@ function visibility(hidden: boolean) {
 }
 
 beforeEach(() => {
+  localStorage.clear();
   vi.useFakeTimers();
   MockAudioContext.instances = [];
   vi.stubGlobal('AudioContext', MockAudioContext);
@@ -88,6 +89,51 @@ describe('observatory audio', () => {
     expect(vi.getTimerCount()).toBe(0);
     expect(result.current.music).toBe(false);
     expect(result.current.effects).toBe(false);
+  });
+
+  it.each(['music', 'effects'] as const)(
+    'restores only %s on a new visit and remembers switching it off',
+    async (channel) => {
+      const toggle = channel === 'music' ? 'toggleMusic' : 'toggleEffects';
+      const first = renderHook(() => useObservatoryAudio());
+      act(() => first.result.current[toggle]());
+      first.unmount();
+      const second = renderHook(() => useObservatoryAudio());
+      expect(second.result.current[channel]).toBe(true);
+      expect(second.result.current[channel === 'music' ? 'effects' : 'music']).toBe(false);
+      await flush();
+      expect(MockAudioContext.instances).toHaveLength(channel === 'music' ? 2 : 1);
+      if (channel === 'music') expect(MockAudioContext.instances[1].oscillators).toHaveLength(4);
+      act(() => document.dispatchEvent(new Event('click')));
+      await flush();
+      act(() => second.result.current.play('touch'));
+      expect(MockAudioContext.instances[1].oscillators.length).toBeGreaterThan(0);
+      act(() => second.result.current[toggle]());
+      second.unmount();
+      const third = renderHook(() => useObservatoryAudio());
+      expect(third.result.current[channel]).toBe(false);
+    },
+  );
+
+  it('retries restored music on the first interaction when autoplay is blocked', async () => {
+    localStorage.setItem('rune-and-reason.audio.music', 'on');
+    vi.stubGlobal(
+      'AudioContext',
+      class extends MockAudioContext {
+        constructor() {
+          super();
+          this.resume.mockRejectedValueOnce(new Error('Autoplay blocked'));
+        }
+      },
+    );
+    renderHook(() => useObservatoryAudio('ambient', 11));
+    await flush();
+    const ctx = MockAudioContext.instances[0];
+    expect(ctx.oscillators).toHaveLength(0);
+    act(() => document.dispatchEvent(new Event('click')));
+    await flush();
+    expect(ctx.oscillators.length).toBeGreaterThan(0);
+    expect(vi.getTimerCount()).toBe(1);
   });
 
   it('defaults to the existing ambient score and cadence', async () => {

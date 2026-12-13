@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 // Original score and bell envelopes. All sound is synthesized locally.
 const ambientScore = [
@@ -152,9 +152,44 @@ function note(
   notes.add(stop);
   oscillator.onended = release;
 }
+const preferenceEvent = 'observatory-audio-change';
+function subscribePreferences(update: () => void) {
+  window.addEventListener('storage', update);
+  window.addEventListener(preferenceEvent, update);
+  return () => {
+    window.removeEventListener('storage', update);
+    window.removeEventListener(preferenceEvent, update);
+  };
+}
+function useAudioPreference(channel: 'music' | 'effects') {
+  const key = 'rune-and-reason.audio.' + channel;
+  const sessionOverride = useRef<boolean | null>(null);
+  const enabled = useSyncExternalStore(
+    subscribePreferences,
+    () => {
+      if (sessionOverride.current !== null) return sessionOverride.current;
+      try {
+        return localStorage.getItem(key) === 'on';
+      } catch {
+        return false;
+      }
+    },
+    () => false,
+  );
+  function save(value: boolean) {
+    try {
+      localStorage.setItem(key, value ? 'on' : 'off');
+      sessionOverride.current = null;
+    } catch {
+      sessionOverride.current = value;
+    }
+    window.dispatchEvent(new Event(preferenceEvent));
+  }
+  return [enabled, save] as const;
+}
 export function useObservatoryAudio(theme: 'ambient' | 'boss' = 'ambient', realm = 0) {
-  const [music, setMusic] = useState(false),
-    [effects, setEffects] = useState(false);
+  const [music, setMusic] = useAudioPreference('music'),
+    [effects, setEffects] = useAudioPreference('effects');
   const musicCtx = useRef<AudioContext | null>(null),
     fxCtx = useRef<AudioContext | null>(null);
   const musicNotes = useRef(new Set<StopNote>()),
@@ -166,8 +201,8 @@ export function useObservatoryAudio(theme: 'ambient' | 'boss' = 'ambient', realm
     return ref.current;
   }
   useEffect(() => {
-    const ctx = musicCtx.current;
-    if (!ctx || !music) return;
+    if (!music) return;
+    let ctx = musicCtx.current;
     let bar = 0,
       disposed = false,
       playback = 0;
@@ -220,6 +255,10 @@ export function useObservatoryAudio(theme: 'ambient' | 'boss' = 'ambient', realm
       }
     }
     function visibility() {
+      if (!ctx && !document.hidden && typeof AudioContext !== 'undefined') {
+        musicCtx.current ??= new AudioContext();
+        ctx = musicCtx.current;
+      }
       if (!ctx) return;
       clearInterval(timer);
       const generation = ++playback;
@@ -230,17 +269,25 @@ export function useObservatoryAudio(theme: 'ambient' | 'boss' = 'ambient', realm
         void ctx
           .resume()
           .then(() => {
-            if (disposed || generation !== playback || document.hidden || ctx.state !== 'running')
+            if (disposed || generation !== playback || document.hidden || ctx?.state !== 'running')
               return;
             phrase();
             timer = window.setInterval(phrase, interval);
           })
           .catch(() => {});
     }
+    function unlock() {
+      if (document.hidden || ctx?.state === 'running') return;
+      visibility();
+    }
     visibility();
+    document.addEventListener('click', unlock, true);
+    document.addEventListener('keydown', unlock, true);
     document.addEventListener('visibilitychange', visibility);
     return () => {
       disposed = true;
+      document.removeEventListener('click', unlock, true);
+      document.removeEventListener('keydown', unlock, true);
       clearInterval(timer);
       document.removeEventListener('visibilitychange', visibility);
       for (const stop of notes) stop(0.12);
@@ -296,6 +343,18 @@ export function useObservatoryAudio(theme: 'ambient' | 'boss' = 'ambient', realm
       note(ctx, fxNotes.current, f * 2.71, t, 0.28, 0.009);
     });
   }
+  useEffect(() => {
+    if (!effects) return;
+    function unlock() {
+      if (!document.hidden && fxCtx.current?.state !== 'running') context(fxCtx);
+    }
+    document.addEventListener('click', unlock, true);
+    document.addEventListener('keydown', unlock, true);
+    return () => {
+      document.removeEventListener('click', unlock, true);
+      document.removeEventListener('keydown', unlock, true);
+    };
+  }, [effects]);
   function toggleEffects() {
     if (effects) {
       for (const stop of fxNotes.current) stop();
