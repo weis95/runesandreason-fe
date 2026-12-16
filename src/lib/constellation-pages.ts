@@ -2,8 +2,12 @@ import { constellations } from './atlas';
 const samples = [
   {
     question:
-      'There’s ice on the rope. The bell faithfully reads the summer rule it was handed. Where did this ruling first go wrong?',
-    options: ['At the shelf where the rule was chosen', 'At the bell mouth that read it aloud'],
+      'The pilgrim asked about a winter crossing. The clerk recorded “winter”, the shelf returned the summer law, and the bell repeated it exactly. Where did the trace first go wrong?',
+    options: [
+      'At the shelf where the rule was chosen',
+      'At the bell that read it aloud',
+      'At the desk where the clerk recorded the question',
+    ],
     answer: 0,
     hint: 'The bell repeated its page word for word. Which earlier step put that page in its hands?',
     explanation:
@@ -14,26 +18,31 @@ const samples = [
       'Two captains describe the same wreck. You want to know whether a model can recognize danger on a voyage it has never studied. How do you file their reports?',
     options: [
       'Train on one account and test on the other',
+      'Train on both and test on a summary of the same wreck',
       'Keep both accounts on the same side of the split',
     ],
-    answer: 1,
+    answer: 2,
     hint: 'Think of what the mirror might recall about the wreck even if the second captain uses different words.',
     explanation:
       'The voyage is the unit you want to test. Keeping its accounts together prevents a renamed or retold training case from slipping into the exam.',
   },
   {
     question:
-      'Eight token slots remain. The ferry law takes five and the witness takes three. Is there room for a two-token prayer?',
-    options: ['Keep the prayer on the scroll', 'Leave the prayer on the shelf'],
+      'Ten token slots remain. The ferry law needs five, the witness needs three and the judge needs two for a reply. How many slots can a prayer use without cutting any of them?',
+    options: ['Two slots', 'No slots', 'Five slots'],
     answer: 1,
-    hint: 'Put the law and the witness in first. How many of the eight slots are still empty?',
+    hint: 'The reply comes out of the same allowance. How many slots does the judge need to keep free?',
     explanation:
-      'Five plus three fills the window. Even a very short prayer would displace evidence the judge needs.',
+      'The law and witness use eight slots. The reply needs the last two. Even one extra token would force the judge to cut something.',
   },
   {
     question:
-      'A law starts “Cross at dawn.” The next tablet begins “except in flood.” What must a reader receive to settle a dawn crossing after heavy rain?',
-    options: ['The opening rule with its exception', 'Just the sentence that mentions dawn'],
+      'A law starts “Cross at dawn.” The next tablet begins “except in flood.” What must a reader receive to settle a dawn crossing during a flood?',
+    options: [
+      'The opening rule with its exception',
+      'Just the sentence that mentions dawn',
+      'Only the witness’s report of high water',
+    ],
     answer: 0,
     hint: 'Imagine how the ruling changes when the ferryman turns the second tablet over.',
     explanation:
@@ -42,27 +51,32 @@ const samples = [
   {
     question:
       'A pilgrim waits nine silent seconds for a desk. Once seated, she hears the whole answer at a brisk pace. Where would you take a timing first?',
-    options: ['Between the words she hears', 'From arrival until a worker takes her petition'],
-    answer: 1,
+    options: [
+      'Between the words she hears',
+      'From the first word to the last',
+      'From arrival until a worker takes her petition',
+    ],
+    answer: 2,
     hint: 'Separate the time she spends standing in line from the time she spends at the desk.',
     explanation:
       'The delay is already there when the worker begins. Measuring the queue helps explain time to first token on this visit.',
   },
   {
     question:
-      'Ten cursed travelers crossed last night. The bell never rang. How many of the curses can the watch credit it with finding?',
-    options: ['All ten recorded by the morning watch', 'None of the ten'],
+      'By dawn the watch had confirmed ten curses. The bell raised eight alarms, two of them for safe travelers. How many of the ten curses did it catch?',
+    options: ['Eight', 'Six', 'Four'],
     answer: 1,
-    hint: 'A morning discovery tells you a curse was real. Did the bell itself signal any of them?',
+    hint: 'Start with the alarms. Which of them were false alarms?',
     explanation:
-      'Recall counts the actual curses the bell detected. Here it caught zero out of ten, however many safe travelers passed in silence.',
+      'Six of eight alarms were real. The bell caught six of the ten curses, so its recall was 60%.',
   },
   {
     question:
-      'The tide clerk sends a scribe for one reading from the east pier. Which key should come off the hook?',
+      'The tide clerk sends a scribe for one reading from the east pier. Which key grants only the access the scribe needs?',
     options: [
       'Read access to the east pier’s tide table',
-      'Read and write access to every harbor ledger',
+      'Read access to every pier’s tide table',
+      'Read and write access to the east pier’s tide table',
     ],
     answer: 0,
     hint: 'Name the one record the errand needs, then the one action the scribe must take there.',

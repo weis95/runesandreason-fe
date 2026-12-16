@@ -386,7 +386,7 @@ describe('next quest navigation', () => {
     await click('Blackwater tide notice');
     await click('Ferryman’s muster');
     await click('Writ of the seventh bell');
-    await click('Quarantine selected writ');
+    await click('Quarantine selected dispatch');
     vi.mocked(fetch).mockResolvedValueOnce(
       Response.json({
         evidence: 'Two tablets',

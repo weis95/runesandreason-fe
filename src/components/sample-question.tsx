@@ -16,6 +16,13 @@ export function SampleQuestion({
     <section className="guild-riddle">
       <h2>Try a guild riddle</h2>
       <p>{sample.question}</p>
+      <div className="relics">
+        {sample.options.map((label, i) => (
+          <button type="button" key={label} aria-pressed={i === choice} onClick={() => choose(i)}>
+            {label}
+          </button>
+        ))}
+      </div>
       <div role="status" aria-live="polite">
         {choice !== null && (
           <p className={choice === sample.answer ? 'riddle-solved' : 'riddle-hint'}>
@@ -25,13 +32,6 @@ export function SampleQuestion({
             {choice === sample.answer ? sample.explanation : sample.hint}
           </p>
         )}
-      </div>
-      <div className="relics">
-        {sample.options.map((label, i) => (
-          <button key={label} aria-pressed={i === choice} onClick={() => choose(i)}>
-            {label}
-          </button>
-        ))}
       </div>
     </section>
   );

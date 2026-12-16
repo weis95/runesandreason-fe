@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { Sigil } from './sigil';
 
 const consentKey = 'rune-reason.analytics-consent.v1';
 const visitorKey = 'rune-reason.visitor.v1';
@@ -150,19 +151,23 @@ export function AnalyticsConsent() {
   }
   return (
     <aside className="analytics-consent" aria-label="Optional analytics choice">
-      <div>
-        <strong>Allow visit counts?</strong>
+      <div className="analytics-copy">
+        <strong>
+          <Sigil name="star" size={18} />
+          Allow visit counts?
+        </strong>
+        <label>
+          <input type="checkbox" ref={campaignOptIn} />
+          <span>Also count campaign visits and quest progress.</span>
+        </label>
         <details>
           <summary>How counting works</summary>
           <p>
-            A random browser ID counts visits to the atlas, guides and certificates. Counts are kept
-            for 90 days. Change your choice in the footer.
+            We use a random browser ID to count visits to the atlas, guides and certificates.
+            Campaign counts include your first quest start and completion. We keep counts for 90
+            days. You can change your choice in the footer.
           </p>
         </details>
-        <label>
-          <input type="checkbox" ref={campaignOptIn} /> Also count campaign visits and first quest
-          starts and completions for 90 days.
-        </label>
       </div>
       <div className="analytics-actions">
         <button className="secondary" onClick={() => decide('no')}>

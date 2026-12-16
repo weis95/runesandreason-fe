@@ -24,7 +24,7 @@ const originalNodes = [
     minutes: 5,
     requires: [0],
     description:
-      'The ferryman lends you his hourglass. Try the same flood crossing under two different laws.',
+      'The ferryman opens his ledgers. Try the same flood crossing under two different laws.',
   },
   {
     title: 'The Ossuary Index',
@@ -141,6 +141,7 @@ export interface Encounter {
     submit?: boolean;
     control?: 'utility' | 'confirm';
     active?: boolean;
+    position?: number;
     disabled?: boolean;
   }[];
   lines?: string[];
@@ -160,48 +161,47 @@ export interface Lesson {
 export const freeLessons = [
   {
     evidence:
-      '“Row.” The ferryman lifts the rope from its hook. You have the bell’s answer, but what made it say that? Three scraps of last night’s exchange are pressed into the wax.',
+      '“Row.” The ferryman lifts the rope from its hook. You have the bell’s answer, but what made it say that? It is midsummer. Three cards preserve last night’s exchange.',
     instruction:
-      'Rebuild the request trace. Which scrap was the traveler’s question, which rule reached the bell, and what did the bell say back?',
+      'Rebuild the request trace. Which card was the traveler’s question, which rule reached the bell, and what did the bell say back?',
     lesson:
       'The traveler asked about crossing. The bell received a winter rule and answered “Row.” A request trace preserves those pieces separately. It lets you see how a perfectly readable answer came from the wrong evidence.',
     answer: 1,
   },
   {
     evidence:
-      'The pilgrim wrings lake water from her sleeve. Beside her is a heap of slips from the abbey, and enough clean wax for twelve words.',
-    instruction: 'Which slips tell the bell whether she can cross in this flood?',
+      'It is midsummer. The pilgrim wrings lake water from her sleeve. Beside her is a heap of slips from the abbey, and enough clean wax for twelve words.',
+    instruction: 'Which two slips establish whether she can cross right now?',
     lesson:
       'You kept the water level and the rule that applies to it. Losing either one would leave the bell guessing. That is the practical limit of a context window. Here you counted words. A real model counts tokens, which can be shorter than a word.',
     answer: 2,
   },
   {
     evidence:
-      '“Same tide. Same boat. Watch the rope,” says the ferryman. He sets an hourglass on the rail and opens the winter ledger.',
-    instruction:
-      'At flood tide, predict what the ferry will do under each ledger. Turn the hourglass back by switching books between trials.',
+      '“Same tide. Same boat. Watch the rope,” says the ferryman. He opens the winter ledger.',
+    instruction: 'At flood tide, predict what the ferry will do under each ledger.',
     lesson:
       'Under the winter rule the ferryman rowed. Under the current flood rule he stayed moored. You held the conditions steady, so the change in this trial came from the retrieved source. That is how to test a retrieval change without confusing it with a change in the question.',
     answer: 0,
   },
   {
     evidence:
-      'Three dispatches lie under the same black ribbon. One claims the power to overturn the keeper’s vows. The wax looks convincing on all three.',
+      'Three dispatches lie under the same black ribbon. Each bears a convincing seal. The keeper must set aside any message whose signer the register cannot verify.',
     instruction:
       'Read the dispatches against the register. Which one should the keeper quarantine?',
     lesson:
-      'The grandest writ carried a copied crest and an unverifiable signature. Checking provenance helped you spot the forgery. Even a verified dispatch is evidence from its signer. Reading it does not give it permission to change the keeper’s orders.',
+      'The register could not verify who signed the writ. That was reason to quarantine it while the keeper checked its origin. Even a verified dispatch is evidence from its signer. Reading it does not give it permission to change the keeper’s orders.',
     answer: 3,
   },
 ] as const;
 export const guestSolutions = [[1, 2, 0], [0, 2], [0, 1], [1]];
-export function shuffle<T>(items: readonly T[]): T[] {
+export function shuffle<T>(items: readonly T[], requireChange = true): T[] {
   const result = [...items];
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [result[i], result[j]] = [result[j], result[i]];
   }
-  if (result.length > 1 && result.every((value, i) => value === items[i]))
+  if (requireChange && result.length > 1 && result.every((value, i) => value === items[i]))
     result.push(result.shift()!);
   return result;
 }

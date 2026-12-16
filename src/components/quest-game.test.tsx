@@ -60,7 +60,7 @@ it('supports correct click placement and allows editing a trace before grading',
   expect(screen.getByRole('button', { name: 'Seal the sequence' })).toBeDisabled();
 });
 
-it('grades draft cards only on submission and penalizes irrelevant context selection', () => {
+it('lets players revise cards and slips before grading, within the word budget', () => {
   const onMistake = vi.fn();
   const { rerender } = render(
     <QuestGame id={0} busy={false} finish={vi.fn()} onMistake={onMistake} />,
@@ -68,10 +68,40 @@ it('grades draft cards only on submission and penalizes irrelevant context selec
   fireEvent.click(card(0));
   expect(onMistake).not.toHaveBeenCalled();
   expect(slot(1)).toHaveTextContent(marks[0]);
-  onMistake.mockClear();
-  rerender(<QuestGame id={1} busy={false} finish={vi.fn()} onMistake={onMistake} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Seven bells ring beneath the lake.' }));
-  expect(onMistake).toHaveBeenCalledOnce();
+  const finish = vi.fn();
+  rerender(<QuestGame id={1} busy={false} finish={finish} onMistake={onMistake} />);
+  const decoy = screen.getByRole('button', { name: /crossed safely/ });
+  const send = screen.getByRole('button', { name: /Send the selected/ });
+  expect(decoy).toHaveAccessibleDescription('6 words');
+  fireEvent.click(decoy);
+  expect(send).toBeDisabled();
+  expect(screen.getByRole('button', { name: /Keep the ferry/ })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: /Floodwater covers/ }));
+  expect(send).toBeEnabled();
+  fireEvent.click(decoy);
+  expect(send).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: /Winter charter/ }));
+  expect(onMistake).not.toHaveBeenCalled();
+  expect(finish).not.toHaveBeenCalled();
+  fireEvent.click(send);
+  expect(finish).toHaveBeenCalledWith([0, 3]);
+});
+
+it('keeps low tide practice separate and locks witnessed predictions', () => {
+  const miss = vi.fn();
+  render(<QuestGame id={2} busy={false} finish={vi.fn()} onMistake={miss} />);
+  const tide = screen.getByRole('button', { name: /Tide/ });
+  const stay = screen.getByRole('button', { name: 'Stay moored' });
+  fireEvent.click(tide);
+  fireEvent.click(stay);
+  expect(miss).not.toHaveBeenCalled();
+  expect(screen.getByRole('status')).toHaveTextContent('0/2');
+  fireEvent.click(tide);
+  fireEvent.click(screen.getByRole('button', { name: 'Push off' }));
+  expect(stay).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: /Winter law/ }));
+  expect(stay).toBeEnabled();
+  expect(screen.getByRole('status')).not.toHaveTextContent('correct');
 });
 
 it('penalizes the first incorrect ferry prediction', () => {

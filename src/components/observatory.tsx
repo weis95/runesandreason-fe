@@ -35,6 +35,7 @@ import { regions } from '@/lib/world-tree';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -150,6 +151,9 @@ export function Observatory() {
   const [bugMessage, setBugMessage] = useState('');
   const [bugEmail, setBugEmail] = useState('');
   const [bugStatus, setBugStatus] = useState('');
+  const focusFeedback = useCallback((element: HTMLParagraphElement | null) => {
+    element?.focus();
+  }, []);
   const [wounded, setWounded] = useState(false);
   const wounds = useRef(new Set<string>());
   const [guildTarget, setGuildTarget] = useState<number | null>(null);
@@ -650,8 +654,6 @@ export function Observatory() {
             moves: [],
             order: shuffle(lesson?.encounter?.order ?? [0, 1, 2, 3, 4]),
           });
-        if (retry && loaded.encounter?.actions.every((action) => action.submit))
-          loaded.encounter.actions = shuffle(loaded.encounter.actions);
         setLesson(loaded);
       });
   }
@@ -766,10 +768,10 @@ export function Observatory() {
           explanation ||
             (
               {
-                0: 'Start with the scrap that asks for a crossing. What did the bell read before it answered?',
+                0: 'Start with the card that asks for a crossing. What did the bell read before it answered?',
                 1: 'The keeper needs the present water level and the law that applies at that level.',
                 2: 'Compare the expected decision under each retrieved rule while keeping flood tide fixed.',
-                6: 'Compare the signer’s entry in the register with the crest on the writ. Which signature could the keeper actually verify?',
+                6: 'Read the register for each dispatch. Which signer could the keeper verify?',
                 5: 'Your decision did not follow the verified rule. Review the evidence and expected outcome before trying again.',
               } as Record<number, string>
             )[selected] ||
@@ -1219,33 +1221,36 @@ export function Observatory() {
                     ? 'Quest ' + (questOrder.indexOf(selected) + 1)
                     : 'Guild quest'}
                 </div>
-                <h2 id="dialog-title" tabIndex={-1}>
-                  <QuestRune id={selected} size={30} /> {node.title}
+                <h2 id="dialog-title" tabIndex={-1} className="quest-title">
+                  <QuestRune id={selected} size={30} /> <span>{node.title}</span>
                 </h2>
-                {!won && (
-                  <div
-                    className={'health-pips' + (isBoss && wounded ? ' wounded' : '')}
-                    role="status"
-                  >
-                    <span aria-hidden="true">{isBoss ? (wounded ? '◆ ◇' : '◆ ◆') : '◆'}</span>{' '}
-                    Health {wounded ? 1 : maxHealth} / {maxHealth}
-                  </div>
-                )}
-                <p className="quest-deaths">Deaths in this quest: {deathCounts[selected]}</p>
+                <div className="quest-vitals">
+                  {!won && (
+                    <div
+                      className={'health-pips' + (isBoss && wounded ? ' wounded' : '')}
+                      role="status"
+                    >
+                      <span aria-hidden="true">{isBoss ? (wounded ? '◆ ◇' : '◆ ◆') : '◆'}</span>{' '}
+                      Health {wounded ? 1 : maxHealth} / {maxHealth}
+                    </div>
+                  )}
+                  <p className="quest-deaths">Deaths in this quest: {deathCounts[selected]}</p>
+                </div>
                 {lesson ? (
                   <>
-                    {!won && <blockquote>{lesson.evidence}</blockquote>}
+                    {!won && !phase && <blockquote>{lesson.evidence}</blockquote>}
                     {!won && feedback && (
-                      <p role="status" className="notice">
+                      <p role="status" className="notice" tabIndex={-1} ref={focusFeedback}>
                         {feedback}
                       </p>
                     )}
                     {!won && (
                       <>
-                        {lesson.instruction && <p>{lesson.instruction}</p>}
+                        {!phase && lesson.instruction && <p>{lesson.instruction}</p>}
                         {lesson.encounter ? (
                           <fieldset
-                            disabled={busy || restoring}
+                            aria-busy={busy || restoring}
+                            aria-disabled={busy || restoring}
                             className="ritual"
                             aria-label="Quest encounter"
                           >
@@ -1265,6 +1270,7 @@ export function Observatory() {
                             <EncounterActions
                               frame={lesson.encounter}
                               onAction={(action) => {
+                                if (busy || restoring) return;
                                 if (action.submit) {
                                   void answer(action.moves);
                                   return;

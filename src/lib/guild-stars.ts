@@ -39,7 +39,7 @@ export const guildStars = [
     objective: 'Spot a missing population in a training sample.',
     title: 'The Winter Census',
     skill: 'Sampling bias',
-    description: 'There is a sketch of a flowering tree beside every crossing in the ledger.',
+    description: 'The ferry runs all winter. Every crossing in the ledger took place in summer.',
     requires: [16],
     realm: 8,
     boss: false,
@@ -58,7 +58,7 @@ export const guildStars = [
     objective: 'Choose a checkpoint using validation loss.',
     title: 'The Cooling Anvil',
     skill: 'Early stopping',
-    description: 'The smith keeps a mirror from each of ten nights.',
+    description: 'Three mirrors remain from ten nights at the forge.',
     requires: [18],
     realm: 8,
     boss: false,
@@ -67,8 +67,7 @@ export const guildStars = [
     objective: 'Recognize underfitting from training and validation results.',
     title: 'The Small Crucible',
     skill: 'Underfitting',
-    description:
-      'The apprentice blames a difficult exam. Then the smith asks for a page the mirror studied yesterday. It fails that too.',
+    description: 'The mirror struggles with both familiar and unfamiliar pages.',
     requires: [19],
     realm: 8,
     boss: false,
@@ -197,7 +196,7 @@ export const guildStars = [
     title: 'The Rune Lottery',
     skill: 'Sampling',
     description:
-      'Twice the keeper begins with the same petition. Twice the oracle chooses a different next word.',
+      'Twice the keeper begins with the same petition. The oracle samples a different next token each time.',
     requires: [32],
     realm: 9,
     boss: false,
@@ -405,8 +404,7 @@ export const guildStars = [
     objective: 'Maintain a retrieval index when a source changes.',
     title: 'The Rebuilt Shelf',
     skill: 'Index freshness',
-    description:
-      'The toll fell yesterday. Searches still turn up the old charge alongside the new one.',
+    description: 'The toll fell yesterday. Searches still turn up the old charge.',
     requires: [53],
     realm: 10,
     boss: false,
@@ -414,7 +412,7 @@ export const guildStars = [
   {
     objective: 'Reduce redundancy among the passages handed to a model.',
     title: 'The Narrow Passage',
-    skill: 'Context precision',
+    skill: 'Evidence diversity',
     description:
       'Five slots, five copies of the same paragraph. The annex with the flood exception is still on the shelf.',
     requires: [54],
@@ -446,7 +444,7 @@ export const guildStars = [
     title: 'The Last Lantern',
     skill: 'Time to first token',
     description:
-      'The ferryman waits for the spire to start speaking. The healer waits just as long between words.',
+      'The ferryman waits for the spire to start speaking. The healer waits between words.',
     requires: [11],
     realm: 11,
     boss: false,
@@ -864,7 +862,7 @@ export const guildStars = [
     title: 'The Revoked Key',
     skill: 'Incident containment',
     description:
-      'A service key has been exposed. The keeper has a replacement ready, but first needs to know what happened.',
+      'A service key has been exposed. The keeper must contain the incident and restore access safely.',
     requires: [99],
     realm: 13,
     boss: false,

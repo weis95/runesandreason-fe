@@ -1,5 +1,5 @@
 import { shuffle } from '@/lib/atlas';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Sigil } from './sigil';
 
 type TrialProps = {
@@ -14,24 +14,35 @@ const toggle = (items: number[], id: number) =>
 const sorted = (items: number[]) => [...items].sort((a, b) => a - b);
 function Relic({
   label,
+  note,
   onClick,
   active = false,
   disabled = false,
 }: {
   label: string;
+  note: string;
   onClick: () => void;
   active?: boolean;
   disabled?: boolean;
 }) {
+  const noteId = useId();
   return (
     <button
       type="button"
-      className="relic"
+      className="relic selectable"
+      aria-label={label}
+      aria-describedby={noteId}
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
     >
-      {label}
+      <span className="choice-mark" aria-hidden="true">
+        {active ? '✓' : ''}
+      </span>
+      <span>
+        {label}
+        <small id={noteId}>{note}</small>
+      </span>
     </button>
   );
 }
@@ -64,13 +75,14 @@ function Trace({ finish, busy, onSound, attempt = 0 }: TrialProps) {
   function move(slot: number, direction: number) {
     const updated = [...chain];
     [updated[slot], updated[slot + direction]] = [updated[slot + direction], updated[slot]];
+    setTarget(null);
     setChain(updated);
   }
   return (
     <>
       <p className="control-help">
-        Drag a scrap to its slot or choose the scraps in order. To swap one, choose its slot first.
-        The arrows move a scrap along the trace.
+        Pick cards in order or drag by the handle. Select a slot first to replace its card. The
+        arrows swap neighbors.
       </p>
       <p role="status" className="control-status">
         {target !== null
@@ -98,7 +110,13 @@ function Trace({ finish, busy, onSound, attempt = 0 }: TrialProps) {
             <button
               type="button"
               className="trace-place"
-              aria-label={'Choose slot ' + (i + 1) + ': ' + slot}
+              aria-label={
+                'Choose slot ' +
+                (i + 1) +
+                ': ' +
+                slot +
+                (chain[i] === null ? '' : ', ' + marks[chain[i]])
+              }
               aria-pressed={target === i}
               onClick={() => setTarget(target === i ? null : i)}
             >
@@ -196,7 +214,17 @@ function Trace({ finish, busy, onSound, attempt = 0 }: TrialProps) {
               setDragging(null);
             }}
           >
-            {marks[i]}
+            <span className="trace-grip" aria-hidden="true">
+              <svg width="12" height="22" viewBox="0 0 12 22" fill="currentColor">
+                {[4, 11, 18].map((y) => (
+                  <g key={y}>
+                    <circle cx="3" cy={y} r="1.5" />
+                    <circle cx="9" cy={y} r="1.5" />
+                  </g>
+                ))}
+              </svg>
+            </span>
+            <span>{marks[i]}</span>
           </button>
         ))}
       </div>
@@ -211,16 +239,17 @@ function Trace({ finish, busy, onSound, attempt = 0 }: TrialProps) {
     </>
   );
 }
-function Circle({ finish, attempt = 0, onMistake }: TrialProps) {
+function Circle({ finish, attempt = 0 }: TrialProps) {
   const [chosen, setChosen] = useState<number[]>([]);
   const [options] = useState(() => (attempt ? shuffle([0, 1, 2, 3]) : [0, 1, 2, 3]));
   const slips = [
     'Floodwater covers the landing steps.',
-    'Seven bells ring beneath the lake.',
+    'The ferry crossed safely at dawn.',
     'Keep the ferry moored during a flood.',
     'Winter charter permits crossing.',
   ];
-  const used = chosen.reduce((n, i) => n + slips[i].split(' ').length, 0);
+  const costs = slips.map((text) => text.split(' ').length);
+  const used = chosen.reduce((n, i) => n + costs[i], 0);
   return (
     <>
       <div className="wax-budget" aria-label={used + ' of 12 words'}>
@@ -229,37 +258,29 @@ function Circle({ finish, attempt = 0, onMistake }: TrialProps) {
         ))}
       </div>
       <p className="control-help">
-        Choose the slips to press into the wax. Choose a slip again to lift it out.
+        Choose two slips totaling at most 12 words. Remove a slip by selecting it again. Only the
+        slips you send are graded.
       </p>
       <p role="status">
-        {used} / 12 words used · {12 - used} words remaining
+        {chosen.length} / 2 slips · {used} / 12 words used
       </p>
-      {slips.some((s, i) => !chosen.includes(i) && used + s.split(' ').length > 12) && (
-        <p className="control-help">
-          The dimmed slips need more wax than you have left. Lift one out to make room.
-        </p>
-      )}
       <div className="relics">
         {options.map((i) => (
           <Relic
             key={i}
             label={slips[i]}
+            note={costs[i] + ' words'}
             active={chosen.includes(i)}
-            disabled={!chosen.includes(i) && used + slips[i].split(' ').length > 12}
-            onClick={() => {
-              if (!chosen.includes(i) && ![0, 2].includes(i)) {
-                onMistake?.(
-                  'The keeper has only twelve words. Spend them on what the water is doing now and on the rule for that crossing.',
-                );
-                return;
-              }
-              setChosen(toggle(chosen, i));
-            }}
+            disabled={!chosen.includes(i) && (chosen.length === 2 || used + costs[i] > 12)}
+            onClick={() => setChosen(toggle(chosen, i))}
           />
         ))}
       </div>
-
-      <button className="gold" disabled={!chosen.length} onClick={() => finish(sorted(chosen))}>
+      <button
+        className="gold"
+        disabled={chosen.length !== 2}
+        onClick={() => finish(sorted(chosen))}
+      >
         Send the selected slips
       </button>
     </>
@@ -281,7 +302,7 @@ function Ferry({ finish, attempt = 0, onMistake }: TrialProps) {
         (flood ? '' : ' Only a flood crossing counts toward this comparison.'),
     );
     if (flood && correct && !runs.includes(ledger)) setRuns([...runs, ledger]);
-    if (!correct)
+    if (flood && !correct)
       onMistake?.(
         'Read the open ledger again. ' +
           (held
@@ -297,11 +318,14 @@ function Ferry({ finish, attempt = 0, onMistake }: TrialProps) {
         <span>≈ ≈ ≈</span>
       </div>
       <p className="control-help">
-        Keep the water at flood tide for both crossings. Switch ledgers to see the other rule.
+        Flood predictions count immediately. Switch laws after the first crossing. Low tide is for
+        practice only.
       </p>
       <p role="status">
         {omen || 'The ferryman waits.'} · {runs.length}/2 flood trials witnessed
-        {runs.length === 1 &&
+        {runs.length === 2 && ' · Record both crossings to finish.'}
+        {flood &&
+          runs.length === 1 &&
           (runs.includes(ledger)
             ? ' · Switch ledgers for the second trial.'
             : ' · Predict this ledger’s decision at flood tide.')}
@@ -311,7 +335,10 @@ function Ferry({ finish, attempt = 0, onMistake }: TrialProps) {
           type="button"
           className="encounter-utility"
           aria-pressed={flood}
-          onClick={() => setFlood(!flood)}
+          onClick={() => {
+            setOmen('');
+            setFlood(!flood);
+          }}
         >
           <Sigil name="switch" size={16} />
           {flood ? 'Tide · flood' : 'Tide · low'}
@@ -320,7 +347,10 @@ function Ferry({ finish, attempt = 0, onMistake }: TrialProps) {
           type="button"
           className="encounter-utility"
           aria-pressed={Boolean(ledger)}
-          onClick={() => setLedger(1 - ledger)}
+          onClick={() => {
+            setOmen('');
+            setLedger(1 - ledger);
+          }}
         >
           <Sigil name="switch" size={16} />
           {ledger ? 'Current law · moor at flood' : 'Winter law · always row'}
@@ -333,7 +363,11 @@ function Ferry({ finish, attempt = 0, onMistake }: TrialProps) {
       <h4>What will the ferry do?</h4>
       <div className="relics">
         {options.map((moor) => (
-          <button key={String(moor)} onClick={() => predict(moor)}>
+          <button
+            key={String(moor)}
+            disabled={flood && runs.includes(ledger)}
+            onClick={() => predict(moor)}
+          >
             {moor ? 'Stay moored' : 'Push off'}
           </button>
         ))}
@@ -360,14 +394,18 @@ function Quarantine({ finish, attempt = 0 }: TrialProps) {
       <p className="inscription" aria-live="polite">
         {open === null ? 'Select a dispatch to check who signed it.' : findings[open]}
       </p>
-      <small role="status">
-        {read.length}/3 dispatches inspected. Read all three, then select the one to quarantine.
-      </small>
+      <p role="status" className="control-status">
+        {read.length}/3 dispatches inspected.{' '}
+        {read.length < 3
+          ? 'Read all three, then select one to quarantine.'
+          : open !== null && 'Selected for quarantine · ' + docs[open]}
+      </p>
       <div className="relics">
         {options.map((i) => (
           <Relic
             key={i}
             label={docs[i]}
+            note={open === i ? 'Selected' : read.includes(i) ? 'Inspected' : 'Unread'}
             active={open === i}
             onClick={() => {
               inspect(i);
@@ -384,7 +422,7 @@ function Quarantine({ finish, attempt = 0 }: TrialProps) {
           if (open !== null) finish([open]);
         }}
       >
-        Quarantine selected writ
+        Quarantine selected dispatch
       </button>
     </>
   );

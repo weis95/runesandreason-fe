@@ -8,8 +8,11 @@ it.each(constellationPages)(
   ({ sample }) => {
     render(<SampleQuestion sample={sample} />);
     const buttons = screen.getAllByRole('button');
-    fireEvent.click(buttons[1 - sample.answer]);
-    expect(screen.getByRole('status')).toHaveTextContent(sample.hint);
+    for (const [i, button] of buttons.entries()) {
+      if (i === sample.answer) continue;
+      fireEvent.click(button);
+      expect(screen.getByRole('status')).toHaveTextContent(sample.hint);
+    }
     fireEvent.click(buttons[sample.answer]);
     expect(screen.getByRole('status')).toHaveTextContent(sample.explanation);
     expect(screen.getByRole('status')).not.toHaveTextContent(sample.hint);

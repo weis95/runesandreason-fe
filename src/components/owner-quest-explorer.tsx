@@ -53,6 +53,7 @@ function Preview({ id }: { id: number }) {
   const [busy, setBusy] = useState(false);
   const [won, setWon] = useState(false);
   async function act(action: 'open' | 'play' | 'answer', moves: number[] = []) {
+    if (busy) return;
     setBusy(true);
     try {
       if (action === 'answer') {
@@ -91,11 +92,11 @@ function Preview({ id }: { id: number }) {
       ) : (
         <>
           <h3>{nodes[id].title}</h3>
-          <p>{lesson.evidence}</p>
-          {lesson.instruction && <p>{lesson.instruction}</p>}
+          {!won && !lesson.encounter?.phase && <p>{lesson.evidence}</p>}
+          {!won && !lesson.encounter?.phase && lesson.instruction && <p>{lesson.instruction}</p>}
           {!won &&
             (lesson.encounter ? (
-              <fieldset className="ritual" disabled={busy}>
+              <fieldset className="ritual" aria-busy={busy} aria-disabled={busy}>
                 <EncounterBriefing frame={lesson.encounter} />
                 <EncounterActions
                   frame={lesson.encounter}

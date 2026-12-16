@@ -1,5 +1,5 @@
-import type { Encounter } from '@/lib/atlas';
-import { useEffect, useRef } from 'react';
+import { shuffle, type Encounter } from '@/lib/atlas';
+import { useEffect, useRef, useState } from 'react';
 import { Sigil } from './sigil';
 
 export function EncounterBriefing({ frame }: { frame: Encounter }) {
@@ -19,12 +19,18 @@ export function EncounterBriefing({ frame }: { frame: Encounter }) {
       <h4 ref={title} tabIndex={-1}>
         {frame.title}
       </h4>
-      {frame.guidance && <p className="control-help">{frame.guidance}</p>}
-      <div aria-live="polite">
+      <div
+        aria-live="polite"
+        aria-atomic="true"
+        className={
+          frame.actions.some((a) => a.position !== undefined) ? 'ordered-summary' : undefined
+        }
+      >
         {frame.lines?.map((line) => (
           <p key={line}>{line}</p>
         ))}
       </div>
+      {frame.guidance && <p className="control-help">{frame.guidance}</p>}
     </div>
   );
 }
@@ -57,6 +63,45 @@ function groupActions(frame: Encounter) {
   return groups;
 }
 
+function Choices({
+  choices,
+  randomize,
+  onAction,
+}: {
+  choices: EncounterAction[];
+  randomize: boolean;
+  onAction: (action: EncounterAction) => void;
+}) {
+  // Shuffle display positions once per question. Editing a draft must keep every control in place.
+  const [order] = useState(() => {
+    const indices = choices.map((_, i) => i);
+    return randomize ? shuffle(indices, false) : indices;
+  });
+  return (
+    <div className="relics encounter-choices" role="group" aria-label="Encounter choices">
+      {order.map((i) => {
+        const action = choices[i];
+        return (
+          <button
+            type="button"
+            key={action.label}
+            aria-pressed={action.active}
+            disabled={action.disabled}
+            onClick={() => onAction(action)}
+          >
+            {action.active !== undefined && (
+              <span className="choice-mark" aria-hidden="true">
+                {action.position ?? (action.active ? '✓' : '')}
+              </span>
+            )}
+            {action.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function EncounterActions({
   frame,
   onAction,
@@ -65,27 +110,20 @@ export function EncounterActions({
   onAction: (action: EncounterAction) => void;
 }) {
   const { choice, utility, confirm } = groupActions(frame);
+  const immediate = choice.length > 0 && !utility.length && !confirm.length;
+  const editable = utility.some((action) => !action.moves.length) && frame.phase === undefined;
   return (
     <>
+      {immediate && (
+        <p className="control-status">Choose one. Your answer is checked immediately.</p>
+      )}
       {choice.length > 0 && (
-        <div className="relics encounter-choices" role="group" aria-label="Encounter choices">
-          {choice.map((action) => (
-            <button
-              type="button"
-              key={action.label}
-              aria-pressed={action.active}
-              disabled={action.disabled}
-              onClick={() => onAction(action)}
-            >
-              {action.active !== undefined && (
-                <span className="choice-mark" aria-hidden="true">
-                  {action.active ? '✓' : ''}
-                </span>
-              )}
-              {action.label}
-            </button>
-          ))}
-        </div>
+        <Choices
+          key={JSON.stringify(choice.map((action) => action.label))}
+          choices={choice}
+          randomize={immediate || editable}
+          onAction={onAction}
+        />
       )}
       {(utility.length > 0 || confirm.length > 0) && (
         <div className="encounter-controls" role="group" aria-label="Encounter controls">

@@ -21,6 +21,8 @@ it('keeps the threshold answers, clear action and submission visually and semant
   const answers = within(screen.getByRole('group', { name: 'Encounter choices' }));
   const controls = within(screen.getByRole('group', { name: 'Encounter controls' }));
   expect(answers.getAllByRole('button')).toHaveLength(3);
+  const order = answers.getAllByRole('button');
+  expect(screen.queryByText(/checked immediately/)).not.toBeInTheDocument();
   const submit = controls.getByRole('button', { name: 'Submit answer' });
   expect(submit).toHaveClass('gold');
   expect(submit).toBeDisabled();
@@ -31,6 +33,8 @@ it('keeps the threshold answers, clear action and submission visually and semant
   fireEvent.click(controls.getByRole('button', { name: 'Clear selection' }));
   expect(act).toHaveBeenLastCalledWith(expect.objectContaining({ control: 'utility', moves: [] }));
   view.rerender(<EncounterActions frame={frame([0, 1])} onAction={act} />);
+  expect(answers.getAllByRole('button')).toEqual(order);
+  expect(submit).toBeEnabled();
   fireEvent.click(submit);
   expect(act).toHaveBeenLastCalledWith(expect.objectContaining({ submit: true, moves: [0, 1] }));
 });
@@ -67,6 +71,9 @@ it('treats a board commitment as a primary action and immediate verdicts as answ
       onAction={act}
     />,
   );
+  expect(screen.getByText(/checked immediately/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Sealed ledger' }));
+  expect(act).toHaveBeenLastCalledWith(expect.objectContaining({ moves: [1, 6, 1], submit: true }));
   expect(screen.queryByRole('group', { name: 'Encounter controls' })).not.toBeInTheDocument();
   expect(
     within(screen.getByRole('group', { name: 'Encounter choices' })).getAllByRole('button'),
