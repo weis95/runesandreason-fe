@@ -13,8 +13,11 @@ frontend:
       commands:
         - pnpm run audit
         - pnpm check
-        - pnpm run build:hosting
+        - node scripts/check-hosting.mjs
+        - printf 'SITE_URL=%s\nBE_URL=%s\n' "$SITE_URL" "$BE_URL" >> .env.production
+        - pnpm run build
+        - test -s .next/required-server-files.json
   artifacts:
-    baseDirectory: .amplify-hosting
+    baseDirectory: .next
     files:
       - '**/*'

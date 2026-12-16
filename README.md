@@ -20,8 +20,8 @@ NEXT_PUBLIC_GRAPHQL_URL=https://api.runeandreason.com/graphql
 ```
 
 [amplify.yml](amplify.yml) installs the locked dependencies and runs
-`pnpm run build:hosting` to package the standalone Next.js server and static
-assets in `.amplify-hosting`. Keep `pnpm_config_node_linker=hoisted` set for
+`pnpm run build` for the Next.js SSR handler. Amplify reads the generated
+files from `.next`. Keep `pnpm_config_node_linker=hoisted` set for
 all phases when reproducing this build in a clean checkout.
 The pipeline checks the origins, dependencies,
 tests and public content before publishing. GitHub CI runs independently.
