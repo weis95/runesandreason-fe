@@ -43,7 +43,7 @@ import {
   type FormEvent,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { openPrivacyChoices } from './analytics-consent';
+import { measureCampaign, openPrivacyChoices } from './analytics-consent';
 import { Constellation } from './constellation';
 import { DeathView } from './death-view';
 import { GatewayDescription } from './gateway-description';
@@ -641,6 +641,7 @@ export function Observatory() {
     const localLesson = freeLessons[questOrder.indexOf(id)];
     setLesson(localLesson ?? null);
     open('quest');
+    if (id === 0 && !done.includes(0)) measureCampaign('start');
     if (!localLesson)
       await run(async () => {
         const loaded = await api<Lesson>('quest/' + id);
@@ -777,6 +778,7 @@ export function Observatory() {
         return;
       }
       heal(selected);
+      if (selected === 0 && !done.includes(0)) measureCampaign('complete');
       if (correct && !account) {
         const completedAt = new Date().toISOString();
         const updated = [...guest];

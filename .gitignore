@@ -3,6 +3,8 @@
 /coverage
 
 /.next/
+/.amplify/
+/.amplify-hosting/
 /out/
 /build
 next-env.d.ts

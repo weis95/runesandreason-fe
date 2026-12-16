@@ -29,5 +29,5 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", ".next/cache", "coverage"]
+  "exclude": [".amplify", ".amplify-hosting", "node_modules", ".next/cache", "coverage"]
 }

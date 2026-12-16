@@ -1,0 +1,425 @@
+.admin-dashboard {
+  max-width: 1420px;
+  font-variant-numeric: tabular-nums;
+}
+.ledger-title,
+.ledger-row,
+.ledger-actions,
+.ledger-nav,
+.ledger-scale {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ledger-title,
+.ledger-row,
+.ledger-scale {
+  justify-content: space-between;
+}
+.ledger-title {
+  margin: 28px 0 20px;
+}
+.ledger-title h1 {
+  font: clamp(34px, 4vw, 48px)/1.2 var(--serif);
+  margin: 0 0 6px;
+  color: #f8edd8;
+}
+.ledger-title p,
+.ledger-pages {
+  color: var(--muted);
+  font-size: 13px;
+}
+.ledger-nav {
+  gap: clamp(12px, 2.4vw, 36px);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+.ledger-nav button {
+  padding: 10px 0 13px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: #b8bbb8;
+  font-size: 15px;
+}
+.ledger-nav button[aria-current],
+.ledger-nav button:hover {
+  border-color: var(--gold);
+  color: #f7d9a1;
+}
+.admin-dashboard button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ledger-actions select,
+.ledger-search input {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 42px;
+  background: #121719;
+  border: 1px solid #494b43;
+  border-radius: 4px;
+  padding: 8px 12px;
+  color: #ede8dc;
+  font-size: 14px;
+}
+.ledger-actions select {
+  padding-right: 22px;
+}
+.admin-dashboard .ledger-search input {
+  width: min(230px, 100%);
+  height: 42px;
+}
+.ledger-search {
+  margin: 20px 0 16px;
+}
+.admin-dashboard .admin-metrics article,
+.admin-dashboard .admin-section {
+  border-radius: 8px;
+}
+.admin-dashboard .admin-section {
+  padding: clamp(15px, 2vw, 24px);
+  min-width: 0;
+}
+.admin-dashboard .admin-section h2 {
+  color: #f1e7d4;
+  font: 26px/1.3 var(--serif);
+}
+.admin-dashboard .admin-section p {
+  line-height: 1.55;
+}
+.admin-dashboard .admin-metrics article {
+  padding: clamp(14px, 1.55vw, 24px);
+  background: linear-gradient(125deg, #232827, #191d1f);
+}
+.admin-dashboard .admin-metrics span {
+  color: #d9d8d1;
+  font-size: 14px;
+}
+.admin-dashboard .admin-metrics small {
+  font-size: 13px;
+}
+.admin-dashboard .admin-metrics strong {
+  font: clamp(28px, 3vw, 39px)/1.16 var(--serif);
+  overflow-wrap: anywhere;
+}
+.ledger-grid {
+  display: grid;
+  grid-template-columns: 1.16fr 1fr;
+  gap: 14px;
+}
+.admin-page .ledger-link {
+  padding: 0;
+  min-height: 30px;
+  font-size: 14px;
+  color: #edca89;
+  background: none;
+  border: 0;
+}
+.ledger-link:hover {
+  text-decoration: underline;
+}
+.admin-dashboard td {
+  font-size: 14px;
+  vertical-align: middle;
+}
+.admin-dashboard td,
+.admin-dashboard th {
+  padding: 13px 10px;
+}
+.admin-dashboard td:first-child,
+.admin-dashboard th:first-child {
+  padding-left: 0;
+}
+.admin-dashboard th {
+  font-size: 13px;
+}
+.admin-dashboard td small {
+  display: block;
+  color: #a8b1aa;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.admin-dashboard tbody tr:last-child td {
+  border-bottom: 0;
+}
+.admin-dashboard tbody tr:hover {
+  background: #ffffff04;
+}
+.admin-dashboard code {
+  color: #eee3c9;
+  font-size: 13px;
+}
+.ledger-pages {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 8px;
+}
+.ledger-progress {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+}
+.ledger-progress span {
+  color: #a0c7bb;
+}
+.admin-dashboard progress {
+  display: block;
+  appearance: none;
+  border: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  width: 144px;
+  height: 6px;
+  margin-top: 6px;
+  background: #353f40;
+}
+.admin-dashboard progress::-webkit-progress-bar {
+  background: #353f40;
+}
+.admin-dashboard progress::-webkit-progress-value {
+  background: #84bdad;
+}
+.admin-dashboard progress::-moz-progress-bar {
+  background: #84bdad;
+}
+.ledger-funnel {
+  display: grid;
+  gap: 13px;
+  margin: 17px 0 20px;
+  color: #e8e4d7;
+  font-size: 14px;
+}
+.ledger-funnel > div {
+  display: grid;
+  grid-template-columns: 95px 1fr minmax(36px, auto);
+  align-items: center;
+  gap: 12px;
+}
+.ledger-funnel strong {
+  text-align: right;
+  font-weight: 500;
+}
+.ledger-funnel progress {
+  margin: 0;
+  width: 100%;
+  height: 8px;
+}
+.ledger-funnel progress::-webkit-progress-value {
+  background: var(--gold);
+}
+.ledger-funnel progress::-moz-progress-bar {
+  background: var(--gold);
+}
+.ledger-chart-window {
+  overflow-x: auto;
+  margin: 16px 0;
+}
+.ledger-bars {
+  display: flex;
+  align-items: end;
+  gap: 2px;
+  height: 78px;
+  background: repeating-linear-gradient(0deg, #363c3d 0 1px, transparent 1px 32px);
+}
+.ledger-bars button {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 5px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.ledger-bars button i {
+  width: 100%;
+  max-width: 36px;
+  background: #79a99f;
+  border-radius: 2px 2px 0 0;
+}
+.ledger-bars button[aria-pressed='true'] i,
+.ledger-bars button:hover i {
+  background: #ebc785;
+}
+.ledger-scale {
+  color: #b4bfbb;
+  font-size: 12px;
+  margin-top: 6px;
+}
+.ledger-scale output {
+  color: #f5d69f;
+}
+.admin-section .ledger-warning {
+  color: #e4c792;
+}
+.admin-dashboard .ledger-empty {
+  margin: 12px 0;
+  display: grid;
+  min-height: 100px;
+  place-items: center;
+  border: 1px dashed #404744;
+  padding: 14px;
+}
+.admin-dashboard summary {
+  cursor: pointer;
+}
+.admin-dashboard .admin-report p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 940px) {
+  .ledger-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .admin-dashboard .admin-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ledger-nav {
+    row-gap: 0;
+  }
+}
+@media (max-width: 590px) {
+  .admin-dashboard {
+    padding: 16px 14px 36px;
+  }
+  .admin-dashboard .admin-brand {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .admin-dashboard .admin-header {
+    gap: 6px;
+  }
+  .admin-dashboard .admin-header button,
+  .ledger-nav button {
+    font-size: 13px;
+  }
+  .ledger-title {
+    margin: 20px 0 10px;
+  }
+  .ledger-actions {
+    gap: 7px;
+  }
+  .ledger-nav {
+    flex-wrap: wrap;
+    gap: 0 16px;
+  }
+  .ledger-nav button {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .admin-dashboard .admin-metrics {
+    gap: 8px;
+  }
+  .admin-dashboard .admin-metrics span,
+  .admin-dashboard .admin-metrics small {
+    font-size: 12px;
+  }
+  .admin-dashboard .admin-metrics article {
+    padding: 12px;
+    align-content: start;
+  }
+  .ledger-search select {
+    width: 100%;
+  }
+  .admin-dashboard .ledger-search input {
+    width: 100%;
+  }
+  .ledger-scale span {
+    display: none;
+  }
+  .ledger-funnel > div {
+    gap: 6px;
+  }
+  .admin-dashboard .admin-table-wrap table {
+    font-size: 13px;
+  }
+}
+
+.admin-header .secondary,
+.ledger-actions .secondary {
+  width: auto;
+  margin: 0;
+  padding: 9px 16px;
+  border-radius: 4px;
+}
+.admin-header .admin-brand {
+  white-space: nowrap;
+  letter-spacing: 0.13em;
+}
+.admin-dashboard .ledger-progress {
+  max-width: 160px;
+}
+.admin-dashboard .ledger-progress + progress {
+  width: 100%;
+  max-width: 160px;
+}
+.ledger-actions .secondary:hover,
+.admin-header .secondary:hover {
+  border-color: var(--gold);
+  background: #d4b37a0b;
+}
+.ledger-bars button {
+  min-width: 1px;
+}
+@media (max-width: 760px) {
+  .admin-dashboard .ledger-records,
+  .ledger-records tbody {
+    display: block;
+    width: 100%;
+  }
+  .ledger-records thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ledger-records tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px 10px;
+    padding: 17px 0;
+    border-top: 1px solid var(--line);
+  }
+  .admin-dashboard .ledger-records td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border: 0;
+    padding: 0;
+    min-width: 0;
+    font-size: 13px;
+  }
+  .ledger-records td::before {
+    display: block;
+    content: attr(data-label);
+    font-size: 11px;
+    color: #dabd88;
+    margin-bottom: 3px;
+  }
+  .ledger-records td[data-label='Post'],
+  .ledger-records td[data-label='Latest quest'],
+  .ledger-records td[colspan] {
+    grid-column: span 2;
+  }
+  .ledger-records td[colspan] {
+    color: var(--muted);
+  }
+  .admin-dashboard .ledger-bars {
+    gap: 1px;
+  }
+  .admin-dashboard .ledger-nav {
+    flex-wrap: wrap;
+    gap: 0 15px;
+  }
+  .admin-dashboard .ledger-nav button {
+    padding: 9px 0;
+  }
+  .admin-header .secondary {
+    padding: 8px;
+    white-space: nowrap;
+  }
+}

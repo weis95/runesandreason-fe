@@ -1,19 +1,34 @@
 import { QuestRune } from '@/components/quest-rune';
+import { StructuredData } from '@/components/structured-data';
 import { constellationPages } from '@/lib/constellation-pages';
 import { publicMetadata } from '@/lib/public-metadata';
+import { siteOrigin } from '@/lib/site-origin';
 import Image from 'next/image';
 import Link from 'next/link';
 
 export const metadata = publicMetadata(
-  'The seven constellations',
-  'Explore the seven realms of Rune & Reason, discover their quest runes and try a riddle from each discipline.',
+  'AI quest guides for all seven constellations',
+  'Browse 104 quests on AI training, retrieval, evaluation and agent security. Try a sample puzzle in each of seven constellation guides.',
   '/constellations',
-  'atlas',
+  'guides',
 );
 
 export default function ConstellationIndex() {
   return (
     <main className="shell constellation-guide realm-guide">
+      <StructuredData
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'ItemList',
+          name: 'The seven constellations',
+          itemListElement: constellationPages.map(({ chart, slug }, index) => ({
+            '@type': 'ListItem',
+            position: index + 1,
+            name: chart.title,
+            url: siteOrigin + '/constellations/' + slug,
+          })),
+        }}
+      />
       <Link href="/">← The observatory</Link>
       <h1>The seven constellations</h1>
       <p>

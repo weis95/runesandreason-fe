@@ -1,0 +1,20 @@
+version: 1
+env:
+  variables:
+    pnpm_config_node_linker: hoisted
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - nvm install 24
+        - npm install -g pnpm@11.29.0
+        - pnpm install --frozen-lockfile --prod=false
+    build:
+      commands:
+        - pnpm run audit
+        - pnpm check
+        - pnpm run build:hosting
+  artifacts:
+    baseDirectory: .amplify-hosting
+    files:
+      - '**/*'

@@ -8,6 +8,8 @@
   "scripts": {
     "audit": "audit-ci --config audit-ci.jsonc",
     "build": "next build && node scripts/check-public-build.mjs",
+    "build:hosting": "node scripts/check-hosting.mjs && AMPLIFY_STANDALONE=1 pnpm build && node scripts/package-hosting.mjs",
+    "build:amplify": "node scripts/check-hosting.mjs && pnpm run audit && pnpm check && adapter-nextjs build && node scripts/check-public-build.mjs",
     "check": "pnpm format:check && pnpm lint && pnpm lint:md && pnpm spell && pnpm typecheck && pnpm knip && pnpm deps:graph && pnpm deps:lint && pnpm test",
     "codegen": "graphql-codegen",
     "codegen:check": "graphql-codegen --check",
@@ -34,6 +36,7 @@
   "dependencies": {
     "@apollo/client": "^4.3.8",
     "@apollo/client-integration-nextjs": "^0.14.5",
+    "@simplewebauthn/browser": "^13.3.0",
     "graphql": "^16.15.0",
     "next": "16.4.6",
     "react": "19.3.1",
@@ -41,6 +44,7 @@
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
+    "@aws-amplifygen3/adapter-nextjs": "1.1.0",
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
     "@commitlint/types": "^21.2.3",

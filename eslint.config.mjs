@@ -24,6 +24,8 @@ export default defineConfig([
   prettier,
   globalIgnores([
     '.next/**',
+    '.amplify/**',
+    '.amplify-hosting/**',
     'out/**',
     'build/**',
     'coverage/**',

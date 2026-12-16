@@ -3,7 +3,7 @@ import { siteOrigin } from './site-origin';
 
 export const brand = 'Rune & Reason';
 export const atlasDescription =
-  'Learn how AI works through 104 interactive quests. Explore model training, context, retrieval, infrastructure, evaluation and agent security in seven constellations.';
+  'Learn how AI works in a dark fantasy puzzle game. Trace a false prophecy, test evidence and play eight free quests in your browser. No coding required.';
 
 export function publicMetadata(
   title: string,
@@ -12,9 +12,9 @@ export function publicMetadata(
   card: string,
 ): Metadata {
   const name = title + ' | ' + brand;
-  const url = siteOrigin ? siteOrigin + path : undefined;
+  const url = siteOrigin + path;
   const image = {
-    url: (siteOrigin ?? '') + '/share/' + card + '.jpg',
+    url: siteOrigin + '/share/' + card + '.jpg',
     width: 1200,
     height: 630,
     alt: title + ' · ' + brand,
@@ -23,7 +23,8 @@ export function publicMetadata(
   return {
     title: name,
     description,
-    alternates: url ? { canonical: url } : undefined,
+    alternates: { canonical: url },
+    robots: { index: true, follow: true, 'max-image-preview': 'large' },
     openGraph: {
       type: 'website',
       siteName: brand,

@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  ...(process.env.AMPLIFY_STANDALONE === '1' ? { output: 'standalone' as const } : {}),
   allowedDevOrigins: ['127.0.0.1'],
   async redirects() {
     return [{ source: '/field-guide/:path*', destination: '/', permanent: true }];

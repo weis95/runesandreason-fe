@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: 'The Inference Atlas · Learn AI through dark fantasy quests | Rune & Reason',
   description: atlasDescription,
   applicationName: 'Rune & Reason',
-  metadataBase: siteOrigin ? new URL(siteOrigin) : undefined,
+  metadataBase: new URL(siteOrigin),
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

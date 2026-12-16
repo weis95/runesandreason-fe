@@ -10,6 +10,8 @@
   "ignores": [
     "node_modules",
     ".next",
+    ".amplify",
+    ".amplify-hosting",
     "coverage",
     "AGENTS.md",
     "CLAUDE.md",

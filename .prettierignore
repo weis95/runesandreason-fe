@@ -1,5 +1,7 @@
 pnpm-lock.yaml
 .next/
+.amplify/
+.amplify-hosting/
 out/
 build/
 coverage/

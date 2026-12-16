@@ -38,3 +38,7 @@ reranking
 overfitting
 reranker
 runeandreason
+simplewebauthn
+amplifygen
+weis
+runesandreason

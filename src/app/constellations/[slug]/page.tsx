@@ -18,7 +18,10 @@ export async function generateMetadata(props: Props) {
   const { chart, slug } = await findPage(props);
   return publicMetadata(
     nodes[chart.root].skill + ' · ' + chart.title,
-    chart.summary,
+    chart.summary +
+      (chart.root === 0
+        ? ' Try a sample puzzle and play all eight quests for free.'
+        : ' Try a free sample puzzle and explore 16 Lantern Guild quests.'),
     '/constellations/' + slug,
     slug,
   );
@@ -34,9 +37,27 @@ export default async function ConstellationPage(props: Props) {
           name: chart.title,
           description: chart.summary,
           inLanguage: 'en',
-          url: siteOrigin ? siteOrigin + '/constellations/' + slug : undefined,
+          url: siteOrigin + '/constellations/' + slug,
+          image: siteOrigin + '/share/' + slug + '.jpg',
+          isAccessibleForFree: chart.root === 0,
           provider: { '@type': 'Organization', name: brand, url: siteOrigin },
           teaches: chart.quests.map(({ id }) => nodes[id].skill),
+        }}
+      />
+      <StructuredData
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: brand, item: siteOrigin },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: 'Constellations',
+              item: siteOrigin + '/constellations',
+            },
+            { '@type': 'ListItem', position: 3, name: chart.title },
+          ],
         }}
       />
       <Link href="/constellations">← All constellations</Link>
@@ -54,6 +75,14 @@ export default async function ConstellationPage(props: Props) {
         </div>
       </header>
       <SampleQuestion sample={sample} />
+      <p>
+        {chart.root === 0
+          ? 'Play all eight quests for free as a guest.'
+          : 'This sample is free. The 16 quests require Lantern Guild membership and the gateway quest “' +
+            nodes[nodes[chart.root].requires[0]].title +
+            '”.'}{' '}
+        <Link href="/about">How to play and pricing</Link>
+      </p>
       <h2>Runes of {chart.title.replace(/^The /, 'the ')}</h2>
       <ul className="realm-runes">
         {chart.quests.map(({ id }) => (

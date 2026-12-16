@@ -1,20 +1,39 @@
+import { StructuredData } from '@/components/structured-data';
 import { nodes } from '@/lib/atlas';
 import { constellationPages } from '@/lib/constellation-pages';
-import { publicMetadata } from '@/lib/public-metadata';
+import { brand, publicMetadata } from '@/lib/public-metadata';
+import { siteOrigin } from '@/lib/site-origin';
 import Image from 'next/image';
 import Link from 'next/link';
 
 export const metadata = publicMetadata(
-  'About Rune & Reason',
-  'Enter a dark fantasy world to learn how AI works. Discover the free Inference Atlas, its six guild paths and the one-time membership price.',
+  'How to play and Lantern Guild pricing',
+  'Play eight free AI quests as a guest. See how progress works and what a one-time €29 Lantern Guild membership adds across six more constellations.',
   '/about',
-  'atlas',
+  'about',
 );
 
 export default function AboutPage() {
   const guild = constellationPages.filter(({ chart }) => chart.root !== 0);
   return (
     <main className="shell constellation-guide about-guide">
+      <StructuredData
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'AboutPage',
+          name: 'About ' + brand,
+          url: siteOrigin + '/about',
+          image: siteOrigin + '/share/about.jpg',
+          about: {
+            '@type': 'VideoGame',
+            name: brand,
+            url: siteOrigin,
+            gamePlatform: 'Web browser',
+            genre: 'Educational puzzle game',
+            inLanguage: 'en',
+          },
+        }}
+      />
       <Link href="/">← Return to the observatory</Link>
       <h1>About Rune &amp; Reason</h1>
       <figure>

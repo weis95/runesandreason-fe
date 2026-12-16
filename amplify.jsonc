@@ -1,0 +1,8 @@
+{
+  "name": "rune-and-reason",
+  "deploy": {
+    "install": "pnpm_config_node_linker=hoisted npx --yes --package=node@24 --package=pnpm@11.29.0 -c 'pnpm install --frozen-lockfile --prod=false'",
+    "build": "pnpm_config_node_linker=hoisted npx --yes --package=node@24 --package=pnpm@11.29.0 -c 'pnpm run build:amplify'",
+    "output_directory": ".amplify",
+  },
+}

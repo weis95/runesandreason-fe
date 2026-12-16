@@ -3,7 +3,7 @@ import { StructuredData } from '@/components/structured-data';
 import { atlasDescription, brand, publicMetadata } from '@/lib/public-metadata';
 import { siteOrigin } from '@/lib/site-origin';
 export const metadata = publicMetadata(
-  'Learn AI through quests · The Inference Atlas',
+  'Learn AI with free fantasy puzzles',
   atlasDescription,
   '/',
   'atlas',
@@ -19,6 +19,13 @@ export default function Home() {
           url: siteOrigin,
           description: atlasDescription,
           inLanguage: 'en',
+          image: siteOrigin + '/share/atlas.jpg',
+          publisher: {
+            '@type': 'Organization',
+            name: brand,
+            url: siteOrigin,
+            logo: siteOrigin + '/icons/atlas-512.png',
+          },
         }}
       />
       <Observatory />
