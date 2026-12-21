@@ -3,14 +3,6 @@ import { useState } from 'react';
 import './owner-dashboard.css';
 import { OwnerQuestExplorer } from './owner-quest-explorer';
 
-type Campaign = {
-  campaign: string;
-  source: string;
-  content: string;
-  visits: number;
-  starts: number;
-  completions: number;
-};
 type Customer = {
   reference: string;
   paid: number;
@@ -29,15 +21,7 @@ type Page = { learners: Customer[]; matchCount: number; pageSize: number; page: 
 export type Overview = {
   generatedAt: string;
   days: number;
-  retentionDays: { analytics: number; loginHistory: number; bugReports: number };
-  visitors: {
-    unique: number;
-    views: number;
-    campaigns: Campaign[];
-    plan: { campaign: string; source: string; post: string; content: string | null }[];
-    daily: { day: string; visitors: number; views: number }[];
-    topPages: { page: string; views: number; visitors: number }[];
-  };
+  retentionDays: { loginHistory: number; bugReports: number };
   users: Page & {
     total: number;
     joined: number;
@@ -78,7 +62,7 @@ const date = (v: string | null) =>
       })
     : '—';
 const pct = (n: number, d: number) => (d ? Math.round((100 * n) / d) + '%' : '—');
-const sections = ['Overview', 'Customers', 'Campaigns', 'Activity', 'Quest explorer'] as const;
+const sections = ['Overview', 'Customers', 'Activity', 'Quest explorer'] as const;
 type Section = (typeof sections)[number];
 
 export function OwnerDashboard({
@@ -91,7 +75,7 @@ export function OwnerDashboard({
   busy: boolean;
 }) {
   const [section, show] = useState<Section>('Overview');
-  const { users, billing, visitors, days } = data;
+  const { users, billing, days } = data;
   return (
     <>
       <div className="ledger-title">
@@ -151,32 +135,21 @@ export function OwnerDashboard({
             <article>
               <span>New accounts · {days} days</span>
               <strong>{users.joined}</strong>
-              <small>{visitors.unique} opted-in browsers</small>
+              <small>{users.total} accounts in total</small>
             </article>
           </section>
-          <div className="ledger-grid">
-            <section className="admin-section">
-              <h2>Payments</h2>
-              <p>
-                {billing.newPayments} recorded over {days} days · {money(billing.recentGrossCents)}{' '}
-                gross
-              </p>
-              <SalesChart data={data} />
-              <p>
-                {billing.pendingPayments} open or unconfirmed · {billing.failedCheckoutsRecorded}{' '}
-                failed checkouts on record
-              </p>
-            </section>
-            <section className="admin-section">
-              <div className="ledger-row">
-                <h2>Campaigns</h2>
-                <button className="ledger-link" onClick={() => show('Campaigns')}>
-                  View all →
-                </button>
-              </div>
-              <Funnel rows={visitors.campaigns} days={days} />
-            </section>
-          </div>
+          <section className="admin-section">
+            <h2>Payments</h2>
+            <p>
+              {billing.newPayments} recorded over {days} days · {money(billing.recentGrossCents)}{' '}
+              gross
+            </p>
+            <SalesChart data={data} />
+            <p>
+              {billing.pendingPayments} open or unconfirmed · {billing.failedCheckoutsRecorded}{' '}
+              failed checkouts on record
+            </p>
+          </section>
           <section className="admin-section">
             <div className="ledger-row">
               <h2>Latest payments</h2>
@@ -194,7 +167,6 @@ export function OwnerDashboard({
         </>
       )}
       {section === 'Customers' && <Customers key={data.generatedAt} data={data} />}
-      {section === 'Campaigns' && <Campaigns key={data.generatedAt} data={data} />}
       {section === 'Activity' && <Activity data={data} />}
       {section === 'Quest explorer' && <OwnerQuestExplorer />}
     </>
@@ -481,255 +453,9 @@ function Customers({ data }: { data: Overview }) {
   );
 }
 
-function Funnel({ rows, days }: { rows: Campaign[]; days: number }) {
-  const sum = (field: 'visits' | 'starts' | 'completions') =>
-    rows.reduce((n, r) => n + r[field], 0);
-  const visits = sum('visits'),
-    starts = sum('starts'),
-    completions = sum('completions');
-  return (
-    <>
-      <p>Opted-in visits over {days} days · First quest</p>
-      <div className="ledger-funnel">
-        {(
-          [
-            ['Visits', visits],
-            ['Starts', starts],
-            ['Completions', completions],
-          ] as const
-        ).map(([label, n]) => (
-          <div key={label}>
-            <span>{label}</span>
-            <progress aria-label={label} max={visits || 1} value={n} />
-            <strong>{n}</strong>
-          </div>
-        ))}
-      </div>
-      <p>
-        {visits
-          ? pct(completions, visits) + ' of visits led to a first quest completion.'
-          : 'No tracked visits in this period.'}
-      </p>
-    </>
-  );
-}
-function Campaigns({ data }: { data: Overview }) {
-  const [campaign, setCampaign] = useState('');
-  const [source, setSource] = useState('');
-  const [detail, setDetail] = useState(false);
-  const rows = data.visitors.campaigns;
-  const planned = data.visitors.plan;
-  const links = [...rows, ...planned];
-  const campaigns = Array.from(new Set(links.map((r) => r.campaign))).sort();
-  const active = links.filter((r) => !campaign || r.campaign === campaign);
-  const sources = Array.from(new Set(active.map((r) => r.source))).sort();
-  const selected = rows.filter(
-    (r) => (!campaign || r.campaign === campaign) && (!source || r.source === source),
-  );
-  const posts = planned.filter(
-    (r) => (!campaign || r.campaign === campaign) && (!source || r.source === source),
-  );
-  const results = new Map(
-    selected.map((row) => [[row.campaign, row.source, row.content].join('/'), row]),
-  );
-  const display: { campaign: string; source: string; label: string; counts?: Campaign }[] = [];
-  for (const post of posts) {
-    const tag = [post.campaign, post.source, post.content ?? post.post].join('/');
-    const counts =
-      results.get(tag) ??
-      (post.content
-        ? { ...post, content: post.content, visits: 0, starts: 0, completions: 0 }
-        : undefined);
-    display.push({
-      campaign: post.campaign,
-      source: post.source,
-      label: post.post === 'bio' ? 'Profile link' : post.post,
-      counts,
-    });
-    results.delete(tag);
-  }
-  for (const row of results.values()) display.push({ ...row, label: row.content, counts: row });
-  const groups = new Map<string, Campaign>();
-  for (const row of display) {
-    const key = row.campaign + '/' + row.source;
-    const total = groups.get(key) ?? {
-      campaign: row.campaign,
-      source: row.source,
-      content: '',
-      visits: 0,
-      starts: 0,
-      completions: 0,
-    };
-    total.visits += row.counts?.visits ?? 0;
-    total.starts += row.counts?.starts ?? 0;
-    total.completions += row.counts?.completions ?? 0;
-    groups.set(key, total);
-  }
-  const visible = (
-    detail
-      ? display
-      : Array.from(groups.values(), (counts) => ({
-          campaign: counts.campaign,
-          source: counts.source,
-          label: '',
-          counts,
-        }))
-  ).sort(
-    (a, b) =>
-      (b.counts?.completions ?? -1) - (a.counts?.completions ?? -1) ||
-      (b.counts?.visits ?? 0) - (a.counts?.visits ?? 0) ||
-      a.campaign.localeCompare(b.campaign) ||
-      a.source.localeCompare(b.source),
-  );
-  return (
-    <section className="admin-section">
-      <div className="ledger-row">
-        <h2>Campaign performance</h2>
-        {rows.length > 0 && (
-          <a
-            className="ledger-link"
-            download="campaigns.json"
-            href={'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(rows))}
-          >
-            Download all campaign counts ↓
-          </a>
-        )}
-      </div>
-      <div className="ledger-actions ledger-search">
-        <select
-          value={campaign}
-          aria-label="Campaign"
-          onChange={(e) => {
-            setCampaign(e.target.value);
-            setSource('');
-          }}
-        >
-          <option value="">All campaigns</option>
-          {campaigns.map((n) => (
-            <option key={n}>{n}</option>
-          ))}
-        </select>
-        <select value={source} aria-label="Channel" onChange={(e) => setSource(e.target.value)}>
-          <option value="">All channels</option>
-          {sources.map((n) => (
-            <option key={n}>{n}</option>
-          ))}
-        </select>
-        <button className="secondary" aria-pressed={detail} onClick={() => setDetail(!detail)}>
-          {detail ? 'Group by channel' : 'Show individual posts'}
-        </button>
-      </div>
-      <Funnel rows={selected} days={data.days} />
-      {visible.length > 0 ? (
-        <div className="admin-table-wrap">
-          <table className="ledger-records" aria-label="Campaign results">
-            <thead>
-              <tr>
-                <th>Campaign</th>
-                <th>Channel</th>
-                {detail && <th>Post</th>}
-                <th>Visits</th>
-                <th>Starts</th>
-                <th>Completions</th>
-                <th>Visit to start</th>
-                <th>Visit to finish</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map(({ campaign, source, label, counts }) => (
-                <tr key={[campaign, source, label].join('/')}>
-                  <td data-label="Campaign">{campaign}</td>
-                  <td data-label="Channel">{source}</td>
-                  {detail && <td data-label="Post">{label}</td>}
-                  {counts ? (
-                    <>
-                      <td data-label="Visits">{counts.visits}</td>
-                      <td data-label="Starts">{counts.starts}</td>
-                      <td data-label="Completions">{counts.completions}</td>
-                      <td data-label="Visit to start">{pct(counts.starts, counts.visits)}</td>
-                      <td data-label="Visit to finish">{pct(counts.completions, counts.visits)}</td>
-                    </>
-                  ) : (
-                    <td colSpan={5}>No direct tracking link</td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className="ledger-empty">
-          Campaigns appear after someone allows campaign analytics on a tagged link.
-        </p>
-      )}
-      <p className="admin-retention">
-        Planned links appear even before their first visit. A profile link can serve several posts.
-        Counts follow tagged visits on this site. Each visit can contribute one start and one
-        completion. These anonymous journeys stay separate from customer records.
-      </p>
-    </section>
-  );
-}
 function Activity({ data }: { data: Overview }) {
   return (
     <>
-      <section className="admin-section">
-        <h2>Visitor activity</h2>
-        <p>
-          {data.visitors.unique} opted-in browsers · {data.visitors.views} page views in {data.days}{' '}
-          days.
-        </p>
-        <div className="admin-table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Page</th>
-                <th>Views</th>
-                <th>Visitors</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.visitors.topPages.map((page) => (
-                <tr key={page.page}>
-                  <td>{page.page}</td>
-                  <td>{page.views}</td>
-                  <td>{page.visitors}</td>
-                </tr>
-              ))}
-              {!data.visitors.topPages.length && (
-                <tr>
-                  <td colSpan={3}>No opted-in visits recorded yet.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      {data.visitors.daily.length > 0 && (
-        <details className="admin-section">
-          <summary>Daily visitor counts · {data.days} days</summary>
-          <div className="admin-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Day (UTC)</th>
-                  <th>Browsers</th>
-                  <th>Views</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.visitors.daily.map((day) => (
-                  <tr key={day.day}>
-                    <td>{day.day}</td>
-                    <td>{day.visitors}</td>
-                    <td>{day.views}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </details>
-      )}
       <section className="admin-section">
         <h2>Recent sign-ins</h2>
         <p>
@@ -776,8 +502,8 @@ function Activity({ data }: { data: Overview }) {
         )}
       </section>
       <p className="admin-retention">
-        Visitor counts and sign-in history are kept for {data.retentionDays.analytics} days. Bug
-        reports are kept for {data.retentionDays.bugReports} days.
+        Sign-in history is kept for {data.retentionDays.loginHistory} days. Bug reports are kept for{' '}
+        {data.retentionDays.bugReports} days.
       </p>
     </>
   );

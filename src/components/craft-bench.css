@@ -1,0 +1,330 @@
+.craft-chart,
+.craft-rays,
+.key-cut,
+.book-case,
+.hold-grid,
+.cargo-posts,
+.mix-bank,
+.tile-grid,
+.river-squares {
+  background: linear-gradient(150deg, #1d3236, #0b161b);
+  border: 1px solid #786846;
+  box-sizing: border-box;
+}
+.craft-chart,
+.craft-rays svg {
+  width: 100%;
+  display: block;
+}
+.craft-chart text,
+.craft-rays text {
+  fill: #fff0c8;
+  font: 13px system-ui;
+}
+.craft-rays text {
+  text-anchor: middle;
+}
+.craft-slider {
+  display: grid;
+  align-content: end;
+  font-size: 14px;
+  color: var(--light);
+}
+.craft-pair,
+.craft-keys,
+.crate-line,
+.craft-table > div,
+.book-case,
+.slip-trays,
+.key-cut,
+.craft-flags,
+.hold-grid,
+.mix-bank,
+.cargo-posts,
+.tile-grid,
+.river-squares {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.craft-keys,
+.book-case,
+.slip-trays,
+.cargo-posts,
+.tile-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.craft-keys button {
+  min-width: 0;
+}
+.key-cut,
+.craft-flags,
+.hold-grid,
+.river-squares {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+}
+.key-cut {
+  padding: 10px 6px;
+}
+.key-cut button {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  gap: 5px;
+}
+.key-cut i {
+  width: 100%;
+  background: linear-gradient(90deg, #946234, #fece77, #b38a4d);
+  clip-path: polygon(0 10px, 50% 0, 100% 10px, 100% 100%, 0 100%);
+  transition: height 0.25s ease;
+}
+.book-case {
+  align-items: end;
+  padding: 14px 8px 0;
+  border-bottom: 8px ridge #9c7749;
+}
+.book-case b {
+  display: grid;
+  min-height: 80px;
+  text-align: center;
+  align-content: center;
+  color: #ffedc8;
+  background: #613932;
+  border-block: 5px double;
+  box-shadow: inset 4px 0 #09212560;
+  font-size: 14px;
+}
+.craft-flags b {
+  text-align: center;
+  background: #804334;
+  color: #fff4d8;
+  font-size: 14px;
+  padding-block: 6px 22px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 83%, 0 100%);
+}
+.craft-flags small {
+  display: block;
+  color: #ffdc95;
+  margin-bottom: 8px;
+}
+.ink-roll,
+.slip-trays span {
+  background: linear-gradient(140deg, #ebd6a5, #c6a575);
+  text-align: center;
+  color: #27201c;
+  font-family: Georgia, serif;
+  padding: 10px 4px;
+}
+.ink-roll i {
+  color: #883c29;
+}
+.slip-trays button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: stretch;
+}
+.slip-trays span {
+  opacity: 0.68;
+}
+.slip-trays span:first-child {
+  opacity: 1;
+  font-weight: bold;
+}
+.craft-rays,
+.hold-grid,
+.river-squares,
+.tile-grid {
+  position: relative;
+  width: min(100%, 340px);
+  justify-self: center;
+  aspect-ratio: 1;
+}
+.incident .instrument .craft-rays button:not(.gold) {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 20%;
+  height: 20%;
+  min-height: 0;
+  background: #45626640;
+  border: 1px dashed #e2c598a0;
+  padding: 0;
+}
+.craft-rays i {
+  width: 110%;
+  height: 6px;
+  background: #d7e3ef;
+  box-shadow: 0 0 8px #fff8;
+  transition: transform 0.28s;
+}
+.hold-grid,
+.river-squares {
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+}
+.hold-grid > div {
+  display: grid;
+  place-items: center;
+  background: #314348;
+  color: #0f2123;
+  font-weight: bold;
+}
+.crate-line,
+.mix-bank {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.crate-line span {
+  font-size: 13px;
+}
+.crate-line [data-current='true'] {
+  outline: 1px solid var(--glow);
+}
+.incident .instrument .river-squares button:not(.gold) {
+  opacity: 1;
+  min-height: 0;
+  color: #f6e8cb;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 18px;
+}
+.incident .river-squares button[data-layered='1']:not(.gold) {
+  background: #7c5323;
+}
+.incident .river-squares button[data-layered='2']:not(.gold) {
+  background: #225c72;
+}
+.incident .river-squares button[data-layered='3']:not(.gold) {
+  background: linear-gradient(45deg, #225c72 50%, #7c5323 50%);
+}
+.river-squares button[data-at='true'] {
+  outline: 2px solid #fff3cc;
+  outline-offset: -4px;
+}
+.abacus {
+  padding: 6px;
+  background: #112428;
+}
+.abacus > div {
+  position: relative;
+  background: #b08851;
+  margin: 15px 0;
+  height: 3px;
+}
+.abacus i {
+  position: absolute;
+  height: 19px;
+  width: 13%;
+  border-radius: 40%;
+  background: #687372;
+  top: -8px;
+  transition: left 0.2s;
+}
+.craft-table > div {
+  grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr)) 0.7fr;
+  text-align: center;
+  font-size: 14px;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid #5b776e;
+}
+.score-head,
+.craft-table b {
+  color: var(--light);
+}
+.mix-bank {
+  padding: 10px;
+}
+.mix-bank i {
+  display: flex;
+  align-items: end;
+  border: 2px solid #7d978a;
+  border-top: none;
+  height: 95px;
+  margin: 6px auto;
+  width: 75%;
+  border-radius: 0 0 9px 9px;
+  overflow: hidden;
+}
+.mix-bank i span {
+  display: block;
+  width: 100%;
+  background: linear-gradient(#8fd4cc, #336587);
+  transition: height 0.35s;
+}
+.cargo-posts {
+  padding: 10px;
+}
+.cargo-posts > div {
+  display: flex;
+  align-items: center;
+  flex-direction: column-reverse;
+  min-height: 152px;
+  background: linear-gradient(90deg, transparent 46%, #735d42 46% 54%, transparent 54%);
+  border-bottom: 5px solid #a68a62;
+}
+.cargo-posts strong {
+  background: #1b2926;
+  width: 100%;
+  text-align: center;
+}
+.cargo-posts i {
+  width: 90%;
+  text-align: center;
+  color: #fbe2aa;
+  background: #664333;
+  border: 3px double #d0ab71;
+  line-height: 32px;
+}
+.tile-grid {
+  grid-template-rows: repeat(3, 1fr);
+  gap: 3px;
+  max-width: 275px;
+}
+.tile-grid b {
+  display: grid;
+  place-items: center;
+  font:
+    700 22px Georgia,
+    serif;
+  box-shadow: inset 0 0 15px #ae8c5455;
+  border: 1px solid #9a7d56;
+}
+.incident .instrument .tile-grid button:not(.gold) {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 24px;
+  color: var(--light);
+}
+@media (prefers-reduced-motion: reduce) {
+  .craft-rays i,
+  .abacus i,
+  .mix-bank i span,
+  .key-cut i {
+    transition: none;
+  }
+}
+.torch-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.torch-row button {
+  display: grid;
+  gap: 8px;
+  align-content: space-between;
+}
+.torch-row strong {
+  color: var(--glow);
+}
+.torch-row svg {
+  width: 100%;
+  max-height: 70px;
+}

@@ -1,0 +1,48 @@
+.rescue .night-duty {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: linear-gradient(165deg, #213535, #191f26);
+  gap: 10px;
+  padding: 12px;
+}
+.night-duty svg {
+  width: min(100%, 420px);
+  justify-self: center;
+}
+.night-duty output {
+  color: #addece;
+  line-height: 1.45;
+}
+.night-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 28px 44px;
+  gap: 4px;
+  align-items: center;
+  padding: 5px 0;
+  border-top: 1px solid #81674570;
+  font-size: 15px;
+}
+.night-row small {
+  display: block;
+  color: #ffb99b;
+}
+.night-row[data-safe='true'] small {
+  color: #a6e2d5;
+}
+.night-row b {
+  text-align: center;
+}
+.rescue .incident .night-row button:not(.gold) {
+  min-height: 44px;
+  padding: 0;
+  font-size: 21px;
+}
+.night-preview {
+  margin: 10px 0;
+  padding: 9px 13px;
+  border-left: 2px solid #bca273;
+  background: #232f32;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #f1dfbf;
+}

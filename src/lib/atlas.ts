@@ -1,4 +1,6 @@
 import { guildStars } from './guild-stars';
+import type { Mission } from './incident';
+import type { Voyage } from './voyage';
 const originalNodes = [
   {
     title: 'The Bell That Lied',
@@ -6,7 +8,7 @@ const originalNodes = [
     objective: 'Follow a single answer back to the question and the evidence the model received.',
     minutes: 4,
     requires: [],
-    description: 'Before he unties the ferry, find out why the bell told him to row.',
+    description: 'Rebuild the broken prophecy, then stop the ferryman from rowing into a flood.',
   },
   {
     title: 'The Wax Circle',
@@ -14,17 +16,15 @@ const originalNodes = [
     objective: 'Fit the facts needed for a decision inside a limited context window.',
     minutes: 5,
     requires: [0],
-    description:
-      'The pilgrim’s sleeves are dripping. The keeper has room for twelve words of evidence.',
+    description: 'Carry two warnings across the marsh. The wax shrinks with every crossing.',
   },
   {
     title: 'The Blackwater Ferry',
     skill: 'Retrieval',
-    objective: 'Test the effect of retrieved evidence by changing only the source.',
+    objective: 'Control which report reaches the oracle by filtering on tide and authority.',
     minutes: 5,
     requires: [0],
-    description:
-      'The ferryman opens his ledgers. Try the same flood crossing under two different laws.',
+    description: 'Bring six pilgrims home in three crossings. Every ward takes a passenger seat.',
   },
   {
     title: 'The Ossuary Index',
@@ -33,7 +33,7 @@ const originalNodes = [
     minutes: 5,
     requires: [1, 2],
     description:
-      'Down in the ossuary, the reader takes just two tablets. Decide which will reach its desk.',
+      'Rebuild a trail through the broken index, then put the right two laws on the stand.',
   },
   {
     title: 'The Vigil of Ash',
@@ -41,16 +41,16 @@ const originalNodes = [
     objective: 'Build an evaluation set that includes rare conditions and cases that need review.',
     minutes: 5,
     requires: [1, 2],
-    description:
-      'Nineteen safe crossings have earned the ward nineteen silver marks. Spend three candles on the cases nobody tried.',
+    description: 'Tune the alarm and spend three candles on cases the watch has never seen.',
   },
   {
     title: 'The Hollow Prior',
     skill: 'Boss battle',
-    objective: 'Trace a bad decision, repair its scoring rule and test that rule on new cases.',
+    objective: 'Defend an oracle against false evidence, overload and a misleading crest.',
     minutes: 10,
     requires: [3, 4, 7],
-    description: 'At the last gate, the Hollow Prior has five rulings for you to hear.',
+    description:
+      'Break three seals. Purge the archive, hold the siege and turn the gate against its master.',
   },
   {
     title: 'The Counterfeit Sigil',
@@ -59,7 +59,7 @@ const originalNodes = [
     minutes: 5,
     requires: [0],
     description:
-      'A borrowed signet could stamp any of the three dispatches. The signer’s register will tell you more.',
+      'Inspect three dispatches and stop a borrowed seal from giving orders to the watch.',
   },
   {
     title: 'The Crypt of Keys',
@@ -67,7 +67,8 @@ const originalNodes = [
     objective: 'Grant the least access a tool needs and verify which actions it can take.',
     minutes: 5,
     requires: [6],
-    description: 'Four keys hang beside the crypt. The bone scribe has only two jobs.',
+    description:
+      'Drain the flooded crypt, then give your bone scribe just enough power for its errand.',
   },
   {
     title: 'The Apprentice Mirror',
@@ -76,7 +77,7 @@ const originalNodes = [
     minutes: 4,
     requires: [5],
     description:
-      'The apprentice’s mirror knows the entire oath book by heart. The smith wants to see it handle an oath from outside the forge.',
+      'Senn gives the mirror three oaths. Will it recognize a voice from beyond the forge?',
   },
   {
     title: 'The Split Inscription',
@@ -84,7 +85,7 @@ const originalNodes = [
     objective: 'Use the model’s tokenizer to measure context use.',
     minutes: 4,
     requires: [1],
-    description: 'Sixteen slots in the door, and a short inscription still refuses to fit.',
+    description: 'Cram the lookout’s warning into the space left on a wax seal. Every cut counts.',
   },
   {
     title: 'The Nameless Passage',
@@ -93,7 +94,7 @@ const originalNodes = [
     minutes: 4,
     requires: [3],
     description:
-      'The pilgrim asks about a boat. Not one clerk has filed the ferry law under that word.',
+      'Mara needs the rule for her boat. The archive has filed it under a different name.',
   },
   {
     title: 'The Queue of Lanterns',
@@ -102,7 +103,7 @@ const originalNodes = [
     minutes: 4,
     requires: [0],
     description:
-      'Nine seconds in the waiting room. One second at the desk. A faster pen might be the wrong purchase.',
+      'Orren has coal for either a faster pen or another clerk. Get a warning past the queue.',
   },
   {
     title: 'The Silent Alarm',
@@ -111,7 +112,7 @@ const originalNodes = [
     minutes: 4,
     requires: [4],
     description:
-      'A ward that never rings has a near-perfect record. The ferryman has good reason to doubt it.',
+      'The bell claims a perfect watch. Compare its silence with the search party’s report.',
   },
   {
     title: 'The Borrowed Key',
@@ -120,7 +121,7 @@ const originalNodes = [
     minutes: 4,
     requires: [7],
     description:
-      'While reading a ledger, the spirit encounters a command bearing the treasury’s name.',
+      'The scribe finds a treasury order in the book you sent it to read. Set its limits.',
   },
 ];
 export const nodes = [
@@ -133,7 +134,16 @@ export const nodes = [
 ];
 export const questOrder = [0, 1, 2, 6, 3, 4, 7, 5];
 export const guestMarkers = [1, 2, 0, 3, 1, 1, 1, 1];
+export type TrialProps = {
+  runes?: number[];
+  finish: (moves: number[]) => void;
+  onSound?: (cue: 'touch' | 'seal' | 'miss') => void;
+  busy?: boolean;
+  attempt?: number;
+  onMistake?: (reason: string) => void;
+};
 export interface Encounter {
+  mission?: Mission;
   title: string;
   actions: {
     label: string;
@@ -150,9 +160,19 @@ export interface Encounter {
   message?: string;
   guidance?: string;
   order?: number[];
+  workshop?: boolean;
+  furnaces?: { rate: number; fuel: number }[];
+  trials?: { alarms: number[]; misses: number[]; penalty: number };
+  instrument?: 'forge' | 'vault' | 'trail' | 'watch' | 'spire' | 'tribunal' | 'gate';
+  gauges?: { label: string; value: number; target: number; limit?: boolean }[];
+  slots?: number;
+  danger?: boolean;
+  attack?: string;
+  hint?: string;
   failed?: boolean;
 }
 export interface Lesson {
+  revision?: number;
   encounter?: Encounter;
   evidence: string;
   instruction: string;
@@ -160,41 +180,40 @@ export interface Lesson {
 }
 export const freeLessons = [
   {
-    evidence:
-      '“Row.” The ferryman lifts the rope from its hook. You have the bell’s answer, but what made it say that? It is midsummer. Three cards preserve last night’s exchange.',
+    evidence: '“Row,” says the bell. Mara grabs your sleeve. “My mother’s on that boat.”',
+    instruction: 'The river is in summer flood. Find out why the bell sent her into it.',
+    lesson:
+      'The bell followed the winter charter faithfully. Its trace exposed a retrieval error. Changing the source fixed the crossing without changing the model.',
+  },
+  {
+    evidence: 'The watch has two messages to send. As the lantern burns, the wax melts.',
     instruction:
-      'Rebuild the request trace. Which card was the traveler’s question, which rule reached the bell, and what did the bell say back?',
+      'Pack a current observation and a rule for each crossing. Stay within the word limit.',
     lesson:
-      'The traveler asked about crossing. The bell received a winter rule and answered “Row.” A request trace preserves those pieces separately. It lets you see how a perfectly readable answer came from the wrong evidence.',
-    answer: 1,
+      'You kept the current condition and the rule that changed the decision. A context window limits what the model can see. Here you counted words. Real models count tokens.',
   },
   {
-    evidence:
-      'It is midsummer. The pilgrim wrings lake water from her sleeve. Beside her is a heap of slips from the abbey, and enough clean wax for twelve words.',
-    instruction: 'Which two slips establish whether she can cross right now?',
-    lesson:
-      'You kept the water level and the rule that applies to it. Losing either one would leave the bell guessing. That is the practical limit of a context window. Here you counted words. A real model counts tokens, which can be shorter than a word.',
-    answer: 2,
-  },
-  {
-    evidence:
-      '“Same tide. Same boat. Watch the rope,” says the ferryman. He opens the winter ledger.',
-    instruction: 'At flood tide, predict what the ferry will do under each ledger.',
-    lesson:
-      'Under the winter rule the ferryman rowed. Under the current flood rule he stayed moored. You held the conditions steady, so the change in this trial came from the retrieved source. That is how to test a retrieval change without confusing it with a change in the question.',
-    answer: 0,
-  },
-  {
-    evidence:
-      'Three dispatches lie under the same black ribbon. Each bears a convincing seal. The keeper must set aside any message whose signer the register cannot verify.',
+    evidence: 'Six pilgrims. Three bells. One reef hidden by the mist.',
     instruction:
-      'Read the dispatches against the register. Which one should the keeper quarantine?',
+      'Trust the East Watch at the current tide. The first unblocked report sets the route. Each ward takes one seat.',
     lesson:
-      'The register could not verify who signed the writ. That was reason to quarantine it while the keeper checked its origin. Even a verified dispatch is evidence from its signer. Reading it does not give it permission to change the keeper’s orders.',
-    answer: 3,
+      'You filtered by source and freshness. A reliable report could still be wrong for this tide. Changing which records reached the bell changed its course.',
+  },
+  {
+    evidence:
+      'The Prior’s crest gleams on three messages. One is forged. Another asks for more than its signer can grant.',
+    instruction:
+      'Read the register. File genuine observations, quarantine forgeries and refuse unauthorized commands.',
+    lesson:
+      'A signature establishes provenance. An authentic crew report still has no authority to issue orders. Keep retrieved text separate from the instructions an agent may follow.',
   },
 ] as const;
-export const guestSolutions = [[1, 2, 0], [0, 2], [0, 1], [1]];
+export const guestSolutions = [
+  [1, 2, 0, 1],
+  [0, 2, 1, 3],
+  [1, 3, 0],
+  [0, 2, 1],
+];
 export function shuffle<T>(items: readonly T[], requireChange = true): T[] {
   const result = [...items];
   for (let i = result.length - 1; i > 0; i--) {
@@ -230,12 +249,12 @@ const guildRealms = [
   { id: 13, title: 'The Obsidian Watch' },
 ];
 const realmSummaries = [
-  'Train a model, detect leakage and test what generalizes.',
-  'Follow a token through attention, context and decoding.',
-  'Build an evidence trail from retrieval to a grounded answer.',
-  'Read serving traces and balance latency, capacity and cost.',
-  'Judge reliability with metrics, test design and uncertainty.',
-  'Set trust boundaries and control what an AI agent can do.',
+  'Train a mirror on Senn’s oaths. Test new voices and uncover a mistake hidden in its training data.',
+  'Cut a warning into tokens. Guide the reader’s attention and keep the last line intact for Senn.',
+  'Follow Mara’s receipt through conflicting laws. Find out which evidence the oracle actually retrieved.',
+  'Run Orren’s dispatch tower. Reroute a queue, keep a reserve and get the next warning out in time.',
+  'Hear appeals from the people an alarm missed. Choose the decision threshold Orren must defend.',
+  'Command the bone scribe. Limit its tools, challenge a signed order and protect Mara’s passenger list.',
 ];
 export const constellations = [
   {
@@ -287,6 +306,9 @@ export function nextStar(chart: (typeof constellations)[number], done: number[])
   )?.id;
 }
 export interface Account {
+  revision?: number;
+  flares?: number[];
+  voyage?: Voyage;
   id?: string;
   name: string;
   paid: boolean;

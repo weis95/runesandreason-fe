@@ -31,7 +31,7 @@ const member = {
 const data: Overview = {
   generatedAt: when,
   days: 30,
-  retentionDays: { analytics: 90, loginHistory: 90, bugReports: 180 },
+  retentionDays: { loginHistory: 90, bugReports: 180 },
   users: {
     learners: [member],
     matchCount: 1,
@@ -44,20 +44,6 @@ const data: Overview = {
     finished: 0,
     logins: 2,
     recentLogins: [],
-  },
-  visitors: {
-    unique: 4,
-    views: 6,
-    topPages: [],
-    daily: [],
-    campaigns: [
-      { campaign: 'launch', source: 'x', content: 'bell', visits: 4, starts: 2, completions: 1 },
-    ],
-    plan: [
-      { campaign: 'launch', source: 'x', post: 'bell', content: 'bell' },
-      { campaign: 'launch', source: 'x', post: 'intro', content: null },
-      { campaign: 'second', source: 'email', post: 'letter', content: 'main' },
-    ],
   },
   billing: {
     customers: 1,
@@ -112,24 +98,43 @@ it('opens on payments and progress and clears the view when locked', async () =>
   expect(screen.queryByText('Customer progress')).toBeNull();
 });
 
-it('keeps the marketing export aggregate and shows unvisited links separately from untagged posts', async () => {
+it('keeps account activity available without visitor reporting', async () => {
   const fetcher = await unlock();
-  fireEvent.click(screen.getByRole('button', { name: 'Campaigns' }));
-  expect(screen.getByText('25% of visits led to a first quest completion.')).toBeInTheDocument();
-  const file = screen.getByRole('link', { name: /Download all campaign counts/ });
-  expect(JSON.parse(decodeURIComponent(file.getAttribute('href')!.split(',')[1]))).toEqual(
-    data.visitors.campaigns,
-  );
-  fireEvent.click(screen.getByText('Show individual posts'));
-  expect(screen.getByText('No direct tracking link')).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText('Campaign'), { target: { value: 'second' } });
-  expect(screen.queryByText('bell')).toBeNull();
-  expect(screen.getByText('letter')).toBeInTheDocument();
-  expect(screen.getByText('No tracked visits in this period.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Campaigns' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Activity' }));
+  expect(screen.queryByText('Visitor activity')).toBeNull();
   fetcher.mockResolvedValueOnce(
     Response.json({ ...data, days: 7, generatedAt: '2026-01-03T11:41:00.000Z' }),
   );
   fireEvent.change(screen.getByLabelText('Reporting period'), { target: { value: '7' } });
-  expect(await screen.findByText(/Opted-in visits over 7 days/)).toBeInTheDocument();
+  expect(await screen.findByText(/successful sign-ins in 7 days/)).toBeInTheDocument();
   expect(fetcher).toHaveBeenLastCalledWith('/api/course/admin/overview?days=7', expect.anything());
+});
+
+it('plays the boss with runes in the owner preview without submitting learner progress', async () => {
+  const fetcher = await unlock();
+  fireEvent.click(screen.getByRole('button', { name: 'Quest explorer' }));
+  fireEvent.change(screen.getByLabelText('Quest'), { target: { value: '5' } });
+  const scene = {
+    workshop: true,
+    phase: 0,
+    title: 'Corruption',
+    attack: 'The Prior steps forward.',
+    actions: [{ label: 'Watch', active: false, moves: [1] }],
+  };
+  fetcher.mockResolvedValueOnce(Response.json({ encounter: scene }));
+  fireEvent.click(screen.getByRole('button', { name: 'Play The Hollow Prior' }));
+  expect(await screen.findByText('The Prior steps forward.')).toBeVisible();
+  expect(screen.getByText('Runes · 3/3')).toBeVisible();
+  fetcher.mockResolvedValueOnce(
+    Response.json({ encounter: { ...scene, lines: ['Watch selected'] } }),
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Watch' }));
+  expect(await screen.findByText('Watch selected')).toBeVisible();
+  expect(fetcher).toHaveBeenLastCalledWith(
+    '/api/course/admin/preview',
+    expect.objectContaining({
+      body: JSON.stringify({ id: 5, action: 'play', moves: [1] }),
+    }),
+  );
 });

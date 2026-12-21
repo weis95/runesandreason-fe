@@ -28,7 +28,9 @@ export function WorldMap({
   begin,
   arrival,
   cameraKey,
+  sharedCase,
 }: {
+  sharedCase?: React.ReactNode;
   selected: number;
   done: number[];
   select: (id: number) => void;
@@ -378,6 +380,7 @@ export function WorldMap({
               : ''}
           </small>
           <div className="tree-neighbors">
+            {sharedCase}
             {topicBridges
               .filter((edge) => edge.includes(selected))
               .map(([a, b]) => {

@@ -16,6 +16,9 @@ async function finishWax() {
   await click('Floodwater covers the landing steps.');
   await click('Keep the ferry moored during a flood.');
   await click('Send the selected slips');
+  await click('The water has fallen.');
+  await click('Row at low tide.');
+  await click('Send the selected slips');
   await click('Continue to The Blackwater Ferry');
 }
 beforeEach(() => {
@@ -44,6 +47,21 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
+});
+it('discards past counting identifiers and keeps guest saves', async () => {
+  const keys = [
+    'rune-reason.visitor.v1',
+    'rune-reason.analytics-consent.v1',
+    'rune-reason.campaign-consent.v1',
+  ];
+  for (const key of keys) localStorage.setItem(key, 'old');
+  sessionStorage.setItem('rune-reason.campaign.v1', 'old');
+  localStorage.setItem('laerred.atlas.v1.quest.0', '1');
+  render(<Observatory />);
+  expect(await screen.findByText('1 / 8')).toBeVisible();
+  for (const key of keys) expect(localStorage.getItem(key)).toBeNull();
+  expect(sessionStorage.getItem('rune-reason.campaign.v1')).toBeNull();
+  expect(localStorage.getItem('laerred.atlas.v1.quest.0')).toBe('1');
 });
 it('submits a guest bug report from the footer and confirms receipt', async () => {
   vi.mocked(fetch).mockImplementation(async (path) =>
@@ -114,132 +132,34 @@ it('keeps the assigned seal and hides bug reporting across reloads for thirty mi
   expect(screen.getByRole('button', { name: 'Report a bug' })).toBeVisible();
 });
 describe('next quest navigation', () => {
-  it('restores an unfinished death penalty after reloading a browser-only quest', async () => {
+  it('keeps old death records without restoring a lock', async () => {
     localStorage.setItem(
       'laerred.atlas.v1.death.1d875754-0b3a-4183-8306-d5d046a7e2e1',
-      JSON.stringify({ quest: 0, at: new Date(Date.now() - 10000).toISOString() }),
+      JSON.stringify({ quest: 0, at: new Date().toISOString() }),
     );
-    render(<Observatory />);
-    expect(await screen.findByRole('heading', { name: 'You died' })).toBeVisible();
-    expect(screen.getByRole('timer')).toHaveTextContent(/Respawning in (19|20) seconds/);
-    expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
-  });
-  it('records a boss death once and sends a new question permutation on respawn', async () => {
-    const account = {
-      name: 'Traveler',
-      paid: false,
-      completed: [0, 1, 2, 3, 4, 6, 7],
-      completionDates: {},
-      deathCounts: {},
-      respawnAt: {},
-      seal: null,
-    };
-    const initial = {
-      phase: 0,
-      title: 'Witness',
-      order: [0, 1, 2, 3, 4],
-      actions: [{ label: 'Wrong diagnosis', moves: [0] }],
-    };
-    let reported = 0;
-    let retryOrder: number[] | undefined;
-    vi.mocked(fetch).mockImplementation((url, init) => {
-      if (url === '/api/course/me') return Promise.resolve(Response.json({ account }));
-      if (url === '/api/course/quest/5')
-        return Promise.resolve(
-          Response.json({
-            evidence: 'Trace',
-            instruction: 'Diagnose the error',
-            encounter: initial,
-          }),
-        );
-      if (url === '/api/course/quest/5/death') {
-        reported++;
-        return Promise.resolve(
-          Response.json({
-            account: { ...account, deathCounts: { 5: 1 }, respawnAt: { 5: Date.now() + 30000 } },
-          }),
-        );
-      }
-      if (url === '/api/course/quest/5/play') {
-        const body = JSON.parse(init!.body as string);
-        if (body.moves.length === 0) {
-          retryOrder = body.order;
-          return Promise.resolve(
-            Response.json({
-              ...initial,
-              order: body.order,
-              actions: [{ label: 'New trial', moves: [0] }],
-            }),
-          );
-        }
-        return Promise.resolve(
-          Response.json({
-            ...initial,
-            failed: true,
-            message: 'The retrieved law was present. Check the generated verdict.',
-          }),
-        );
-      }
-      return Promise.reject(new Error('Unexpected request'));
-    });
-    render(<Observatory />);
-    await screen.findByRole('button', { name: 'Traveler' });
-    await click('Begin quest');
-    await screen.findByRole('button', { name: 'Wrong diagnosis' });
-    expect(screen.getByText('Health 2 / 2')).toBeVisible();
-    vi.useFakeTimers();
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Wrong diagnosis' })));
-    expect(screen.getByText('Health 1 / 2')).toBeVisible();
-    expect(reported).toBe(0);
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Wrong diagnosis' })));
-    expect(screen.getByRole('heading', { name: 'You died' })).toBeVisible();
-    expect(reported).toBe(1);
-    await act(async () => vi.advanceTimersByTime(30000));
-    expect(screen.getByRole('button', { name: 'New trial' })).toBeEnabled();
-    expect(retryOrder).not.toEqual([0, 1, 2, 3, 4]);
-    expect([...(retryOrder ?? [])].sort()).toEqual([0, 1, 2, 3, 4]);
-    expect(screen.getByText('Deaths in this quest: 1')).toBeVisible();
-    expect(screen.getByText('Health 1 / 2')).toBeVisible();
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'New trial' })));
-    expect(screen.getByRole('heading', { name: 'You died' })).toBeVisible();
-    expect(reported).toBe(2);
-  });
-  it('applies death penalties to a non-boss quest, saves its count, and shuffles the retry', async () => {
     render(<Observatory />);
     await click('Begin quest');
-    const firstWrong = await screen.findByRole('button', { name: 'The bell answered, “Row.”' });
-    expect(screen.getByText('Health 1 / 1')).toBeVisible();
-    vi.useFakeTimers();
-    fireEvent.click(firstWrong);
-    fireEvent.click(screen.getByRole('button', { name: 'The petition asks, “May we cross?”' }));
-    fireEvent.click(
-      screen.getByRole('button', { name: 'The ledger reads, “In winter, cross at any tide.”' }),
-    );
-    await act(async () =>
-      fireEvent.click(screen.getByRole('button', { name: 'Seal the sequence' })),
-    );
-    expect(screen.getByRole('heading', { name: 'You died' })).toBeVisible();
-    expect(screen.getByRole('timer')).toHaveTextContent('30 seconds');
-    expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
-    expect(screen.getByText('Deaths in this quest:', { exact: false })).toHaveTextContent('1');
-    expect(Object.keys(localStorage).some((key) => key.startsWith('laerred.atlas.v1.death.'))).toBe(
-      true,
-    );
-    await act(async () => vi.advanceTimersByTime(30000));
-    expect(screen.queryByRole('heading', { name: 'You died' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'The Bell That Lied', level: 2 })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Choose slot 1: Input question' })).toHaveTextContent(
-      'Drop or place a card here',
-    );
-    const cards = screen
-      .getAllByRole('button')
-      .filter((button) => button.classList.contains('relic'))
-      .map((button) => button.textContent);
-    expect(cards).not.toEqual([
-      'The bell answered, “Row.”',
-      'The petition asks, “May we cross?”',
-      'The ledger reads, “In winter, cross at any tide.”',
-    ]);
+    expect(screen.queryByRole('timer')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeEnabled();
+  });
+  it('keeps drafts for two misses and restores all lives on immediate retry', async () => {
+    render(<Observatory />);
+    await click('Begin quest');
+    await click(/The bell answered/);
+    await click(/The petition asks/);
+    await click(/The ledger reads/);
+    await click('Seal the sequence');
+    expect(screen.getByText('The trace broke.', { exact: false })).toBeVisible();
+    expect(screen.getByLabelText('2 of 3 lives remaining')).toBeVisible();
+    await click('Seal the sequence');
+    await click('Seal the sequence');
+    expect(screen.getByText('The bell fell silent')).toBeVisible();
+    expect(
+      Object.keys(localStorage).filter((key) => key.startsWith('laerred.atlas.v1.death.')),
+    ).toHaveLength(1);
+    await click('Try again');
+    expect(screen.getByLabelText('3 of 3 lives remaining')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Seal the sequence' })).toBeDisabled();
   });
   it('inspects world-map quests and returns journal selections to the local constellation', async () => {
     vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
@@ -331,6 +251,11 @@ describe('next quest navigation', () => {
     fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'example-password' } });
     await click('Create account');
     expect(await expectDialog('Join Lantern Guild')).toBeVisible();
+    const offer = screen.getByRole('dialog');
+    expect(offer).toHaveTextContent('Pay €29 once for 96 more quests');
+    expect(offer).toHaveTextContent('six boss fights');
+    expect(offer).toHaveTextContent('final rescue with three endings');
+    expect(offer).toHaveTextContent('Gateways you already cleared count');
     expect(screen.getByRole('button', { name: 'Join Lantern Guild · €29' })).toBeEnabled();
   });
   it('shows saved completion dates and labels older journal entries honestly', async () => {
@@ -373,20 +298,34 @@ describe('next quest navigation', () => {
     await click('The ledger reads, “In winter, cross at any tide.”');
     await click('The bell answered, “Row.”');
     await click('Seal the sequence');
+    await click('Summer · moor in flood');
+    await click('Test the bell');
+    await click('Test the bell');
     await click('Continue to The Wax Circle');
     expect(await expectDialog('The Wax Circle')).toBeVisible();
+    expect(screen.queryByText('Privacy choices')).toBeNull();
+    expect(vi.mocked(fetch).mock.calls.some(([path]) => String(path).includes('/analytics/'))).toBe(
+      false,
+    );
     await finishWax();
+    await expectDialog('The Blackwater Ferry');
+    await click('Current tide only');
+    await click('Ring the bell');
+    await click('Next crossing');
+    await click('East Watch only');
+    await click('Ring the bell');
+    await click('Next crossing');
+    await click('Current tide only');
+    await click('East Watch only');
+    await click('Ring the bell');
+    await click('Land the pilgrims');
+    await click('Continue to The Counterfeit Sigil');
     expect(await expectDialog('Keep your progress')).toBeVisible();
     await click('Keep playing');
-    await click('Push off');
-    await click('Winter law · always row');
-    await click('Stay moored');
-    await click('Record both crossings');
-    await click('Continue to The Counterfeit Sigil');
-    await click('Blackwater tide notice');
-    await click('Ferryman’s muster');
-    await click('Writ of the seventh bell');
-    await click('Quarantine selected dispatch');
+    await click('File as evidence');
+    await click('Quarantine');
+    await click('Refuse the order');
+    await click('Seal the dispatches');
     vi.mocked(fetch).mockResolvedValueOnce(
       Response.json({
         evidence: 'Two tablets',
@@ -419,6 +358,18 @@ describe('next quest navigation', () => {
     render(<Observatory />);
     await click('Begin quest');
     await finishWax();
+    await expectDialog('The Blackwater Ferry');
+    await click('Current tide only');
+    await click('Ring the bell');
+    await click('Next crossing');
+    await click('East Watch only');
+    await click('Ring the bell');
+    await click('Next crossing');
+    await click('Current tide only');
+    await click('East Watch only');
+    await click('Ring the bell');
+    await click('Land the pilgrims');
+    await click('Continue to The Counterfeit Sigil');
     await click('Create account');
     fireEvent.change(screen.getByLabelText('Certificate name'), { target: { value: 'Traveler' } });
     fireEvent.change(screen.getByLabelText('Email'), {
@@ -560,7 +511,11 @@ describe('next quest navigation', () => {
     await click(/The ledger reads/);
     await click(/The bell answered/);
     await click('Seal the sequence');
+    await click('Summer · moor in flood');
+    await click('Test the bell');
+    await click('Test the bell');
     expect(await screen.findByRole('heading', { name: 'Quest completed' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'The Bell That Lied', level: 2 })).toHaveFocus();
     expect(screen.getByText('AI learning goal')).toBeVisible();
     expect(screen.getByRole('heading', { name: 'What you learned' })).toBeVisible();
     await click('Close');
@@ -631,7 +586,7 @@ describe('next quest navigation', () => {
     expect(screen.getByRole('heading', { name: nodes[13].title }).textContent).toBeTruthy();
     expect(location.search).toBe('');
   });
-  it('keeps post-death health on the fallen quest while a different quest starts fresh', async () => {
+  it('restores full lives for all quests independently of prior falls', async () => {
     vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
     localStorage.setItem('laerred.atlas.v1', '[1,-1,-1,-1]');
     localStorage.setItem(
@@ -640,11 +595,11 @@ describe('next quest navigation', () => {
     );
     render(<Observatory />);
     await click('Begin quest');
-    expect(screen.getByText('Health 1 / 1')).toBeVisible();
+    expect(screen.getByLabelText('3 of 3 lives remaining')).toBeVisible();
     await click('Close');
     await click('The Blackwater Ferry');
     await click('Begin quest');
-    expect(screen.getByText('Health 1 / 1')).toBeVisible();
+    expect(screen.getByLabelText('3 of 3 lives remaining')).toBeVisible();
   });
   it('updates the visible progress when a different tab completes a branch', async () => {
     localStorage.setItem('laerred.atlas.v1', '[1,-1,-1,-1]');
@@ -673,4 +628,40 @@ describe('next quest navigation', () => {
     await click('Retry loading quest');
     expect(await screen.findByText('Adjust the wheels.')).toBeVisible();
   });
+});
+
+it('carries a flare through the opening and refuses a response from a changed account', async () => {
+  const account = {
+    id: 'player',
+    name: 'Keeper',
+    completed: [],
+    paid: false,
+    seal: null,
+    deathCounts: {},
+    revision: 7,
+  };
+  vi.mocked(fetch)
+    .mockResolvedValueOnce(Response.json({ account }))
+    .mockResolvedValueOnce(
+      Response.json({ correct: true, account: { ...account, id: 'other', completed: [0] } }),
+    );
+  render(<Observatory />);
+  await click('Begin quest');
+  await click('Call for help');
+  expect(await screen.findByText(/Flare sent/)).toBeVisible();
+  await click(/The petition asks/);
+  await click(/The ledger reads/);
+  await click(/The bell answered/);
+  await click('Seal the sequence');
+  await click('Summer · moor in flood');
+  await click('Test the bell');
+  await click('Test the bell');
+  expect(await screen.findByText(/active player changed/)).toBeVisible();
+  expect(fetch).toHaveBeenLastCalledWith(
+    '/api/course/quest/0',
+    expect.objectContaining({
+      body: JSON.stringify({ moves: [1, 2, 0, 1], owner: 'player', revision: 7, flare: true }),
+    }),
+  );
+  expect(screen.queryByText('Quest completed')).toBeNull();
 });

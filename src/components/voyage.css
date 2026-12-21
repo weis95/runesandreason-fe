@@ -1,0 +1,544 @@
+.voyage-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  text-align: left;
+  background:
+    linear-gradient(100deg, #191f20 8%, #192523e8 65%, #12191abb),
+    url('/art/realms/inference-atlas.jpg') center 53% / cover;
+  padding: 17px 24px;
+  margin: 18px 0;
+  border: 1px solid #48514b;
+  border-left: 3px solid #92bbaa;
+  color: #c3ccc4;
+}
+.voyage-banner:hover {
+  border-color: #c5ab7c;
+}
+.voyage-banner strong,
+.decision h3,
+.voyage h3 {
+  display: block;
+  font: 25px/1.2 var(--serif);
+  color: #f1ddba;
+  margin: 4px 0;
+}
+.voyage-banner svg {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--gold);
+}
+.voyage-banner small,
+.decision small,
+.voyage small,
+.case-note small {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+.beacons {
+  display: grid;
+  grid-template-columns: repeat(4, 8px);
+  gap: 10px;
+  padding: 12px;
+}
+.beacons i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  border: 1px solid #72644a;
+}
+.beacons [data-lit='true'] {
+  background: #e5c181;
+  border-color: #ffecc7;
+  box-shadow: 0 0 9px #edba58;
+}
+.beacons i:last-child[data-lit='true'] {
+  background: #b4eddf;
+  box-shadow: 0 0 12px #80ced0;
+  border-color: #b4eddf;
+}
+.voyage,
+.decision,
+.wire,
+.voyage-result {
+  text-align: left;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  min-width: 0;
+}
+.dialog-inner .wire,
+.decision,
+.guild-page {
+  padding: 16px;
+  margin: 14px 0;
+  background: #111b1da1;
+  border: 1px solid #484b41;
+}
+.dialog-inner .wire {
+  border: 0;
+  border-left: 2px solid #70ad98;
+  color: #d0ded3;
+  font-size: 15px;
+  line-height: 1.6;
+  padding: 10px 14px;
+}
+.wire strong,
+.case-note h4,
+.guild-page h4 {
+  color: var(--gold);
+  font-weight: 500;
+  display: block;
+}
+.wire small {
+  display: block;
+  color: #a6bbaa;
+  margin-top: 3px;
+}
+.voyage p,
+.decision p,
+.case-note p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: #c5cbc4;
+  margin: 8px 0 14px;
+}
+.voyage nav,
+.orders,
+.rehearse,
+.tide-clock,
+.seats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.voyage nav {
+  border-bottom: 1px solid #554b3b;
+  padding-bottom: 10px;
+}
+.voyage nav button,
+.orders button,
+.case-routes button {
+  border: 1px solid #51534a;
+  background: #202728;
+  color: #c6cdc6;
+  text-align: left;
+  padding: 9px 13px;
+  font-size: 14px;
+}
+.orders button {
+  flex: 1 1 155px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: space-between;
+}
+.orders strong,
+.case-routes strong,
+.tide-clock strong {
+  display: block;
+  color: #ecd198;
+  font-weight: 500;
+}
+.orders button:hover,
+.case-routes button:enabled:hover,
+.voyage nav button:hover {
+  border-color: var(--gold);
+}
+.orders [aria-pressed='true'],
+.case-routes [aria-pressed='true'],
+.voyage nav [aria-pressed='true'] {
+  color: #ccf0db;
+  background: #203d39;
+  border-color: #8ec1a6;
+}
+.voyage details,
+.voyage-result details,
+.case-note {
+  border-top: 1px solid #47483e;
+  padding: 10px 0;
+}
+.voyage summary,
+.voyage-result summary {
+  cursor: pointer;
+  color: #ecd198;
+}
+.voyage details[open] > summary {
+  margin-bottom: 10px;
+}
+.decision label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #c4c6bc;
+}
+.decision input {
+  min-width: 0;
+  max-width: 65%;
+  padding: 8px 12px;
+  border: 1px solid #5b584a;
+  background: #111618;
+  color: #fcefd7;
+}
+.dialog-inner .decision .gold,
+.voyage .secondary {
+  margin: 0;
+  width: 100%;
+}
+.order-status {
+  color: #a7d6bf;
+}
+.seats span {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 28px;
+  border: 1px solid #9bb9a8;
+  background: #28453d;
+}
+.seats [data-empty='true'] {
+  border: 1px dashed #e6b983;
+  background: #442920;
+}
+.case-routes {
+  display: grid;
+  gap: 6px;
+}
+.case-routes button,
+.tide-clock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.case-routes button:disabled {
+  opacity: 0.68;
+}
+.soundings {
+  width: 100%;
+  border: 1px solid #534e3e;
+}
+.soundings text {
+  font: 18px var(--serif);
+  fill: #f5e1ba;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #141e20;
+  stroke-width: 4;
+}
+.rescue progress {
+  width: 100%;
+  display: block;
+  accent-color: #98cbb2;
+  height: 6px;
+}
+.rescue ol {
+  color: #bbc6bd;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.rescue .orders button {
+  flex-basis: 44%;
+}
+.rehearse .secondary {
+  flex: 1 1 160px;
+}
+@media (max-width: 540px) {
+  .voyage-banner {
+    padding: 12px;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .beacons {
+    grid-template-columns: repeat(2, 7px);
+    gap: 7px;
+    padding: 4px;
+  }
+  .voyage-banner strong {
+    font-size: 20px;
+  }
+  .voyage nav button {
+    padding: 8px 10px;
+  }
+  .voyage nav {
+    gap: 5px;
+  }
+  .decision,
+  .guild-page {
+    padding: 12px;
+  }
+  .orders button {
+    flex-basis: 100%;
+  }
+  .soundings text {
+    font-size: 22px;
+  }
+}
+@media print {
+  body:has(.logbook)
+    :is(
+      header,
+      main,
+      footer,
+      .close,
+      .voyage > :not(.logbook),
+      .guild-page details,
+      .guild-page[data-complete='false']
+    ) {
+    display: none !important;
+  }
+  body:has(.logbook),
+  body:has(.logbook) dialog.game-window,
+  .logbook .guild-page {
+    display: block;
+    position: static;
+    overflow: visible;
+    max-height: none;
+    height: auto;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    background: white;
+    color: #211d16;
+    transform: none;
+  }
+  dialog:has(.logbook)::backdrop {
+    display: none;
+  }
+  .logbook .guild-page * {
+    color: #211d16 !important;
+  }
+  .logbook .guild-page[data-complete='true'] ~ .guild-page[data-complete='true'] {
+    break-before: page;
+  }
+  .logbook .guild-page {
+    padding: 10mm;
+    break-inside: avoid;
+  }
+  .logbook .guild-page p {
+    font-size: 10pt;
+    line-height: 1.35;
+    margin: 3pt 0 7pt;
+  }
+  .logbook .case-note {
+    padding: 5pt 0;
+  }
+}
+.forecast {
+  margin: 14px 0;
+  padding: 12px;
+  background: #1a2424;
+  border: 1px solid #48524c;
+}
+.forecast > div {
+  display: flex;
+  gap: 3px;
+  margin: 6px 0;
+}
+.orders button small {
+  color: #b0d7c6;
+  line-height: 1.35;
+}
+.forecast > div span {
+  font-size: 12px;
+  min-width: 35px;
+  color: #dac695;
+  background: #383934;
+  text-align: center;
+  padding: 3px;
+}
+.forecast > div [data-done='true'] {
+  color: #ceeedc;
+  background: #295048;
+}
+.radio .orders {
+  margin: 4px 0 8px;
+  gap: 4px;
+}
+.radio .orders button {
+  flex: 1;
+  padding: 7px;
+  align-items: center;
+  font-size: 13px;
+}
+.rescue .radio .wire,
+.forecast p {
+  font-size: 14px;
+  margin: 6px 0;
+}
+.blackwater-journal {
+  padding: 10px 0;
+  margin: 6px 0 12px;
+  border-block: 1px solid #47483e;
+}
+.blackwater-journal summary,
+.wire summary {
+  cursor: pointer;
+  color: #ecd198;
+}
+.blackwater-journal strong {
+  display: block;
+  color: var(--gold);
+}
+
+.rescue-goals {
+  margin-block: 12px;
+  border: 1px solid #4f625c;
+  border-radius: 6px;
+  padding: 12px;
+  color: #d5c293;
+}
+.rescue-goals p {
+  margin: 4px 0 8px;
+}
+.rescue-goals div {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #c5d0ca;
+}
+.rescue-goals [data-saved='true'] {
+  color: #87e8b3;
+}
+.radio-chart {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #736140;
+  margin: 12px 0;
+}
+.radio-chart svg {
+  display: block;
+  width: 100%;
+}
+.radio-chart button {
+  position: absolute;
+  top: 18%;
+  transform: translateX(-50%);
+  background: #14232bf5;
+  color: #ffdf95;
+  border: 1px solid #ba925c;
+  font: 600 clamp(12px, 2.4vw, 16px) var(--serif);
+  min-height: 44px;
+  width: 30%;
+  padding: 2px;
+  box-shadow: 0 6px 21px #e9923575;
+}
+.radio-chart button:nth-of-type(1) {
+  left: 16%;
+}
+.radio-chart button:nth-of-type(2) {
+  left: 50%;
+  top: 5%;
+}
+.radio-chart button:nth-of-type(3) {
+  left: 84%;
+}
+.radio-chart button[aria-pressed='true'] {
+  background: #365953;
+  color: #fff4d8;
+}
+.river-trust summary {
+  cursor: pointer;
+  color: #c5dbc7;
+  font-size: 14px;
+}
+.radio-chart + .wire {
+  border-color: #e5b775;
+}
+
+.landing svg,
+.landing input {
+  width: 100%;
+  display: block;
+}
+.landing label {
+  display: block;
+  color: #ecdabb;
+  font-size: 14px;
+  margin: 6px 0;
+}
+.landing input {
+  accent-color: #d6ad70;
+  height: 36px;
+}
+.radio-chart .listening {
+  animation: light-signal 1.8s ease-in-out infinite alternate;
+}
+.radio-chart .lit {
+  opacity: 0.15;
+}
+@keyframes light-signal {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 0.72;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .radio-chart .listening {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
+.radio-chart[data-drifting='true'] svg {
+  box-shadow: 0 0 0 2px #e8a070;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .empty-skiff {
+    animation: drift-home 3.5s ease-in-out infinite alternate;
+  }
+  @keyframes drift-home {
+    from {
+      transform: translate(24px, -17px);
+    }
+    to {
+      transform: translate(-17px, 8px);
+    }
+  }
+}
+.keepsake {
+  margin: 14px 0;
+  background: #152327;
+  border: 1px solid #6c614b;
+}
+.keepsake button {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  display: block;
+  background: transparent;
+  color: #f8e4ba;
+  border: 0;
+  font: 18px var(--serif);
+}
+.keepsake svg {
+  width: 100%;
+  display: block;
+  max-height: 150px;
+}
+.keepsake span {
+  display: block;
+  padding: 10px 6px;
+  background: #223332;
+}
+.keepsake button:is(:hover, :focus-visible) span {
+  background: #31504d;
+}
+.keepsake > div {
+  padding: 14px 20px;
+  color: #f3dfb7;
+  font: 19px/1.5 var(--serif);
+}
+.keepsake p {
+  margin: 8px 0;
+  color: #e3ddcf;
+}

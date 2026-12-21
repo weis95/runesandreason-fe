@@ -3,7 +3,7 @@ import { StructuredData } from '@/components/structured-data';
 import { atlasDescription, brand, publicMetadata } from '@/lib/public-metadata';
 import { siteOrigin } from '@/lib/site-origin';
 export const metadata = publicMetadata(
-  'Learn AI with free fantasy puzzles',
+  'Learn AI through 104 fantasy quests',
   atlasDescription,
   '/',
   'atlas',

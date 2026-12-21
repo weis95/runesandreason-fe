@@ -32,8 +32,9 @@ export default function ConstellationIndex() {
       <Link href="/">← The observatory</Link>
       <h1>The seven constellations</h1>
       <p>
-        Beyond the drowned bell, six lanterns burn. Follow a rune to discover the discipline its
-        keepers guard.
+        Play the eight quests of the Inference Atlas free. The Lantern Guild adds 96 more, with six
+        cases that connect the constellations. Earn all 104 stars to launch the final rescue. Each
+        guide includes a free sample puzzle.
       </p>
       <div className="realm-gallery">
         {constellationPages.map(({ chart, slug }) => (

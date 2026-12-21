@@ -1,0 +1,211 @@
+import type { Encounter, Lesson } from '@/lib/atlas';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { CampaignPlay } from './campaign-play';
+
+afterEach(() => {
+  localStorage.clear();
+  vi.unstubAllGlobals();
+});
+
+const frame: Encounter = {
+  workshop: true,
+  phase: 0,
+  title: 'I · Corruption',
+  hint: 'Check the grants.',
+  attack: 'The Prior sends a writ.',
+  lines: ['Open · None'],
+  actions: [
+    { label: 'Watch', active: false, moves: [0] },
+    { label: 'Commit', control: 'confirm', disabled: true, moves: [6] },
+  ],
+};
+const lesson: Lesson = { evidence: 'Gate', instruction: 'Bind the gate', encounter: frame };
+function game(owner: string, done = [0, 1, 2, 6, 3, 4, 7]) {
+  return (
+    <CampaignPlay
+      id={5}
+      lesson={lesson}
+      owner={owner}
+      done={done}
+      busy={false}
+      play={vi.fn()}
+      answer={vi.fn()}
+      run={async (action) => {
+        await action();
+      }}
+      fall={vi.fn()}
+    />
+  );
+}
+function button(name: string | RegExp) {
+  return screen.getByRole('button', { name });
+}
+
+it('limits the belt to three earned runes, remembers edits and isolates owners', () => {
+  const first = render(game('one'));
+  fireEvent.click(screen.getByText('Runes · 3/3'));
+  expect(button(/Binding/)).toBeDisabled();
+  fireEvent.click(button(/Memory/));
+  fireEvent.click(button(/Binding/));
+  first.unmount();
+  const second = render(game('one'));
+  fireEvent.click(screen.getByText('Runes · 3/3'));
+  expect(button(/Binding/)).toHaveAttribute('aria-pressed', 'true');
+  expect(button(/Memory/)).toHaveAttribute('aria-pressed', 'false');
+  second.unmount();
+  render(game('two', [0]));
+  fireEvent.click(screen.getByText('Runes · 1/3'));
+  expect(button(/Binding/)).toBeDisabled();
+  expect(button(/Memory/)).toBeDisabled();
+});
+it('shows clues, compares readings and undoes an edit without a new server call', async () => {
+  const request = vi.fn(async () => Response.json({ ...frame, lines: ['Open · Watch'] }));
+  vi.stubGlobal('fetch', request);
+  render(game('reader'));
+  fireEvent.click(button('Foresight'));
+  expect(screen.getByText('Check the grants.')).toBeVisible();
+  fireEvent.click(button('Watch'));
+  expect(await screen.findByText('Open · Watch')).toBeVisible();
+  expect(screen.getByText(/Memory · Open/)).toBeVisible();
+  fireEvent.click(button('Echo · Undo'));
+  expect(screen.getByText('Open · None')).toBeVisible();
+  expect(request).toHaveBeenCalledOnce();
+});
+it('warns about a full draft, spends one shield and keeps the failed phase editable', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          ...frame,
+          danger: true,
+          actions: [frame.actions[0], { ...frame.actions[1], disabled: false }],
+        }),
+      )
+      .mockImplementation(async () =>
+        Response.json({ ...frame, failed: true, message: 'Wrong source.' }),
+      ),
+  );
+  render(game('keeper', [0, 4, 6]));
+  fireEvent.click(button('Watch'));
+  expect(await screen.findByText(/senses a flaw/)).toBeVisible();
+  fireEvent.click(button('Commit'));
+  expect(await screen.findByText(/Binding broke/)).toBeVisible();
+  expect(screen.getByLabelText('3 of 3 lives remaining')).toBeVisible();
+  fireEvent.click(button('Commit'));
+  expect(await screen.findByLabelText('2 of 3 lives remaining')).toBeVisible();
+  expect(button('Watch')).toBeEnabled();
+});
+
+function incident(stage: number, total: number): Encounter {
+  return {
+    title: 'Stage ' + stage,
+    actions: [],
+    phase: stage,
+    mission: {
+      board: {
+        kind: 'sequence',
+        title: 'Order ' + stage,
+        items: ['First', 'Second', 'Third'],
+        slots: 2,
+        task: 'Choose two.',
+        hint: 'Read the labels.',
+        effect: 'Order held.',
+      },
+      index: stage,
+      prefix: stage ? [0, 1, 6] : [],
+      total,
+      previous: stage ? 'Order held.' : undefined,
+    },
+  };
+}
+it('consults Doubt before submitting a paid plan and allows safe retries', async () => {
+  const fetcher = vi.fn(async () =>
+    Response.json({ ...incident(0, 1), message: 'Check the second step.' }),
+  );
+  vi.stubGlobal('fetch', fetcher);
+  const answer = vi.fn(async (_: number[], miss: (reason: string) => void) =>
+    miss('The boat is still at the dock.'),
+  );
+  const fall = vi.fn();
+  render(
+    <CampaignPlay
+      id={16}
+      lesson={{ ...lesson, encounter: incident(0, 1) }}
+      done={[0, 4]}
+      busy={false}
+      play={vi.fn()}
+      answer={answer}
+      fall={fall}
+      run={async (action) => action()}
+    />,
+  );
+  fireEvent.click(button(/First/));
+  fireEvent.click(button(/Third/));
+  fireEvent.click(button('Doubt · Check'));
+  expect(await screen.findByText(/Check the second step/)).toBeVisible();
+  expect(fetcher).toHaveBeenCalledWith(
+    '/api/course/quest/16/play',
+    expect.objectContaining({ body: JSON.stringify({ moves: [], inspect: [0, 2] }) }),
+  );
+  expect(answer).not.toHaveBeenCalled();
+  for (let i = 0; i < 4; i++) fireEvent.click(button(/Run the sequence/));
+  expect(answer).toHaveBeenCalledTimes(4);
+  expect(fall).not.toHaveBeenCalled();
+});
+it('rewinds a committed boss stage once and keeps the observed outcome', async () => {
+  const step = vi.fn(async () => incident(1, 3));
+  render(
+    <CampaignPlay
+      id={28}
+      lesson={{ ...lesson, encounter: incident(0, 3) }}
+      done={[2]}
+      busy={false}
+      play={vi.fn()}
+      answer={vi.fn()}
+      fall={vi.fn()}
+      previewStep={step}
+      run={async (action) => action()}
+    />,
+  );
+  function seal() {
+    fireEvent.click(button(/First/));
+    fireEvent.click(button(/Second/));
+    fireEvent.click(button(/Run the sequence/));
+  }
+  seal();
+  fireEvent.click(await screen.findByRole('button', { name: 'Echo · Rewind stage' }));
+  expect(screen.getByText('Echo · Order held.')).toBeVisible();
+  expect(step).toHaveBeenCalledWith([0, 1, 6]);
+  seal();
+  expect(await screen.findByText('Order 1')).toBeVisible();
+  expect(screen.queryByText(/Rewind stage/)).toBeNull();
+});
+
+it('reserves an extra defense against the Prior when four scouts made it ahead', async () => {
+  const fail = vi.fn(async () => ({ ...frame, failed: true, message: 'Ash.' }));
+  const view = (flares: number[]) => (
+    <CampaignPlay
+      id={5}
+      done={[0, 1, 2, 3, 4, 6, 7]}
+      flares={flares}
+      lesson={lesson}
+      busy={false}
+      play={vi.fn()}
+      answer={vi.fn()}
+      fall={vi.fn()}
+      run={async (action) => action()}
+      previewStep={fail}
+    />
+  );
+  const first = render(view([1, 2, 6]));
+  fireEvent.click(button('Watch'));
+  expect(await screen.findByText(/scouts held the line/)).toBeVisible();
+  expect(screen.getByLabelText('3 of 3 lives remaining')).toBeVisible();
+  first.unmount();
+  render(view([0, 1, 2, 3]));
+  fireEvent.click(button('Watch'));
+  expect(await screen.findByLabelText('2 of 3 lives remaining')).toBeVisible();
+});

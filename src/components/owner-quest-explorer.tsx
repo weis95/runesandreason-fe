@@ -8,8 +8,8 @@ import {
   type Lesson,
 } from '@/lib/atlas';
 import { useState } from 'react';
-import { EncounterActions, EncounterBriefing, QuestDebrief } from './quest-briefing';
-import { QuestGame } from './quest-game';
+import { CampaignPlay } from './campaign-play';
+import { QuestDebrief } from './quest-briefing';
 
 export function OwnerQuestExplorer() {
   const [id, select] = useState(0);
@@ -52,30 +52,38 @@ function Preview({ id }: { id: number }) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [won, setWon] = useState(false);
-  async function act(action: 'open' | 'play' | 'answer', moves: number[] = []) {
+  async function run(action: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
+    setMessage('');
     try {
-      if (action === 'answer') {
-        const result = await api<{ correct: boolean; message?: string }>('admin/preview', {
-          id,
-          action,
-          moves,
-        });
-        setWon(result.correct);
-        setMessage(
-          result.message ?? freeLessons[questOrder.indexOf(id)]?.lesson ?? 'Quest complete.',
-        );
-      } else {
-        const response = await api<Lesson>('admin/preview', { id, action, moves });
-        setLesson(freeLessons[questOrder.indexOf(id)] ?? response);
-        setMessage('');
-      }
+      await action();
     } catch (issue) {
       setMessage(issue instanceof Error ? issue.message : 'Could not open quest.');
     } finally {
       setBusy(false);
     }
+  }
+  async function open() {
+    const response = await api<Lesson>('admin/preview', { id, action: 'open', moves: [] });
+    setLesson(freeLessons[questOrder.indexOf(id)] ?? response);
+  }
+  async function previewStep(moves: number[]) {
+    const response = await api<Lesson>('admin/preview', { id, action: 'play', moves });
+    if (!response.encounter) throw new Error('Could not load the next move.');
+    return response.encounter;
+  }
+  async function answer(moves: number[], miss: (reason: string) => void) {
+    await run(async () => {
+      const result = await api<{ correct: boolean; message?: string }>('admin/preview', {
+        id,
+        action: 'answer',
+        moves,
+      });
+      if (!result.correct) return miss(result.message ?? 'Try a different approach.');
+      setWon(true);
+      setMessage(result.message ?? lesson?.lesson ?? 'Quest complete.');
+    });
   }
   return (
     <div>
@@ -86,32 +94,26 @@ function Preview({ id }: { id: number }) {
           <p role="status">{message}</p>
         ))}
       {!lesson ? (
-        <button className="gold" disabled={busy} onClick={() => void act('open')}>
+        <button className="gold" disabled={busy} onClick={() => void run(open)}>
           Play {nodes[id].title}
         </button>
       ) : (
         <>
           <h3>{nodes[id].title}</h3>
-          {!won && !lesson.encounter?.phase && <p>{lesson.evidence}</p>}
-          {!won && !lesson.encounter?.phase && lesson.instruction && <p>{lesson.instruction}</p>}
-          {!won &&
-            (lesson.encounter ? (
-              <fieldset className="ritual" aria-busy={busy} aria-disabled={busy}>
-                <EncounterBriefing frame={lesson.encounter} />
-                <EncounterActions
-                  frame={lesson.encounter}
-                  onAction={(a) => void act(a.submit ? 'answer' : 'play', a.moves)}
-                />
-              </fieldset>
-            ) : (
-              <QuestGame
-                id={id}
-                busy={busy}
-                onInteract={() => setMessage('')}
-                onMistake={setMessage}
-                finish={(moves) => void act('answer', moves)}
-              />
-            ))}
+          {!won && (
+            <CampaignPlay
+              id={id}
+              owner="owner-preview"
+              done={questOrder}
+              lesson={lesson}
+              busy={busy}
+              play={() => {}}
+              fall={() => {}}
+              run={run}
+              previewStep={previewStep}
+              answer={answer}
+            />
+          )}
         </>
       )}
     </div>

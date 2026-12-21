@@ -1,0 +1,535 @@
+.incident :is(.lens, .machine, .loom, .wake),
+.pressure {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.incident :is(.lens, .machine, .pilot-map, .signal-scene) > svg,
+.first-bell > svg,
+.trial-river > svg {
+  width: 100%;
+  display: block;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #142327;
+}
+.incident svg text,
+.trial-river svg text,
+.first-bell svg text {
+  font:
+    600 16px Georgia,
+    serif;
+  fill: #fff6d8;
+  stroke: #18282c;
+  stroke-width: 3px;
+  paint-order: stroke;
+}
+.skiff {
+  transition: transform 0.65s cubic-bezier(0.15, 0.72, 0.24, 1);
+}
+.reading-beam {
+  transition: width 0.6s ease;
+}
+.waterline {
+  animation: drift 4s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  to {
+    transform: translateX(12px);
+    opacity: 0.2;
+  }
+}
+.threads {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+}
+.threads > div {
+  display: flex;
+  justify-content: space-around;
+  flex-direction: column;
+  gap: 4px;
+  width: 37%;
+  z-index: 1;
+}
+.threads svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.threads .electric {
+  stroke-dasharray: 6 4;
+  animation: sparks 1.4s linear infinite;
+}
+@keyframes sparks {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+.incident .threads button,
+.incident .pilot-map button {
+  min-width: 0;
+  min-height: 44px;
+  background: #1a3033;
+  border: 1px solid #6e8079;
+  color: #fff4d6;
+  font-size: 14px;
+  line-height: 1.2;
+  padding: 8px 4px;
+  overflow-wrap: anywhere;
+  box-shadow: 0 3px 6px #0005;
+}
+.incident .threads button:not(.gold) {
+  padding: 6px;
+  touch-action: none;
+  cursor: crosshair;
+  display: grid;
+  gap: 4px;
+}
+.incident .threads button[data-hot='true'] {
+  border-color: #edc77c;
+}
+.threads button small {
+  color: #abdcca;
+  font-size: 12px;
+}
+.incident :is(.threads, .pilot-map) button[aria-pressed='true'] {
+  border-color: #f3c987;
+  background: #564124;
+  color: #ffefb5;
+}
+.signal-log,
+.pressure,
+.incident .flare,
+.spoken {
+  background: #101f22;
+  color: #e4d7b8;
+  border-left: 2px solid #a48b56;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.signal-log:empty {
+  display: none;
+}
+.signal-log p {
+  margin: 4px 0;
+}
+.incident .flare,
+.pressure [data-urgent='true'] {
+  color: #ffb49a;
+}
+.loom,
+.lens,
+.machine,
+.wake {
+  margin: 12px 0;
+}
+.method-switch,
+.pressure > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.pressure summary,
+.machine strong {
+  color: #ecd19c;
+}
+.pressure {
+  gap: 4px;
+  margin: 6px 0;
+}
+.pressure summary {
+  cursor: pointer;
+}
+.pressure p {
+  margin: 2px 0;
+}
+.machine input,
+.lens input {
+  display: block;
+  width: 100%;
+  height: 36px;
+  accent-color: #edc580;
+  cursor: ew-resize;
+}
+.pilot-map {
+  isolation: isolate;
+  position: relative;
+}
+.incident .pilot-map button:not(.gold) {
+  position: absolute;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  width: 29%;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 34px;
+  padding: 4px;
+  box-shadow: 0 0 0 2px #17252566;
+}
+.incident .pilot-map svg {
+  height: clamp(207px, 48vw, 306px);
+  touch-action: none;
+  cursor: grab;
+}
+.signal-scene,
+.trial-river {
+  margin: 10px 0;
+}
+.incident .signal-scene svg {
+  max-height: 160px;
+}
+@media (min-width: 660px) {
+  .incident :is(.machine, .lens) svg {
+    max-height: 220px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skiff,
+  .reading-beam {
+    transition: none;
+  }
+  .threads .electric,
+  .waterline {
+    animation: none;
+  }
+}
+.first-bell {
+  display: block;
+  width: min(100%, 390px);
+  background: #d6b47c;
+  color: #241e15;
+  border: 1px solid #d6b47c;
+  margin: 15px 0 20px;
+  overflow: hidden;
+}
+.first-bell span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 13px;
+  font-weight: 650;
+}
+.first-bell .drifting {
+  animation: adrift 6s ease-in-out infinite alternate;
+}
+@keyframes adrift {
+  to {
+    transform: translate(65px, -7px);
+  }
+}
+.passengers,
+.siege {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 12px 0;
+}
+.passengers span {
+  color: #948a79;
+  flex: 1;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.passengers svg {
+  max-width: 31px;
+  display: block;
+  margin: auto;
+}
+.passengers [data-safe='true'] {
+  color: #a7d6bc;
+}
+.siege i {
+  height: 28px;
+  flex: 1;
+  border: 1px solid #ffd69a;
+  background: #b96947;
+  transform: rotate(7deg);
+  transition: opacity 0.3s ease;
+}
+.siege i[data-cleared='true'] {
+  opacity: 0.16;
+}
+@media (prefers-reduced-motion: reduce) {
+  .first-bell .drifting {
+    animation: none;
+  }
+}
+
+.incident .lens svg {
+  touch-action: pan-y;
+  cursor: ew-resize;
+}
+.door-trial {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  grid-column: 1/-1;
+  width: 100%;
+}
+.door-trial button.encounter-utility {
+  font-size: 13px;
+  line-height: 1.25;
+  padding: 6px;
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.door-trial svg {
+  width: 100%;
+  max-width: 62px;
+  margin: auto;
+}
+.prefix-clock {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+.prefix-clock progress {
+  width: 100%;
+  accent-color: #e4b782;
+}
+.incident .wake .pilot-map button:not(.gold) {
+  min-height: 44px;
+}
+.trace-lamps {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 10px 0;
+}
+.trace-lamps i {
+  flex: 1;
+  background: #191e23;
+  border: 1px solid #736140;
+  border-radius: 4px;
+  max-width: 32px;
+  height: 30px;
+}
+.trace-lamps i[data-lit='true'] {
+  background: radial-gradient(#ffe69f, #b56635);
+  box-shadow: 0 0 12px #ec984455;
+}
+.incident .field-report {
+  margin: 8px 0;
+  color: #a6d9cd;
+}
+
+.cut-window {
+  display: grid;
+  gap: 6px;
+  color: #edce9c;
+  margin-bottom: 12px;
+}
+.cut-window input {
+  width: 100%;
+  accent-color: #e4bb77;
+  min-height: 36px;
+}
+.loom .threads {
+  transition: filter 0.45s;
+}
+.loom[data-night='true'] .threads {
+  filter: brightness(0.7) saturate(0.4);
+}
+.loom[data-night='true'] .signal-log {
+  background: #10141e;
+  color: #ffe0a2;
+}
+.swing {
+  transform-origin: 200px 24px;
+  transform: rotate(var(--last));
+  animation: two-steps 1.6s ease-in-out;
+}
+@keyframes two-steps {
+  0% {
+    transform: rotate(56deg);
+  }
+  50% {
+    transform: rotate(var(--first));
+  }
+  100% {
+    transform: rotate(var(--last));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .swing {
+    animation: none;
+  }
+  .loom .threads {
+    transition: none;
+  }
+}
+
+.method-switch {
+  margin: 0 0 8px;
+}
+.method-switch button {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  min-width: 0;
+  padding: 10px;
+  background: #122426;
+  color: #f7ecd4;
+  text-align: left;
+  border: 1px solid #718481;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.method-switch button[aria-pressed='true'] {
+  background: #29413e;
+  border-color: #e4c28a;
+  box-shadow: inset 0 3px #e4c28a;
+}
+.method-switch small {
+  color: #edd297;
+  font-size: 0.8rem;
+}
+.method-switch + p {
+  margin: 0 0 14px;
+  line-height: 1.45;
+  color: #e7d6b7;
+}
+
+.incident :is(.press-bed, .sluice) {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 12px 0;
+}
+.press-frame {
+  padding: 12px 7px;
+  background: repeating-linear-gradient(90deg, #2c2823, #36271c 8px, #33271c 13px);
+  border-block: 5px ridge #be9460;
+  box-shadow: inset 0 0 12px #100f10;
+  display: grid;
+  gap: 5px;
+}
+.press-frame > div {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  text-align: center;
+  color: #f8ce90;
+}
+.press-frame [data-target='true'] {
+  outline: 2px solid #82ebcf;
+}
+.incident .press-bed button.slip {
+  background: linear-gradient(100deg, #c59d65, #f3deae 25%, #e0c799 90%, #bea174);
+  color: #312317;
+  border: 1px solid #ac805b;
+  padding: 7px 9px;
+  text-align: left;
+  border-radius: 3px;
+  cursor: grab;
+  touch-action: none;
+  min-width: 0;
+  min-height: 48px;
+  box-shadow: 0 2px 3px #0007;
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  font-size: 15px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.incident .press-bed button.slip b {
+  color: #804224;
+  font-size: 13px;
+}
+.incident .press-bed button.slip[aria-pressed='true'] {
+  box-shadow: 0 0 0 3px #8fdfc9;
+  transform: rotate(-1deg);
+}
+.incident button.blank-slip {
+  color: #d5b684;
+  min-height: 52px;
+  border: 1px dashed #aa8c66;
+  border-radius: 2px;
+  background: #0c1a21aa;
+}
+.type-case {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.cisterns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(72px, 100%), 1fr));
+  gap: 5px;
+  color: #9fe9d4;
+}
+.cisterns > div {
+  text-align: center;
+  display: grid;
+  align-content: end;
+  font-size: 14px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.cisterns b {
+  color: #f4d492;
+}
+.cisterns svg {
+  width: 100%;
+  height: 48px;
+}
+.cisterns [data-spill='true'] {
+  color: #f69278;
+}
+.valves {
+  display: grid;
+  gap: 6px;
+}
+.valves > div {
+  display: grid;
+  grid-template-columns: 40px 42px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 5px;
+  border-bottom: 1px solid #81735b66;
+}
+.valves svg g {
+  transform-origin: center;
+}
+.incident .valves button {
+  min-width: 0;
+  min-height: 44px;
+  font: 23px var(--serif);
+  color: #f4d492;
+  background: #243637;
+  border: 1px solid #807565;
+  border-radius: 4px;
+  padding: 4px;
+}
+.incident .valves button.valve {
+  text-align: left;
+  font: 15px/1.2 var(--serif);
+  background: none;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+.valve strong {
+  display: block;
+  color: #a7e4d7;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .valves svg g {
+    transition: transform 0.28s ease;
+  }
+  .cisterns rect {
+    transition:
+      height 0.3s,
+      y 0.3s;
+  }
+}

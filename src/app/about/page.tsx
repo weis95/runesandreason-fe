@@ -8,7 +8,7 @@ import Link from 'next/link';
 
 export const metadata = publicMetadata(
   'How to play and Lantern Guild pricing',
-  'Play eight free AI quests as a guest. See how progress works and what a one-time €29 Lantern Guild membership adds across six more constellations.',
+  'Start with eight free AI quests. A one-time €29 Lantern Guild membership adds 96 quests, six bosses and a final rescue shaped by your decisions.',
   '/about',
   'about',
 );
@@ -48,14 +48,13 @@ export default function AboutPage() {
       <div className="about-reading">
         <h2>The seventh bell</h2>
         <p>
-          The bell sounds over black water. The ferryman loosens his rope. Somewhere in the
-          observatory, an oracle has promised him a safe crossing. You have one question before he
-          leaves: which book did the oracle read?
+          “My mother’s on that boat.” Mara grabs your sleeve. The ferryman hears the all-clear and
+          loosens his rope. You can see the river rising. Catch the rope before he rows out.
         </p>
         <p>
-          That question begins the Inference Atlas. Follow the prophecy back through the archive,
-          choose which records the oracle can see, and face the Hollow Prior with the evidence you
-          trust.
+          In the Inference Atlas, piece together the warning the bell should have given. Follow the
+          false prophecy back through the archive, choose which records the oracle can see and face
+          the Hollow Prior with the evidence you trust.
         </p>
         <h2>What you learn</h2>
         <p>
@@ -67,6 +66,16 @@ export default function AboutPage() {
         </p>
         <h2>Begin in the Inference Atlas</h2>
         <p>
+          Each Atlas attempt gives you three lives. If you lose them, you can retry immediately.
+          Clear quests to earn five runes and wear up to three at once. Open Runes during a quest to
+          change your selection. Foresight reveals a clue, Memory lets you compare readings, Echo
+          undoes a move, Binding absorbs a strike and Doubt warns of a flawed plan.
+        </p>
+        <p>
+          The Hollow Prior attacks in three waves. Your first defense sets the size of the siege.
+          The fires you light to hold him back change the evidence you can use at the gate.
+        </p>
+        <p>
           All eight Atlas quests are free, including the boss encounter. Your browser saves guest
           progress on this device. You can create a free account to carry that progress between
           devices and earn your Inference Seal.
@@ -76,9 +85,24 @@ export default function AboutPage() {
         </Link>
         <h2>Guild membership · €29 once</h2>
         <p>
-          The guild adds 96 quests across six constellations. Each has its own boss. Membership is a
-          single payment. As a member, you can start each path as soon as you clear its gateway in
-          the Atlas. Gateway quests you cleared before joining count too.
+          The guild adds 96 quests across six constellations, including six boss fights. There is no
+          subscription. As a member, you can start each path as soon as you clear its gateway in the
+          Atlas. Gateway quests you cleared before joining count too.
+        </p>
+        <p>
+          The seven bells sound the all-clear, but an eighth light is still burning. Name a boat and
+          choose a keeper. Train a mirror to recognize unfamiliar voices, fit a warning on a wax
+          seal or run a dispatch tower as the tide rises. Your runes travel with you.
+        </p>
+        <p>
+          Guild experiments have free retries. Each boss has three stages and leaves you a choice of
+          plans. Six cases connect pairs of quests across the map. The field journal records your
+          decisions and the evidence behind them.
+        </p>
+        <p>
+          After all 104 quests, take two boats into the final storm. Your plans change which calls
+          the crew can verify and how much time you have. Rewind an order, change a plan or seek all
+          three endings. You keep your stars and the endings you have already found.
         </p>
         <ul className="about-paths">
           {guild.map(({ chart, slug }) => (

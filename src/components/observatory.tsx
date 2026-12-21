@@ -12,9 +12,7 @@ import {
   nodes,
   pathsOpenedBy,
   questOrder,
-  shuffle,
   type Account,
-  type Encounter,
   type Lesson,
 } from '@/lib/atlas';
 import { loadPosition, positionKey, savePosition } from '@/lib/atlas-position';
@@ -23,6 +21,8 @@ import {
   blankGuest,
   clearGuestDeaths,
   clearMergedGuest,
+  loadAsh,
+  loadFlares,
   loadGuest,
   loadGuestDates,
   loadGuestDeaths,
@@ -31,11 +31,11 @@ import {
   saveKey,
   type DeathEvent,
 } from '@/lib/guest-progress';
+import type { Order, Voyage } from '@/lib/voyage';
 import { regions } from '@/lib/world-tree';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -44,20 +44,37 @@ import {
   type FormEvent,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { measureCampaign, openPrivacyChoices } from './analytics-consent';
+import { CampaignPlay, RuneReward } from './campaign-play';
 import { Constellation } from './constellation';
-import { DeathView } from './death-view';
+import { Skiff, Valley } from './fieldwork';
 import { GatewayDescription } from './gateway-description';
 import { MasteryRecord } from './mastery-record';
-import { EncounterActions, EncounterBriefing, QuestDebrief } from './quest-briefing';
-import { QuestGame } from './quest-game';
+import { QuestDebrief } from './quest-briefing';
 import { QuestRune } from './quest-rune';
 import { Sigil } from './sigil';
 import { useObservatoryAudio } from './use-observatory-audio';
+import {
+  blackwater,
+  DecisionCard,
+  DispatchNote,
+  Resolution,
+  VoyageBanner,
+  VoyagePanel,
+  type Chapter,
+} from './voyage';
 import { WorldMap } from './world-map';
 
 type Panel =
-  'quest' | 'account' | 'invite' | 'journal' | 'seal' | 'billing' | 'crossroads' | 'bug' | null;
+  | 'quest'
+  | 'account'
+  | 'invite'
+  | 'journal'
+  | 'seal'
+  | 'billing'
+  | 'crossroads'
+  | 'voyage'
+  | 'bug'
+  | null;
 // Keep encounter input immediate. Capture outgoing screens only for deliberate navigation.
 function changeScreen(update: () => void) {
   if (
@@ -71,36 +88,6 @@ function nextQuest(completed: number[]) {
   return questOrder.find(
     (id) => !completed.includes(id) && nodes[id].requires.every((p) => completed.includes(p)),
   );
-}
-function pendingDeath(account: Account | null, events: Record<number, DeathEvent[]>) {
-  const deadlines = Object.entries(account?.respawnAt ?? {}).map(([quest, respawnAt]) => ({
-    quest: Number(quest),
-    respawnAt,
-  }));
-  for (const [quest, deaths] of Object.entries(events))
-    for (const event of deaths)
-      deadlines.push({ quest: Number(quest), respawnAt: Date.parse(event.at) + 30000 });
-  const pending = deadlines
-    .filter((d) => d.respawnAt > Date.now())
-    .sort((a, b) => b.respawnAt - a.respawnAt)[0];
-  return pending
-    ? {
-        ...pending,
-        reason:
-          'Your last incorrect answer ended this attempt. Return with one health when the bell sounds.',
-      }
-    : null;
-}
-
-function woundKey(id: number, learner: Account | null) {
-  return saveKey + '.wound.' + (learner?.id ?? learner?.name ?? 'guest') + '.' + id;
-}
-function restoreWound(wounds: Set<string>, key: string, fallen: boolean) {
-  if (fallen) wounds.add(key);
-  try {
-    if (sessionStorage.getItem(key) || localStorage.getItem(key)) wounds.add(key);
-  } catch {}
-  return wounds.has(key);
 }
 type RavenRiddle = { id: string; question: string; expires: number };
 const reportCooldown = 'rune-and-reason.report.cooldown';
@@ -130,6 +117,7 @@ function GuildEmblem() {
 
 export function Observatory() {
   const [guest, setGuest] = useState(blankGuest),
+    [guestFlares, setGuestFlares] = useState<number[]>([]),
     [guestDates, setGuestDates] = useState<Record<number, string | null>>({}),
     [guestDeaths, setGuestDeaths] = useState<Record<number, DeathEvent[]>>({}),
     [account, setAccount] = useState<Account | null>(null),
@@ -137,8 +125,6 @@ export function Observatory() {
     [mapArrival, setMapArrival] = useState<number | null>(null),
     [mapView, setMapView] = useState<'constellation' | 'world'>('constellation'),
     [panel, setPanel] = useState<Panel>(null),
-    [death, setDeath] = useState<{ quest: number; respawnAt: number; reason: string } | null>(null),
-    [attempt, setAttempt] = useState(0),
     [lesson, setLesson] = useState<Lesson | null>(null),
     [feedback, setFeedback] = useState(''),
     [won, setWon] = useState(false),
@@ -148,20 +134,21 @@ export function Observatory() {
     [restoring, setRestoring] = useState(true),
     [paymentPending, setPaymentPending] = useState(false),
     [storageNotice, setStorageNotice] = useState('');
+  const [chapter, setChapter] = useState<{ page?: Chapter; focus?: number }>({});
+  const voyage = account?.paid ? account.voyage : undefined;
+  const sharedCase = voyage?.links.find((l) => l.a === selected || l.b === selected);
+  const introduction =
+    voyage?.choices.tide0 === undefined
+      ? voyage?.decisions.find((d) => d.key === 'tide0')
+      : undefined;
   const [bugMessage, setBugMessage] = useState('');
   const [bugEmail, setBugEmail] = useState('');
   const [bugStatus, setBugStatus] = useState('');
-  const focusFeedback = useCallback((element: HTMLParagraphElement | null) => {
-    element?.focus();
-  }, []);
-  const [wounded, setWounded] = useState(false);
-  const wounds = useRef(new Set<string>());
   const [guildTarget, setGuildTarget] = useState<number | null>(null);
   const dialog = useRef<HTMLDialogElement>(null),
     interacted = useRef(false),
     invite = useRef(false),
-    resumeAfterAuth = useRef(false),
-    deathLock = useRef(false);
+    resumeAfterAuth = useRef(false);
   const currentChart = chartFor(selected);
   const realmSlug = constellationPages.find((page) => page.chart.root === currentChart.root)!.slug;
   const scene = useRef<HTMLElement>(null);
@@ -204,7 +191,6 @@ export function Observatory() {
     };
   }, [realmSlug, mapView, restoring]);
   const isBoss = selected === currentChart.boss;
-  const maxHealth = isBoss ? 2 : 1;
   const audio = useObservatoryAudio(
     isBoss && panel === 'quest' ? 'boss' : 'ambient',
     panel === 'quest' || mapView === 'constellation' ? currentChart.root : 0,
@@ -244,8 +230,6 @@ export function Observatory() {
     open(null);
   }
   const next = inGuild ? nextStar(currentChart, done) : nextQuest(done);
-  const phase = lesson?.encounter?.phase;
-  const isDead = death !== null;
 
   const [reportSent, setReportSent] = useState(false);
   const [blockedUntil, setBlockedUntil] = useState(0);
@@ -364,22 +348,26 @@ export function Observatory() {
     function sync(event: StorageEvent) {
       if (event.key === null || event.key.startsWith(saveKey)) {
         setGuest(loadGuest());
+        setGuestFlares(loadFlares());
         setGuestDates(loadGuestDates());
         const deaths = loadGuestDeaths();
         setGuestDeaths(deaths);
-        const pending = pendingDeath(null, deaths);
-        if (pending && !deathLock.current) {
-          deathLock.current = true;
-          select(pending.quest);
-          setDeath(pending);
-          setPanel('quest');
-        }
       }
     }
     window.addEventListener('storage', sync);
     async function restore() {
+      // Discard identifiers left by older versions without reading or sending them.
+      try {
+        localStorage.removeItem('rune-reason.visitor.v1');
+        localStorage.removeItem('rune-reason.analytics-consent.v1');
+        localStorage.removeItem('rune-reason.campaign-consent.v1');
+        sessionStorage.removeItem('rune-reason.campaign.v1');
+      } catch {
+        // Storage can be disabled. Play and account restoration still work.
+      }
       const local = loadGuest();
       setGuest(local);
+      setGuestFlares(loadFlares());
       setGuestDates(loadGuestDates());
       const deaths = loadGuestDeaths();
       setGuestDeaths(deaths);
@@ -398,14 +386,6 @@ export function Observatory() {
       }
       try {
         if (interacted.current) return;
-        const pending = pendingDeath(learner, learner?.id ? loadGuestDeaths(learner.id) : deaths);
-        if (pending) {
-          deathLock.current = true;
-          select(pending.quest);
-          setDeath(pending);
-          setPanel('quest');
-          return;
-        }
         const url = new URL(location.href);
         if (learner && url.searchParams.get('guild') === 'returned') {
           setPanel('billing');
@@ -451,14 +431,6 @@ export function Observatory() {
           (learner?.paid || questOrder.includes(saved.quest)) &&
           !missingRequirements(saved.quest, completed).length
         ) {
-          const falls = learner?.deathCounts?.[saved.quest] ?? deaths[saved.quest]?.length ?? 0;
-          setWounded(
-            restoreWound(
-              wounds.current,
-              woundKey(saved.quest, learner),
-              falls > 0 && !completed.includes(saved.quest),
-            ),
-          );
           setPanel('quest');
           const localLesson = freeLessons[questOrder.indexOf(saved.quest)];
           if (localLesson) setLesson(localLesson);
@@ -480,6 +452,9 @@ export function Observatory() {
     };
   }, []);
   const owner = account?.id;
+  const flares = account ? (account.flares ?? []) : guestFlares;
+  const revision = account?.revision ?? 0;
+  const saving = useRef(false);
   useEffect(() => {
     if (!restoring)
       savePosition({ quest: selected, view: mapView, playing: panel === 'quest' && !won }, owner);
@@ -538,7 +513,9 @@ export function Observatory() {
         if (!active || verified.id !== owner) return;
         if (pending === false) setPaymentPending(false);
         if (verified.paid) {
-          setAccount((current) => (current ? { ...current, paid: true } : null));
+          setAccount((current) =>
+            current ? { ...current, paid: true, voyage: verified.voyage } : null,
+          );
           setPaymentPending(false);
           setStorageNotice('');
         }
@@ -558,13 +535,39 @@ export function Observatory() {
       dialog.current.scrollTop = 0;
       dialog.current.querySelector<HTMLElement>('#dialog-title')?.focus();
     }
-  }, [panel, selected, isDead]);
+  }, [panel, selected]);
+  useEffect(() => {
+    if (won && dialog.current) {
+      dialog.current.scrollTop = 0;
+      dialog.current.querySelector<HTMLElement>('#dialog-title')?.focus({ preventScroll: true });
+    }
+  }, [won, selected]);
+  useEffect(() => {
+    if (error && panel === 'voyage')
+      dialog.current?.querySelector<HTMLElement>('[role="alert"]')?.focus();
+  }, [error, panel]);
   function open(p: Panel) {
-    if (deathLock.current) return;
     setError('');
     setFeedback('');
     setWon(false);
     setPanel(p);
+  }
+  function visit(page?: Chapter, focus?: number) {
+    setChapter({ page, focus });
+    open('voyage');
+  }
+  function sendOrder(order: Order, after?: () => void) {
+    void run(async () => {
+      const nextVoyage = await api<Voyage>('voyage', { ...order, owner, revision });
+      if (!owner || nextVoyage.owner !== owner) throw playerChanged();
+      setAccount((prev) =>
+        prev && prev.id === owner
+          ? { ...prev, voyage: nextVoyage, revision: nextVoyage.revision }
+          : prev,
+      );
+      audio.play(nextVoyage.finale?.ending && order.type === 'rescue' ? 'win' : 'seal');
+      after?.();
+    });
   }
   function showMap(view: 'constellation' | 'world', arrival: number | null = null) {
     interacted.current = true;
@@ -585,29 +588,20 @@ export function Observatory() {
     open(account ? 'billing' : 'account');
     return false;
   }
-  function heal(id: number) {
-    const key = woundKey(id, account);
-    wounds.current.delete(key);
-    try {
-      sessionStorage.removeItem(key);
-      localStorage.removeItem(key);
-    } catch {}
-    setWounded(false);
-  }
   function exploreQuest(id: number) {
     interacted.current = true;
     if (!accessGuild(id)) return;
     select(id);
   }
   function selectQuest(id: number) {
-    if (deathLock.current || !accessGuild(id)) return;
+    if (!accessGuild(id)) return;
     interacted.current = true;
     select(id);
     if (window.matchMedia('(max-width:650px)').matches)
       document.getElementById('selected-quest')?.scrollIntoView({ block: 'center' });
   }
   function close() {
-    if (busy || deathLock.current) return;
+    if (busy) return;
     resumeAfterAuth.current = false;
     setGuildTarget(null);
     if (panel === 'quest' && won && next !== undefined) select(next);
@@ -616,75 +610,61 @@ export function Observatory() {
       open('invite');
     } else open(null);
   }
+  function playerChanged() {
+    return Object.assign(new Error('The active player changed. Reload to continue.'), {
+      code: 'PLAYER_CHANGED',
+    });
+  }
   async function run(action: () => Promise<void>) {
+    if (saving.current) return;
+    saving.current = true;
     setBusy(true);
     setError('');
     try {
       await action();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Please try again.');
+      const code = (e as { code?: string })?.code;
+      if (code === 'SAVE_CHANGED' || code === 'PLAYER_CHANGED') {
+        const latest =
+          code === 'SAVE_CHANGED'
+            ? await api<{ account: Account | null }>('me').catch(() => null)
+            : null;
+        const same = latest?.account?.id === owner && code === 'SAVE_CHANGED';
+        setLesson(null);
+        setAccount(same ? (latest?.account ?? null) : null);
+        select(same ? selected : 0);
+        open(null);
+        setStorageNotice(
+          same
+            ? 'Another window saved first. Your progress is updated. Reopen this scene to continue.'
+            : 'The active player changed. Reload before continuing.',
+        );
+      } else setError(e instanceof Error ? e.message : 'Please try again.');
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   }
-  async function start(id: number, learner = account, retry = false) {
-    if (deathLock.current) return;
+  async function start(id: number, learner = account) {
     interacted.current = true;
     if (!learner?.paid && !accessGuild(id)) return;
     select(id);
-    const key = woundKey(id, learner);
-    const falls = learner?.deathCounts?.[id] ?? guestDeaths[id]?.length ?? 0;
-    setWounded(
-      restoreWound(
-        wounds.current,
-        key,
-        retry || (falls > 0 && !(learner?.completed ?? done).includes(id)),
-      ),
-    );
     if (missingRequirements(id, learner?.completed ?? done).length > 0) return;
     const localLesson = freeLessons[questOrder.indexOf(id)];
     setLesson(localLesson ?? null);
     open('quest');
-    if (id === 0 && !done.includes(0)) measureCampaign('start');
-    if (!localLesson)
-      await run(async () => {
+    if (!localLesson) {
+      const load = async () => {
         const loaded = await api<Lesson>('quest/' + id);
-        if (retry && id === 5)
-          loaded.encounter = await api<Encounter>('quest/5/play', {
-            moves: [],
-            order: shuffle(lesson?.encounter?.order ?? [0, 1, 2, 3, 4]),
-          });
         setLesson(loaded);
-      });
-  }
-  function die(reason: string) {
-    if (deathLock.current) return;
-    const key = woundKey(selected, account);
-    if (isBoss && !wounds.current.has(key)) {
-      wounds.current.add(key);
-      try {
-        sessionStorage.setItem(key, '1');
-      } catch {}
-      setWounded(true);
-      setLesson((current) =>
-        current?.encounter?.message
-          ? { ...current, encounter: { ...current.encounter, message: undefined } }
-          : current,
-      );
-      setFeedback(reason);
-      audio.play('miss');
-      return;
+      };
+      if (saving.current) await load();
+      else await run(load);
     }
-    try {
-      localStorage.setItem(key, '1');
-    } catch {}
-    deathLock.current = true;
-    interacted.current = true;
+  }
+  function recordFall() {
     const event = { event: crypto.randomUUID(), at: new Date().toISOString() };
     const quest = selected;
-    setDeath({ quest, respawnAt: Date.parse(event.at) + 30000, reason });
-    setWon(false);
-    setFeedback('');
     if (account)
       setAccount({
         ...account,
@@ -722,12 +702,6 @@ export function Observatory() {
           try {
             clearGuestDeaths({ [quest]: [event] }, account.id);
           } catch {}
-          if (result.account.respawnAt?.[quest])
-            setDeath((current) =>
-              current && current.quest === quest
-                ? { ...current, respawnAt: result.account.respawnAt[quest] }
-                : current,
-            );
         })
         .catch(() =>
           setStorageNotice(
@@ -735,16 +709,7 @@ export function Observatory() {
           ),
         );
   }
-  function respawn() {
-    if (!death) return;
-    const quest = death.quest;
-    deathLock.current = false;
-    setDeath(null);
-    setAttempt((current) => current + 1);
-    void start(quest, account, true);
-  }
-  async function answer(moves: number[]) {
-    if (deathLock.current) return;
+  async function answer(moves: number[], miss: (reason: string) => void, flare = false) {
     await run(async () => {
       let correct = false,
         explanation = '';
@@ -754,48 +719,39 @@ export function Observatory() {
           correct: boolean;
           explanation?: string;
           account: Account | null;
-        }>('quest/' + selected, { moves, order: lesson?.encounter?.order });
+        }>('quest/' + selected, { moves, owner, revision, flare });
+        if (result.account?.id !== owner) throw playerChanged();
         correct = result.correct;
         explanation = result.explanation ?? '';
         if (account && !result.account)
           throw new Error('Your session expired. Sign in again to save this quest.');
         setAccount(result.account);
       } else {
-        correct = JSON.stringify(moves) === JSON.stringify(guestSolutions[index]);
+        correct =
+          moves.join() === guestSolutions[index].join() ||
+          (selected === 1 && moves.join() === '0,2,1,4');
       }
       if (!correct) {
-        die(
-          explanation ||
-            (
-              {
-                0: 'Start with the card that asks for a crossing. What did the bell read before it answered?',
-                1: 'The keeper needs the present water level and the law that applies at that level.',
-                2: 'Compare the expected decision under each retrieved rule while keeping flood tide fixed.',
-                6: 'Read the register for each dispatch. Which signer could the keeper verify?',
-                5: 'Your decision did not follow the verified rule. Review the evidence and expected outcome before trying again.',
-              } as Record<number, string>
-            )[selected] ||
-            'Take another look at the evidence before your next attempt.',
+        miss(
+          explanation || 'The bell rejected that evidence. Revise your selection and try again.',
         );
         return;
       }
-      heal(selected);
-      if (selected === 0 && !done.includes(0)) measureCampaign('complete');
       if (correct && !account) {
         const completedAt = new Date().toISOString();
         const updated = [...guest];
         updated[index] = guestMarkers[index];
+        setGuestFlares((old) =>
+          flare ? [...new Set([...old, selected])] : old.filter((q) => q !== selected),
+        );
         setGuest(updated);
         if (!done.includes(selected))
           setGuestDates((current) => ({ ...current, [selected]: completedAt }));
         try {
-          const saved = saveGuestQuest(index, completedAt);
+          const saved = saveGuestQuest(index, completedAt, flare, moves.slice(3, 5).includes(4));
           setGuest(saved);
           setGuestDates(loadGuestDates());
-          if (
-            saved.filter((n) => n >= 0).length === 2 &&
-            !localStorage.getItem(saveKey + '.invited')
-          ) {
+          if (selected === 2 && !done.includes(2) && !localStorage.getItem(saveKey + '.invited')) {
             invite.current = true;
             localStorage.setItem(saveKey + '.invited', '1');
           }
@@ -842,6 +798,8 @@ export function Observatory() {
           password: form.get('password'),
           name: login ? undefined : form.get('name'),
           answers: submitted,
+          flares: guestFlares,
+          ash: loadAsh(),
           completionDates: questOrder.map((id) => guestDates[id] ?? persistedDates[id] ?? null),
           deaths,
         },
@@ -852,18 +810,11 @@ export function Observatory() {
         clearGuestDeaths(deaths);
       } catch {}
       setGuest(loadGuest());
+      setGuestFlares(loadFlares());
       setGuestDates(loadGuestDates());
       setGuestDeaths(loadGuestDeaths());
       setPaymentPending(!!r.paymentPending);
       setStorageNotice('');
-      const pending = pendingDeath(r.account, {});
-      if (pending) {
-        deathLock.current = true;
-        select(pending.quest);
-        setDeath(pending);
-        setPanel('quest');
-        return;
-      }
       if (guildTarget !== null) {
         const id = guildTarget;
         if (r.account.paid) {
@@ -979,14 +930,40 @@ export function Observatory() {
               </div>
               <h1>{currentChart.title}</h1>
               <p>
-                {inGuild
-                  ? currentChart.summary
-                  : 'Learn how AI uses evidence. Trace the drowned bell’s false prophecy through the archive, and face the Hollow Prior at the last crossing.'}
+                {selected === 0 && !done.length
+                  ? '“My mother’s on that boat.” Mara grabs your sleeve. The bell says row. The river is in flood.'
+                  : inGuild
+                    ? currentChart.summary
+                    : 'Learn how AI uses evidence. Trace the drowned bell’s false prophecy through the archive and face the Hollow Prior at the gate.'}
               </p>
+              {selected === 0 && !done.length && (
+                <button
+                  className="first-bell"
+                  disabled={busy || restoring}
+                  onClick={() => void start(0)}
+                >
+                  <svg viewBox="0 0 400 139" aria-hidden="true">
+                    <Valley />
+                    <path
+                      d="M37 114Q200 46 360 112"
+                      fill="none"
+                      stroke="#fddaa2"
+                      strokeDasharray="4 5"
+                    />
+                    <g className="drifting">
+                      <Skiff x={121} y={94} scale={1.25} />
+                    </g>
+                    <path d="M241 105l14 -17 14 17 6 -12 12 12Z" fill="#192426" stroke="#e19973" />
+                  </svg>
+                  <span>
+                    Catch the mooring rope <Sigil name="arrow" />
+                  </span>
+                </button>
+              )}
               <div className="hero-meta">
                 <span>
                   <Sigil name="atlas" />
-                  {currentChart.quests.length} quests
+                  {currentChart.quests.length} {inGuild ? 'quests' : 'free quests'}
                 </span>
                 <span>
                   <Sigil name="clock" />
@@ -1004,6 +981,7 @@ export function Observatory() {
             </div>
           </section>
         )}
+        {voyage && <VoyageBanner v={voyage} done={done} visit={visit} />}
         <div className="section-title" id="atlas">
           <div>
             <div className="overline">
@@ -1046,6 +1024,15 @@ export function Observatory() {
               <WorldMap
                 key={(owner ?? 'guest') + '-' + (mapArrival ?? 'sky')}
                 cameraKey={positionKey(owner) + '.camera'}
+                sharedCase={
+                  sharedCase && (
+                    <button onClick={() => visit('links', sharedCase.key)}>
+                      {sharedCase.cleared ? 'Replay case' : 'Investigate'} ·{' '}
+                      {sharedCase.board.title}
+                      <Sigil name="arrow" size={12} />
+                    </button>
+                  )
+                }
                 arrival={mapArrival}
                 begin={() => void start(selected)}
                 member={!!account?.paid}
@@ -1178,7 +1165,6 @@ export function Observatory() {
                 Report a bug <Sigil name="arrow" size={15} />
               </button>
             )}
-            <button onClick={openPrivacyChoices}>Privacy choices</button>
             <button onClick={() => changeScreen(() => open('seal'))}>
               View mastery seal <Sigil name="arrow" size={15} />
             </button>
@@ -1186,6 +1172,7 @@ export function Observatory() {
         </footer>
       </main>
       <dialog
+        className={panel === 'voyage' || (panel === 'quest' && !won) ? 'game-window' : undefined}
         ref={dialog}
         onCancel={(e) => {
           e.preventDefault();
@@ -1193,174 +1180,131 @@ export function Observatory() {
         }}
         aria-labelledby="dialog-title"
       >
-        <div
-          className="dialog-inner"
-          key={panel === 'quest' ? (isDead ? 'death' : selected) : panel}
-        >
+        <div className="dialog-inner" key={panel === 'quest' ? selected : panel}>
           <button
             aria-label="Close"
             className="close"
-            disabled={busy || isDead}
+            disabled={busy}
             onClick={() => changeScreen(close)}
           >
             ×
           </button>
-          {panel === 'quest' &&
-            (death ? (
-              <DeathView
-                respawnAt={death.respawnAt}
-                deaths={deathCounts[death.quest]}
-                reason={death.reason}
-                onRespawn={respawn}
-              />
-            ) : (
-              <>
-                <div className="overline">
-                  {node.skill} ·{' '}
-                  {questOrder.includes(selected)
-                    ? 'Quest ' + (questOrder.indexOf(selected) + 1)
-                    : 'Guild quest'}
-                </div>
-                <h2 id="dialog-title" tabIndex={-1} className="quest-title">
-                  <QuestRune id={selected} size={30} /> <span>{node.title}</span>
-                </h2>
-                <div className="quest-vitals">
-                  {!won && (
-                    <div
-                      className={'health-pips' + (isBoss && wounded ? ' wounded' : '')}
-                      role="status"
-                    >
-                      <span aria-hidden="true">{isBoss ? (wounded ? '◆ ◇' : '◆ ◆') : '◆'}</span>{' '}
-                      Health {wounded ? 1 : maxHealth} / {maxHealth}
-                    </div>
+          {panel === 'voyage' && voyage && (
+            <VoyagePanel v={voyage} done={done} busy={busy} send={sendOrder} {...chapter} />
+          )}
+          {panel === 'quest' && (
+            <>
+              <div className="overline">
+                {node.skill} ·{' '}
+                {questOrder.includes(selected)
+                  ? 'Quest ' + (questOrder.indexOf(selected) + 1)
+                  : 'Guild quest'}
+              </div>
+              <h2 id="dialog-title" tabIndex={-1} className="quest-title">
+                <QuestRune id={selected} size={30} /> <span>{node.title}</span>
+              </h2>
+              {lesson ? (
+                <>
+                  {!won &&
+                    selected >= 8 &&
+                    voyage &&
+                    (introduction ? (
+                      <DecisionCard d={introduction} v={voyage} busy={busy} send={sendOrder} />
+                    ) : (
+                      <DispatchNote v={voyage} id={selected} done={done} />
+                    ))}
+                  {!won && (selected < 8 || !introduction) && (
+                    <CampaignPlay
+                      key={selected + '-' + (owner ?? 'guest')}
+                      id={selected}
+                      owner={owner}
+                      flares={flares}
+                      done={done}
+                      lesson={lesson}
+                      busy={busy || restoring}
+                      play={audio.play}
+                      run={run}
+                      answer={answer}
+                      fall={recordFall}
+                    />
                   )}
-                  <p className="quest-deaths">Deaths in this quest: {deathCounts[selected]}</p>
-                </div>
-                {lesson ? (
-                  <>
-                    {!won && !phase && <blockquote>{lesson.evidence}</blockquote>}
-                    {!won && feedback && (
-                      <p role="status" className="notice" tabIndex={-1} ref={focusFeedback}>
-                        {feedback}
+                  {won && (
+                    <>
+                      {selected === 2 && (
+                        <blockquote>
+                          “Six names in the book,” Mara whispers. “Then why are there only five sets
+                          of footprints?”
+                        </blockquote>
+                      )}
+                      <RuneReward id={selected} />
+                      <p className="crew-reward">
+                        {flares.includes(selected)
+                          ? 'Your flare brought the crew back. They’ll miss the next watch.'
+                          : selected === currentChart.boss
+                            ? 'Lantern saved for the school tower in the final rescue.'
+                            : 'Lantern saved. Your scout goes ahead.'}
                       </p>
-                    )}
-                    {!won && (
-                      <>
-                        {!phase && lesson.instruction && <p>{lesson.instruction}</p>}
-                        {lesson.encounter ? (
-                          <fieldset
-                            aria-busy={busy || restoring}
-                            aria-disabled={busy || restoring}
-                            className="ritual"
-                            aria-label="Quest encounter"
-                          >
-                            {phase !== undefined && selected === currentChart.boss && (
-                              <div className={'boss-crest boss-' + selected} key={phase}>
-                                {inGuild && <QuestRune id={selected} size={52} />}
-                                <span
-                                  aria-label={'Stage ' + (phase + 1) + ' of ' + (inGuild ? 2 : 5)}
-                                >
-                                  {Array.from({ length: inGuild ? 2 : 5 }, (_, n) => (
-                                    <i key={n} className={n < phase ? 'broken' : ''} />
-                                  ))}
-                                </span>
-                              </div>
-                            )}
-                            <EncounterBriefing frame={lesson.encounter} />
-                            <EncounterActions
-                              frame={lesson.encounter}
-                              onAction={(action) => {
-                                if (busy || restoring) return;
-                                if (action.submit) {
-                                  void answer(action.moves);
-                                  return;
-                                }
-                                void run(async () => {
-                                  const frame = await api<Encounter>(
-                                    'quest/' + selected + '/play',
-                                    { moves: action.moves, order: lesson.encounter?.order },
-                                  );
-                                  if (frame.failed) {
-                                    die(
-                                      frame.message ||
-                                        'This answer does not match the evidence and evaluation rule.',
-                                    );
-                                    return;
-                                  }
-                                  audio.play(
-                                    frame.phase !== undefined &&
-                                      frame.phase > (lesson.encounter?.phase ?? 0)
-                                      ? 'seal'
-                                      : 'touch',
-                                  );
-                                  setFeedback('');
-                                  setLesson({ ...lesson, encounter: frame });
-                                });
-                              }}
-                            />
-                          </fieldset>
-                        ) : (
-                          <QuestGame
-                            onSound={audio.play}
-                            id={selected}
-                            busy={busy || restoring}
-                            attempt={attempt}
-                            onInteract={() => setFeedback('')}
-                            onMistake={die}
-                            finish={(moves) => void answer(moves)}
-                          />
-                        )}
-                      </>
-                    )}
-                    {won && <QuestDebrief objective={node.objective} lesson={feedback} />}
-                    {won &&
-                      destinations.map((c) => (
-                        <button
-                          key={c.id}
-                          className="secondary"
-                          onClick={() => {
-                            enterChart(c);
-                          }}
-                        >
-                          Explore {c.title} <Sigil name="arrow" />
-                        </button>
-                      ))}
-                    {won && (
+                      <Resolution
+                        id={selected}
+                        v={voyage}
+                        busy={busy}
+                        send={sendOrder}
+                        visit={visit}
+                      />
+                      {!voyage?.records[selected] && (
+                        <QuestDebrief objective={node.objective} lesson={feedback} />
+                      )}
+                    </>
+                  )}
+                  {won &&
+                    (selected >= 8 || done.includes(2)) &&
+                    destinations.map((c) => (
                       <button
-                        className="gold"
+                        key={c.id}
+                        className="secondary"
                         onClick={() => {
-                          if (next === undefined) {
-                            if (inGuild) {
-                              open(null);
-                              showMap('world');
-                            } else open('seal');
-                            return;
-                          }
-                          if (invite.current) {
-                            invite.current = false;
-                            select(next);
-                            open('invite');
-                          } else void start(next);
+                          enterChart(c);
                         }}
                       >
-                        {next === undefined
-                          ? inGuild
-                            ? 'Return to world map'
-                            : 'Claim your mastery seal'
-                          : 'Continue to ' + nodes[next].title}
-                        <Sigil name="arrow" />
+                        Explore {c.title} <Sigil name="arrow" />
                       </button>
-                    )}
-                  </>
-                ) : busy ? (
-                  <p>Opening the archive…</p>
-                ) : (
-                  <button className="secondary" onClick={() => void start(selected)}>
-                    Retry loading quest
-                  </button>
-                )}
-              </>
-            ))}
+                    ))}
+                  {won && (
+                    <button
+                      className="gold"
+                      onClick={() => {
+                        if (next === undefined) {
+                          if (inGuild) {
+                            open(null);
+                            showMap('world');
+                          } else open('seal');
+                          return;
+                        }
+                        if (invite.current) {
+                          invite.current = false;
+                          select(next);
+                          open('invite');
+                        } else void start(next);
+                      }}
+                    >
+                      {next === undefined
+                        ? inGuild
+                          ? 'Return to world map'
+                          : 'Claim your mastery seal'
+                        : 'Continue to ' + nodes[next].title}
+                      <Sigil name="arrow" />
+                    </button>
+                  )}
+                </>
+              ) : busy ? (
+                <p>Opening the archive…</p>
+              ) : (
+                <button className="secondary" onClick={() => void start(selected)}>
+                  Retry loading quest
+                </button>
+              )}
+            </>
+          )}
           {panel === 'crossroads' && (
             <section className="crossroads">
               <div className="crossroads-compass" aria-hidden="true">
@@ -1369,14 +1313,31 @@ export function Observatory() {
               <div className="overline">{currentChart.title} · Constellation mastered</div>
               <h2 id="dialog-title" tabIndex={-1}>
                 {constellations.every((c) => c.quests.every((q) => done.includes(q.id)))
-                  ? 'The heavens are charted'
+                  ? voyage?.ending
+                    ? 'The rescue is in the logbook'
+                    : 'All 104 stars are lit'
                   : 'Which stars will you follow?'}
               </h2>
-              {feedback && <QuestDebrief objective={node.objective} lesson={feedback} />}
+              {feedback && (
+                <>
+                  <Resolution id={selected} v={voyage} busy={busy} send={sendOrder} visit={visit} />
+                  {!voyage?.records[selected] && (
+                    <QuestDebrief objective={node.objective} lesson={feedback} />
+                  )}
+                </>
+              )}
               <p>
                 {constellations.every((c) => c.quests.every((q) => done.includes(q.id)))
-                  ? 'Every star bears your mark. Choose a constellation to revisit.'
-                  : 'The last seal falls into place. Beyond the observatory, six lanterns trace the roads between worlds. Choose your next constellation.'}
+                  ? voyage?.ending
+                    ? 'Your last ending was “' +
+                      voyage.ending +
+                      '”. Revisit a decision or return to the river. Your stars and recorded endings are safe.'
+                    : voyage?.finale
+                      ? 'Three distress calls. Two boats. The final rescue is open. Check the ship’s log before you launch.'
+                      : 'Every star bears your mark. Choose a constellation to revisit.'
+                  : account?.paid
+                    ? 'Another bell rings across the valley. Choose a constellation to follow the next call.'
+                    : 'The Hollow Prior has fallen. Join the Lantern Guild for 96 more quests across six constellations. The people you help there can change the final rescue.'}
               </p>
               <div className="crossroads-paths">
                 {constellations
@@ -1417,10 +1378,13 @@ export function Observatory() {
           )}
           {panel === 'invite' && (
             <>
-              <div className="overline">Two quests mastered</div>
+              <div className="overline">The last boat lands</div>
               <h2 id="dialog-title" tabIndex={-1}>
                 Keep your progress
               </h2>
+              <p>
+                Mara counts six names. There are only five wet footprints. Who rang the all-clear?
+              </p>
               <p>
                 Your progress is saved in this browser. Create an account to keep it across devices.
               </p>
@@ -1478,8 +1442,8 @@ export function Observatory() {
                         <p>Your lantern bears the guild seal.</p>
                       ) : (
                         <p>
-                          Trace a whisper through a model, search the Echo Library, and face the
-                          keepers of six guild constellations.
+                          Join for €29 once. Solve 96 more quests, face six bosses and take two
+                          boats into a rescue shaped by your decisions.
                         </p>
                       )}
                     </div>
@@ -1517,7 +1481,8 @@ export function Observatory() {
                   </p>
                   {guildTarget !== null && (
                     <p>
-                      Register or sign in to join the Lantern Guild and enter this constellation.
+                      Register or sign in to join the Lantern Guild. A one-time €29 payment opens
+                      the 96 guild quests as you clear their Atlas gateways.
                     </p>
                   )}
                   <form
@@ -1573,9 +1538,22 @@ export function Observatory() {
               </h2>
               <p>
                 {account.paid
-                  ? 'Membership active. Clear each gateway quest in the Inference Atlas to enter its constellation.'
-                  : 'Pay €29 once to join the guild. Each outer constellation opens when you clear its gateway quest.'}
+                  ? 'Membership active. Clear a gateway marked △ in the Inference Atlas to enter its constellation.'
+                  : 'Pay €29 once for 96 more quests across six constellations, including six boss fights. No subscription.'}
               </p>
+              {!account.paid && (
+                <>
+                  <p>
+                    Run the dispatch tower, challenge the court’s verdicts and solve six cases that
+                    connect the constellations. Your decisions shape a final rescue with three
+                    endings.
+                  </p>
+                  <p>
+                    Clear each gateway marked △ in the Atlas to enter its constellation. Gateways
+                    you already cleared count.
+                  </p>
+                </>
+              )}
               {!account.paid && (
                 <button
                   className="gold"
@@ -1699,6 +1677,24 @@ export function Observatory() {
                 Total deaths:{' '}
                 {Object.values(deathCounts).reduce((total, count) => total + count, 0)}
               </p>
+              {voyage && (
+                <button className="secondary" onClick={() => visit('book')}>
+                  Open field journal <Sigil name="arrow" />
+                </button>
+              )}
+              {done.some((id) => id < 8) && (
+                <details className="blackwater-journal">
+                  <summary>Blackwater · Witness accounts</summary>
+                  {questOrder
+                    .filter((id) => done.includes(id))
+                    .map((id) => (
+                      <p key={id}>
+                        <strong>{nodes[id].title}</strong>
+                        {blackwater[id]}
+                      </p>
+                    ))}
+                </details>
+              )}
               <div className="journal">
                 {[
                   ...questOrder,
@@ -1755,7 +1751,7 @@ export function Observatory() {
               <h2 id="dialog-title" tabIndex={-1}>
                 The Inference Seal
               </h2>
-              <p>Complete the eight Atlas quests and defeat the Hollow Prior to earn your seal.</p>
+              <p>Complete all eight Atlas quests, including the Hollow Prior, to earn your seal.</p>
               <MasteryRecord completed={done} />
               {account?.seal ? (
                 <a className="gold" href={'/certificate/' + account.seal}>
@@ -1795,7 +1791,7 @@ export function Observatory() {
             </details>
           )}
           {error && (
-            <p role="alert" className="notice">
+            <p role="alert" className="notice" tabIndex={-1}>
               {error}
             </p>
           )}

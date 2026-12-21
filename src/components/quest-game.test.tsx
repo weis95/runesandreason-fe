@@ -37,9 +37,11 @@ it('supports desktop card drops, replacement, and submission in slot order', () 
   expect(slot(2)).toHaveTextContent(marks[2]);
   expect(slot(3)).toHaveTextContent(marks[0]);
   fireEvent.click(screen.getByRole('button', { name: 'Seal the sequence' }));
-  expect(finish).toHaveBeenCalledWith([1, 2, 0]);
-  drop('0', 1);
-  expect(slot(1)).toHaveTextContent(marks[0]);
+  expect(finish).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Summer · moor in flood'));
+  fireEvent.click(screen.getByText('Test the bell'));
+  fireEvent.click(screen.getByText('Test the bell'));
+  expect(finish).toHaveBeenCalledWith([1, 2, 0, 1]);
   expect(onMistake).not.toHaveBeenCalled();
 });
 
@@ -50,9 +52,7 @@ it('supports correct click placement and allows editing a trace before grading',
   fireEvent.click(card(1));
   fireEvent.click(card(2));
   fireEvent.click(card(0));
-  fireEvent.click(screen.getByRole('button', { name: 'Seal the sequence' }));
-  expect(finish).toHaveBeenCalledWith([1, 2, 0]);
-  expect(onMistake).not.toHaveBeenCalled();
+  expect(finish).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Move slot 2 earlier' }));
   expect(slot(1)).toHaveTextContent(marks[2]);
   expect(onMistake).not.toHaveBeenCalled();
@@ -84,33 +84,41 @@ it('lets players revise cards and slips before grading, within the word budget',
   expect(onMistake).not.toHaveBeenCalled();
   expect(finish).not.toHaveBeenCalled();
   fireEvent.click(send);
-  expect(finish).toHaveBeenCalledWith([0, 3]);
-});
-
-it('keeps low tide practice separate and locks witnessed predictions', () => {
-  const miss = vi.fn();
-  render(<QuestGame id={2} busy={false} finish={vi.fn()} onMistake={miss} />);
-  const tide = screen.getByRole('button', { name: /Tide/ });
-  const stay = screen.getByRole('button', { name: 'Stay moored' });
-  fireEvent.click(tide);
-  fireEvent.click(stay);
-  expect(miss).not.toHaveBeenCalled();
-  expect(screen.getByRole('status')).toHaveTextContent('0/2');
-  fireEvent.click(tide);
-  fireEvent.click(screen.getByRole('button', { name: 'Push off' }));
-  expect(stay).toBeDisabled();
-  fireEvent.click(screen.getByRole('button', { name: /Winter law/ }));
-  expect(stay).toBeEnabled();
-  expect(screen.getByRole('status')).not.toHaveTextContent('correct');
-});
-
-it('penalizes the first incorrect ferry prediction', () => {
-  const onMistake = vi.fn();
-  render(<QuestGame id={2} busy={false} finish={vi.fn()} onMistake={onMistake} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Stay moored' }));
+  expect(finish).not.toHaveBeenCalled();
   expect(onMistake).toHaveBeenCalledOnce();
 });
 
+it('varies the tides on replay while submitting the wards by tide', () => {
+  const finish = vi.fn();
+  render(<QuestGame id={2} attempt={1} busy={false} finish={finish} />);
+  const tides: string[] = [];
+  let mask = 0;
+  for (let n = 0; n < 3; n++) {
+    const tide = screen.getByRole('heading', { name: /of 3 ·/ }).textContent!.split(' · ')[1];
+    tides.push(tide);
+    const next = tide === 'Low tide' ? 1 : tide === 'High tide' ? 3 : 0;
+    if ((mask ^ next) & 1) fireEvent.click(screen.getByText('Current tide only'));
+    if ((mask ^ next) & 2) fireEvent.click(screen.getByText('East Watch only'));
+    mask = next;
+    fireEvent.click(screen.getByText('Ring the bell'));
+    fireEvent.click(screen.getByText(n === 2 ? 'Land the pilgrims' : 'Next crossing'));
+  }
+  expect(tides).not.toEqual(['Low tide', 'High tide', 'Rising tide']);
+  expect(finish).toHaveBeenCalledWith([1, 3, 0]);
+});
+
+it('lets the ferry hit the reef, correct the source, then rewind a safe crossing', () => {
+  const onMistake = vi.fn();
+  render(<QuestGame id={2} busy={false} finish={vi.fn()} onMistake={onMistake} />);
+  fireEvent.click(screen.getByText('Ring the bell'));
+  expect(onMistake).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByText('Current tide only'));
+  fireEvent.click(screen.getByText('Ring the bell'));
+  expect(screen.getByText('2 safe')).toBeVisible();
+  fireEvent.click(screen.getByText('Rewind crossing'));
+  expect(screen.getByText('0 safe')).toBeVisible();
+  expect(screen.getByText('Current tide only')).toHaveAttribute('aria-pressed', 'true');
+});
 it('ignores invalid drops and prevents drag changes while a submission is busy', () => {
   const finish = vi.fn();
   const { rerender } = render(<QuestGame id={0} busy={false} finish={finish} />);
@@ -161,16 +169,24 @@ it('resets local controls when changing quests', () => {
   expect(slot(1)).toHaveTextContent('Drop or place a card here');
 });
 
-it('places the changed ferry outcome and next step before the repeated prediction choices', () => {
-  render(<QuestGame id={2} busy={false} finish={vi.fn()} />);
-  const rows = screen.getByRole('button', { name: 'Push off' });
-  fireEvent.click(rows);
-  const progress = screen.getByRole('status');
-  expect(progress).toHaveTextContent('1/2 flood trials witnessed');
-  expect(progress).toHaveTextContent('Switch ledgers');
-  expect(progress.compareDocumentPosition(rows) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: /Winter law/ }));
-  fireEvent.click(screen.getByRole('button', { name: 'Stay moored' }));
-  expect(progress).toHaveTextContent('2/2 flood trials witnessed');
-  expect(screen.getByRole('button', { name: 'Record both crossings' })).toBeEnabled();
+it('allows a longer equivalent law with the Memory rune', () => {
+  const finish = vi.fn();
+  render(<QuestGame id={1} busy={false} finish={finish} runes={[1]} />);
+  for (const label of [
+    /Floodwater covers/,
+    /Keep the ferry/,
+    /Send the selected/,
+    /The water has fallen/,
+    /At low tide, the ferryman/,
+    /Send the selected/,
+  ])
+    fireEvent.click(screen.getByRole('button', { name: label }));
+  expect(finish).toHaveBeenCalledWith([0, 2, 1, 4]);
+});
+
+it('lines up the inner seal with the register and exposes the missing abbey tooth', () => {
+  render(<QuestGame id={6} busy={false} finish={vi.fn()} onMistake={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Writ of the seventh bell' }));
+  fireEvent.click(screen.getByRole('button', { name: /Turn seal/ }));
+  expect(screen.getByText(/Missing tooth · South/)).toBeVisible();
 });

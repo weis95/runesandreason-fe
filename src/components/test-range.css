@@ -1,0 +1,80 @@
+.sample-grid,
+.cost-race {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.sample-grid {
+  font-size: 14px;
+  touch-action: pan-y;
+  user-select: none;
+  align-items: stretch;
+}
+.sample-grid .sample-line {
+  display: contents;
+}
+.sample-grid strong {
+  align-self: center;
+  line-height: 1.3;
+}
+.incident .sample-grid button:not(.gold) {
+  min-height: 62px;
+  padding: 4px;
+  display: grid;
+  gap: 3px;
+  touch-action: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.sample-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.sample-grid [data-hit='true'] {
+  color: #a7e6cb;
+}
+.sample-grid [data-hit='false'] {
+  color: #f3be8c;
+}
+.incident .sample-grid [aria-pressed='true'] span {
+  color: inherit;
+}
+.cost-race input {
+  accent-color: #d6b378;
+  display: block;
+  width: 100%;
+  margin: 0;
+  min-height: 44px;
+}
+.incident .cost-race button:not(.gold) {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1.2fr) minmax(40px, 1fr) 3ch;
+  gap: 8px;
+  min-height: 46px;
+  font-size: 14px;
+  text-align: left;
+}
+.cost-race .lane-bar {
+  height: 8px;
+  background: #0e161b;
+}
+.cost-race .lane-bar i {
+  display: block;
+  height: 100%;
+  background: #79c5ae;
+  transition: width 0.24s ease;
+}
+.cost-race strong {
+  text-align: right;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cost-race .lane-bar i {
+    transition: none;
+  }
+}

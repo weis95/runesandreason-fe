@@ -77,13 +77,13 @@ export default async function ConstellationPage(props: Props) {
       <SampleQuestion sample={sample} />
       <p>
         {chart.root === 0
-          ? 'Play all eight quests for free as a guest.'
-          : 'This sample is free. The 16 quests require Lantern Guild membership and the gateway quest “' +
+          ? 'Play all eight quests free as a guest. Earn five runes and face the Hollow Prior.'
+          : 'This sample is free. Join the Lantern Guild for €29 once and clear “' +
             nodes[nodes[chart.root].requires[0]].title +
-            '”.'}{' '}
+            '” in the Atlas to play these 16 quests. Your decisions here carry into the final rescue.'}{' '}
         <Link href="/about">How to play and pricing</Link>
       </p>
-      <h2>Runes of {chart.title.replace(/^The /, 'the ')}</h2>
+      <h2>Quests of {chart.title.replace(/^The /, 'the ')}</h2>
       <ul className="realm-runes">
         {chart.quests.map(({ id }) => (
           <li key={id}>

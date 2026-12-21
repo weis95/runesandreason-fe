@@ -3,7 +3,7 @@ import { siteOrigin } from './site-origin';
 
 export const brand = 'Rune & Reason';
 export const atlasDescription =
-  'Learn how AI works in a dark fantasy puzzle game. Trace a false prophecy, test evidence and play eight free quests in your browser. No coding required.';
+  'Learn how AI works in a dark fantasy puzzle game. Play eight free quests, then join the Guild for 96 more. Your decisions shape a final rescue with three endings.';
 
 export function publicMetadata(
   title: string,

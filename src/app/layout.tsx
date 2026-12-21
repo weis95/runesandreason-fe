@@ -1,4 +1,3 @@
-import { AnalyticsConsent } from '@/components/analytics-consent';
 import { atlasDescription } from '@/lib/public-metadata';
 import { siteOrigin } from '@/lib/site-origin';
 import type { Metadata, Viewport } from 'next';
@@ -16,10 +15,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>
-        {children}
-        <AnalyticsConsent />
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

@@ -1,0 +1,642 @@
+dialog.game-window {
+  width: min(760px, calc(100% - 20px));
+  max-height: 94dvh;
+  background: linear-gradient(145deg, #242928, #13191b 65%);
+  border-color: #716047;
+}
+.game-window .dialog-inner {
+  padding: 24px clamp(14px, 3vw, 30px);
+}
+.game-window .dialog-inner h2 {
+  margin-bottom: 10px;
+  font-size: clamp(25px, 4vw, 36px);
+}
+.game-window .campaign blockquote {
+  margin: 12px 0 6px;
+  padding: 8px 14px;
+  font-size: 17px;
+}
+.campaign .ritual {
+  margin: 10px 0 0;
+  padding: 16px;
+  background: linear-gradient(150deg, #242727, #14191b);
+  border: 1px solid #494339;
+}
+.campaign .ritual h4 {
+  margin-top: 0;
+}
+.campaign button:focus-visible,
+.campaign summary:focus-visible {
+  outline: 2px solid #e6bb7c;
+  outline-offset: 3px;
+}
+.encounter-bar,
+.belt summary,
+.equipped,
+.vital,
+.rune-reward,
+.workshop-mark,
+.rune-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.encounter-bar {
+  font-size: 12px;
+  color: #c5c6b8;
+  align-items: start;
+  justify-content: space-between;
+  border-block: 1px solid #49453b;
+  padding: 6px 0;
+}
+.vital {
+  gap: 4px;
+  color: #ebd1a2;
+  white-space: nowrap;
+  min-height: 32px;
+}
+.vital span {
+  font-size: 15px;
+  color: #dc9279;
+  text-shadow: 0 0 8px #be563fbb;
+}
+.vital span[data-full='false'] {
+  color: #706563;
+  text-shadow: none;
+}
+.vital + span {
+  line-height: 32px;
+}
+.belt {
+  min-width: 0;
+}
+.belt summary {
+  justify-content: end;
+  flex-wrap: wrap;
+  min-height: 32px;
+  cursor: pointer;
+  color: #ecd1a3;
+}
+.belt summary::-webkit-details-marker {
+  display: none;
+}
+.belt summary > svg {
+  transform: rotate(90deg);
+}
+.belt[open] summary > svg {
+  transform: rotate(-90deg);
+}
+.equipped {
+  gap: 3px;
+  color: #b9c9c7;
+}
+.rune-shelf {
+  display: grid;
+  gap: 6px;
+  padding: 6px 0 10px;
+}
+.rune-shelf button,
+.rune-reward {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #1a2224;
+  border: 1px solid #484740;
+  color: #c8ccb9;
+  text-align: left;
+  padding: 9px 12px;
+  min-height: 44px;
+}
+.rune-shelf button[aria-pressed='true'],
+.rune-reward {
+  border-color: #b19362;
+  background: #3a3124;
+  color: #ebce99;
+}
+.rune-reward {
+  font-size: 14px;
+  margin: 14px 0;
+}
+.rune-shelf button span {
+  flex: 1;
+}
+.rune-shelf button svg,
+.rune-reward svg {
+  flex-shrink: 0;
+}
+.rune-tools {
+  flex-wrap: wrap;
+}
+.rune-tools:not(:empty) {
+  margin: 10px 0;
+}
+.rune-tools .encounter-utility {
+  min-height: 36px;
+}
+.rune-message,
+.memory {
+  padding: 9px 12px;
+  border-left: 2px solid #69b4ae;
+  color: #b4d6ce;
+  background: #1d302e;
+  font-size: 13px;
+  margin: 8px 0;
+}
+.campaign .notice {
+  outline: none;
+  margin: 10px 0;
+  background: #372728;
+  color: #ffd2af;
+}
+.shattered {
+  text-align: center;
+  padding: 25px 0;
+  color: #e3c18d;
+}
+.campaign .boss-5 {
+  padding: 16px;
+  align-content: end;
+  min-height: 165px;
+  background-image:
+    linear-gradient(0deg, #100d11 0%, #110d11aa 35%, transparent 80%), url('/api/course/art/prior');
+  background-size: cover;
+  background-position: center 36%;
+  text-align: center;
+  animation: arrival 0.45s ease-out;
+}
+.boss-5 strong {
+  max-width: 510px;
+  font: 17px/1.35 var(--serif);
+  color: #ffdfbd;
+  text-shadow: 0 1px 5px #000;
+}
+@keyframes arrival {
+  from {
+    filter: brightness(1.7);
+    transform: translateY(-3px);
+  }
+}
+.workshop-mark {
+  min-height: 76px;
+  margin: -16px -16px 12px;
+  gap: 12px;
+  padding: 12px 18px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: #e3c48d;
+  background:
+    linear-gradient(90deg, #0e1219ed, #10192120),
+    var(--workshop-art, url('/art/realms/inference-atlas.jpg')) center 42% / cover;
+}
+.campaign[data-realm='8'] {
+  --workshop-art: url('/art/realms/ember-forge.jpg');
+}
+.campaign[data-realm='9'] {
+  --workshop-art: url('/art/realms/whisper-vault.jpg');
+}
+.campaign[data-realm='10'],
+.campaign[data-realm='3'] {
+  --workshop-art: url('/art/realms/echo-library.jpg');
+}
+.campaign[data-realm='11'] {
+  --workshop-art: url('/art/realms/iron-spire.jpg');
+}
+.campaign[data-realm='12'],
+.campaign[data-realm='4'] {
+  --workshop-art: url('/art/realms/ash-tribunal.jpg');
+}
+.campaign[data-realm='13'],
+.campaign[data-realm='7'] {
+  --workshop-art: url('/art/realms/obsidian-watch.jpg');
+}
+.campaign .workshop .encounter-briefing [aria-live] {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.campaign .workshop .encounter-briefing [aria-live] p {
+  padding: 10px 12px;
+  background: #162321;
+  border: 1px solid #39524c;
+  color: #c0dfd0;
+  flex: 1 1 auto;
+  margin: 0;
+  font:
+    500 14px/1.4 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.campaign .workshop .encounter-choices {
+  grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr));
+}
+.campaign .workshop .encounter-choices:has(> button:nth-child(4):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.campaign .workshop .encounter-choices button {
+  min-height: 56px;
+  justify-content: center;
+  line-height: 1.26;
+  font-size: 15px;
+}
+.campaign .workshop .encounter-choices button:last-child {
+  grid-column: auto;
+}
+.campaign .ritual .relics button {
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease;
+}
+.campaign .ritual .relics button[aria-pressed='true'] {
+  background: linear-gradient(105deg, #473827, #2d291e);
+}
+.campaign .ritual .relics button:not([aria-pressed='true']):disabled {
+  opacity: 0.55;
+}
+.campaign .ritual .control-help {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #d9d3c7;
+}
+.campaign .ritual .encounter-controls {
+  margin-top: 14px;
+}
+.campaign .ritual .gold {
+  min-height: 44px;
+}
+.campaign .ritual .inscription {
+  padding: 12px;
+  font: 17px/1.45 var(--serif);
+  color: #e5d6b3;
+  background: #141a19;
+}
+.campaign .prophecy,
+.campaign .trace-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.campaign .prophecy {
+  align-items: center;
+}
+.campaign .prophecy :is(p, .blackwater),
+.campaign .trace-board .rune-chain {
+  margin: 0;
+}
+.campaign .trace-board .trace-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.campaign .trace-slot {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.campaign .trace-place {
+  flex-basis: 100%;
+}
+.campaign .trace-actions {
+  margin-left: auto;
+}
+@media (max-width: 650px) {
+  .campaign .prophecy,
+  .campaign .trace-board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .campaign .trace-board .trace-cards {
+    grid-row: 1;
+  }
+  .campaign .trace-board .trace-slot {
+    padding-block: 4px;
+  }
+}
+.campaign .wax-budget .lit {
+  background: #d7a55c;
+  box-shadow: 0 0 6px #ecb76042;
+}
+.blackwater {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #445757;
+  background: #16282a;
+  margin: 0 0 14px;
+}
+.blackwater svg {
+  display: block;
+  width: 100%;
+}
+.blackwater span,
+.blackwater strong {
+  position: absolute;
+  font:
+    600 10px/1.3 system-ui,
+    sans-serif;
+  color: #f8e6bf;
+  text-shadow: 0 1px 3px #101c20;
+}
+.blackwater span {
+  left: 50%;
+  transform: translateX(-50%);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  top: 3%;
+}
+.blackwater span + span {
+  top: auto;
+  bottom: 3%;
+}
+.blackwater strong {
+  bottom: 6%;
+  padding: 4px 8px;
+  background: #102123ed;
+  font-size: 12px;
+}
+.blackwater strong:first-of-type {
+  left: 6px;
+}
+.blackwater strong + strong {
+  right: 6px;
+}
+.blackwater .skiff {
+  transition: offset-distance 0.85s cubic-bezier(0.27, 0.29, 0.45, 0.97);
+}
+.ferry-deck {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 20px;
+}
+.ferry-deck .relics {
+  display: grid;
+}
+.ferry-deck .relics button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.report-row {
+  display: grid;
+  grid-template-columns: 18px 1.4fr 1fr 1fr;
+  gap: 4px;
+  align-items: center;
+  min-height: 32px;
+  border-bottom: 1px solid #ffffff20;
+  font-size: 13px;
+}
+.report-row span:last-child {
+  text-align: right;
+}
+.report-row.blocked {
+  color: #9ba09d;
+  text-decoration: line-through;
+}
+.report-row.active {
+  color: #edc784;
+  font-weight: 600;
+}
+@media (max-width: 620px) {
+  .campaign .ritual {
+    padding: 12px;
+  }
+  .workshop-mark {
+    margin: -12px -12px 12px;
+  }
+  .equipped {
+    font-size: 0;
+    gap: 0;
+  }
+  .ferry-deck {
+    display: block;
+  }
+  .ferry-deck .relics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ferry-deck .relics button {
+    font-size: 14px;
+    gap: 4px;
+  }
+  .ferry-deck > div + div {
+    margin-top: 12px;
+  }
+  .blackwater strong {
+    font-size: 10px;
+    padding: 1px 3px;
+  }
+  .blackwater span {
+    font-size: 9px;
+    top: 0;
+  }
+  .blackwater span + span {
+    bottom: 0;
+  }
+  .campaign .workshop .encounter-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .campaign .workshop .encounter-choices button {
+    padding: 8px;
+    font-size: 14px;
+  }
+  .belt[open] {
+    margin-left: calc(-1 * 80px);
+    margin-top: 34px;
+  }
+  .campaign .rune-tools .encounter-utility,
+  .belt summary {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blackwater .skiff {
+    transition: none;
+  }
+  .campaign .boss-5 {
+    animation: none;
+  }
+}
+.trial-caption {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: #d4b37a;
+  margin: 5px 0 12px;
+}
+.work-readout {
+  align-items: stretch;
+}
+.work-readout p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.work-readout p svg {
+  flex-shrink: 0;
+}
+.work-gauge {
+  flex: 1 1 144px;
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  padding: 10px 12px;
+  background: #172223;
+  border: 1px solid #364b4b;
+}
+.work-gauge span::first-letter {
+  text-transform: uppercase;
+}
+.work-gauge > div {
+  height: 8px;
+  background: #364646;
+}
+.work-gauge i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #9d724d, #ffda88);
+  box-shadow: 0 0 10px #ffd99144;
+  transition: width 0.25s ease-out;
+}
+.work-gauge[data-over='true'] i {
+  background: #d37360;
+}
+.carved-chain {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  align-items: stretch;
+  gap: 6px;
+}
+.carved-chain span {
+  display: grid;
+  place-items: center;
+  min-height: 54px;
+  flex: 1 1 0;
+  text-align: center;
+  padding: 6px;
+  border: 1px dashed #76756c;
+  background: #111719;
+  color: #b8baae;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.carved-chain span[data-carved='true'] {
+  border: 1px solid #a48a56;
+  background: linear-gradient(#453827, #2c261e);
+  color: #ffdc91;
+  box-shadow: inset 0 0 20px #0005;
+}
+[data-instrument='vault'] .carved-chain {
+  font: 24px var(--serif);
+  letter-spacing: 0.06em;
+}
+[data-instrument='trail'] .carved-chain {
+  font: 15px var(--serif);
+}
+.campaign [data-instrument='tribunal'] .encounter-choices {
+  grid-template-columns: repeat(5, 1fr);
+}
+.campaign [data-instrument='tribunal'] .encounter-choices button {
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 3px;
+  text-align: center;
+}
+.campaign [data-instrument='tribunal'] .encounter-choices button:before {
+  content: '';
+  display: block;
+  width: 8px;
+  height: 20px;
+  border-radius: 8px 0 8px 0;
+  background: #948574;
+}
+.campaign [data-instrument='tribunal'] .encounter-choices button[aria-pressed='true']:before {
+  background: #ffcb6e;
+  box-shadow: 0 0 12px #faab56;
+  transform: rotate(15deg);
+}
+.gate-trials {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.gate-trials div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: #172825;
+  color: #c1e3cc;
+  border-left: 2px solid #73ae91;
+  font-size: 13px;
+}
+.gate-trials div[data-hold='true'] {
+  background: #342820;
+  color: #f7d197;
+  border-color: #dfa54e;
+}
+.gate-trials svg {
+  flex: none;
+}
+@media (max-width: 600px) {
+  .campaign [data-instrument='tribunal'] .encounter-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .campaign [data-instrument='tribunal'] .encounter-choices button {
+    flex-direction: row;
+  }
+  .gate-trials {
+    grid-template-columns: 1fr;
+  }
+  [data-instrument='trail'] .carved-chain {
+    flex-wrap: wrap;
+  }
+  [data-instrument='trail'] .carved-chain span {
+    flex-basis: 42%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .work-gauge i {
+    transition: none;
+  }
+}
+
+.lantern-aid {
+  margin: 10px 0;
+  padding: 8px 12px;
+  background: linear-gradient(105deg, #39322666, #18262788);
+  border-left: 2px solid #dcb779;
+  color: #ebd8b7;
+}
+.lantern-aid > div {
+  display: flex;
+  align-items: center;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+}
+.lantern-aid small {
+  color: #b9c9c4;
+  line-height: 1.5;
+}
+.lantern-aid button {
+  display: inline-flex;
+  width: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  background: none;
+  color: #efd197;
+  padding: 2px 0;
+}
+.lantern-aid button:hover,
+.lantern-aid button[aria-expanded='true'] {
+  color: white;
+  text-decoration: underline;
+}
+.lantern-aid p,
+.crew-reward {
+  color: #abe1cd;
+  margin: 6px 0;
+  line-height: 1.4;
+}

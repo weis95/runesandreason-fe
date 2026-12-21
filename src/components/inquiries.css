@@ -1,0 +1,122 @@
+.instrument
+  :is(
+    .case-knob,
+    .tent-pair,
+    .blind-tape,
+    .review-funds,
+    .charter-locks,
+    .family-tree,
+    .patrol-field,
+    .roots
+  ) {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+}
+.instrument .case-knob {
+  gap: 0;
+  color: #f9ddaf;
+}
+.instrument .tent-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.tent-pair > div {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  align-content: start;
+}
+.tent-pair svg,
+.instrument > svg {
+  width: 100%;
+  display: block;
+}
+.instrument .patrol-field {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.incident .instrument .patrol-field button:not(.gold) {
+  min-height: 60px;
+  font-size: 13px;
+  padding: 3px;
+}
+.incident .instrument .patrol-field button:disabled {
+  opacity: 1;
+  color: #ffdf9c;
+  background: #3d3228;
+}
+.incident .instrument .patrol-field button[data-heard='true'] {
+  background: #29524e;
+  color: #b1f0df;
+}
+.incident .instrument .charter-locks button:not(.gold) {
+  display: grid;
+  grid-template-columns: 20px 1fr 16px 1fr;
+  align-items: center;
+  cursor: grab;
+  border-inline: 6px solid #8e7554;
+}
+.charter-locks b {
+  font: 24px/1 var(--serif);
+  color: var(--glow);
+}
+.instrument :is(.blind-tape, .roots) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.blind-tape > div {
+  display: grid;
+  text-align: center;
+  padding: 7px 1px;
+  border-block: 2px dashed #a89464;
+  background: #112829;
+}
+.blind-tape [data-conflict='true'] {
+  background: #5a302d;
+  color: #ffdbb0;
+}
+.instrument .family-tree button:not(.gold) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.family-tree [data-parent='0'] strong {
+  color: #ebc88e;
+}
+.family-tree [data-parent='1'] strong {
+  color: #86d3cb;
+}
+.family-tree [data-parent='2'] strong {
+  color: #bfbbff;
+}
+.instrument .survey-glass {
+  width: min(100%, 260px);
+  margin: auto;
+}
+.instrument .review-funds {
+  grid-template-columns: minmax(0, 1fr) 44px auto 44px;
+  align-items: center;
+}
+.review-funds strong {
+  grid-column: 1/-1;
+}
+.review-funds > div {
+  position: relative;
+  background: #172328;
+  height: 14px;
+}
+.review-funds i {
+  background: #75b9ab;
+  height: 100%;
+  display: block;
+}
+.review-funds b {
+  position: absolute;
+  top: -9px;
+  color: #ffe4a3;
+  transform: translateX(-50%);
+}

@@ -1,0 +1,59 @@
+.under-light {
+  display: grid;
+  grid-template-columns: minmax(90px, 36%) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  background: radial-gradient(ellipse at 10% 40%, #47352c, #172225 80%);
+  padding: 12px;
+  border-block: 1px solid #977749;
+  margin-block: 12px;
+}
+.under-light svg {
+  width: 100%;
+  max-width: 180px;
+  justify-self: center;
+}
+.under-light p,
+.under-light output {
+  display: block;
+  font-size: 14px;
+  line-height: 1.45;
+  margin: 4px 0;
+}
+.under-light output {
+  color: #b4eddf;
+}
+.under-light button,
+.wax-table button {
+  min-height: 44px;
+  background: #1f3031;
+  border: 1px solid #b58b51;
+  padding: 8px;
+  color: #edce9b;
+}
+.wax-table {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(158px, 100%), 1fr));
+  gap: 7px;
+  min-height: 55px;
+  align-items: stretch;
+  padding: 9px;
+  border: 1px dashed #99734e;
+  background: #392721;
+}
+.wax-table button {
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  text-align: left;
+  background: #e7c68c;
+  color: #362716;
+}
+.wax-table button:hover {
+  background: #ffde9e;
+}
+.wax-table span {
+  align-self: center;
+  text-align: center;
+  color: #e1cba5;
+  font-size: 14px;
+}

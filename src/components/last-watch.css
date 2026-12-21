@@ -1,0 +1,88 @@
+.last-watch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  background: radial-gradient(ellipse at 60% 10%, #2b4240, #101d24 85%);
+  margin: 12px 0;
+  padding: 12px;
+  border-block: 1px solid #826f50;
+}
+.last-watch svg,
+.last-watch input {
+  width: 100%;
+  display: block;
+}
+.last-watch input {
+  height: 44px;
+  accent-color: #e7bc70;
+  margin: 0;
+}
+.last-watch .lamp-drum {
+  transition: transform 0.35s ease;
+}
+.last-watch :is(.cranks, .watch-pair, .return-slips) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.last-watch .cranks {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.last-watch .return-slips {
+  grid-template-columns: repeat(auto-fit, minmax(min(88px, 100%), 1fr));
+}
+.rescue .incident .last-watch button {
+  font-size: 14px;
+  min-width: 0;
+  padding: 6px;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.last-watch output {
+  color: #abe0d5;
+  font-size: 15px;
+}
+.last-watch .return-ink {
+  background: linear-gradient(112deg, #ceb888, #f2d6a4 40%, #ceb786);
+  padding: 12px;
+  color: #332517;
+  line-height: 1.5;
+}
+.last-watch small {
+  display: block;
+}
+@media (prefers-reduced-motion: reduce) {
+  .last-watch .lamp-drum {
+    transition: none;
+  }
+}
+
+.chime-call {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.chime-call > div {
+  border: 1px solid #87684a;
+  text-align: center;
+  padding: 6px 0;
+  font-size: 14px;
+}
+.chime-call [data-hit='true'] {
+  background: #21453c;
+  border-color: #95d9bd;
+}
+.chime-call b {
+  display: block;
+  color: #ffdda0;
+  font:
+    28px Georgia,
+    serif;
+}
+.chime-call span {
+  color: #f9b598;
+}
+.chime-call [data-hit='true'] span {
+  color: #ace5cf;
+}

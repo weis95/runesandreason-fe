@@ -3,7 +3,8 @@ export const guildStars = [
     objective: 'Find a training target in ordinary text.',
     title: 'The Unlabeled Pyre',
     skill: 'Self-supervision',
-    description: 'The forge has a shelf of chronicles and nobody to mark up the pages.',
+    description:
+      'A page of Greywake’s chronicle can teach the mirror. What may it see before the next word?',
     requires: [8],
     realm: 8,
     boss: false,
@@ -12,16 +13,18 @@ export const guildStars = [
     objective: 'Keep accounts of one event on the same side of a train/test split.',
     title: 'The Twin Ledgers',
     skill: 'Data leakage',
-    description: 'Three manifests turn up in a chest built for two voyages.',
+    description:
+      'Mara finds two names for one voyage. Keep the mirror from rehearsing its own exam.',
     requires: [8],
     realm: 8,
     boss: false,
   },
   {
-    objective: 'Trace a gradient descent update from prediction to new weights.',
+    objective: 'Choose the direction and size of a gradient descent update.',
     title: 'The Wandering Chisel',
     skill: 'Gradient descent',
-    description: 'The smith has one bad prediction and one turn of the grinding wheel.',
+    description:
+      'Choose a direction and a step size. Can you bring the mirror’s prediction within one boat?',
     requires: [14],
     realm: 8,
     boss: false,
@@ -30,7 +33,8 @@ export const guildStars = [
     objective: 'Test whether a high learning rate is making training unstable.',
     title: 'The Cracked Crucible',
     skill: 'Learning rate',
-    description: 'Each blow sends the needle past the mark and back again.',
+    description:
+      'The mirror swings from bank to bank. Change the size of the step and watch it settle.',
     requires: [15],
     realm: 8,
     boss: false,
@@ -39,7 +43,8 @@ export const guildStars = [
     objective: 'Spot a missing population in a training sample.',
     title: 'The Winter Census',
     skill: 'Sampling bias',
-    description: 'The ferry runs all winter. Every crossing in the ledger took place in summer.',
+    description:
+      'The census covers both riverbanks. Senn recognizes a whole season of missing voices.',
     requires: [16],
     realm: 8,
     boss: false,
@@ -48,17 +53,18 @@ export const guildStars = [
     objective: 'Resolve ambiguous training labels with a shared rubric.',
     title: 'The Scribe’s Dispute',
     skill: 'Label ambiguity',
-    description:
-      'One clerk marks a broken seal as cursed. Across the table, another marks it safe.',
+    description: 'Two clerks argue over the word “home”. Give them a rule they can both apply.',
     requires: [17],
     realm: 8,
     boss: false,
   },
   {
-    objective: 'Choose a checkpoint using validation loss.',
+    objective:
+      'Compare checkpoints on validation results and cost while keeping the final test separate.',
     title: 'The Cooling Anvil',
     skill: 'Early stopping',
-    description: 'Three mirrors remain from ten nights at the forge.',
+    description:
+      'The last firing used the most coal. Weigh fresh voices, repeat calls and fuel before you save a mirror.',
     requires: [18],
     realm: 8,
     boss: false,
@@ -67,7 +73,8 @@ export const guildStars = [
     objective: 'Recognize underfitting from training and validation results.',
     title: 'The Small Crucible',
     skill: 'Underfitting',
-    description: 'The mirror struggles with both familiar and unfamiliar pages.',
+    description:
+      'The little mirror keeps losing voices. Fit the missing pattern back into the glass.',
     requires: [19],
     realm: 8,
     boss: false,
@@ -77,7 +84,7 @@ export const guildStars = [
     title: 'The Frozen Crown',
     skill: 'Fine-tuning',
     description:
-      'Six copyists use six different layouts for the same oath. The clerk wants one format to stick across future shifts.',
+      'The archive has room for three books. Decide what stays when the reading room goes dark.',
     requires: [20],
     realm: 8,
     boss: false,
@@ -87,7 +94,7 @@ export const guildStars = [
     title: 'The Narrow Bellows',
     skill: 'Adapters',
     description:
-      'There is room in the forge for one great mirror. Each of six guilds wants it to learn a different trade.',
+      'The guilds must share one mirror. Fit a small attachment without changing the glass.',
     requires: [21],
     realm: 8,
     boss: false,
@@ -96,8 +103,7 @@ export const guildStars = [
     objective: 'Judge a distilled model on quality and serving cost.',
     title: 'The Borrowed Flame',
     skill: 'Distillation',
-    description:
-      'A pocket mirror learns by copying the old oracle’s answers. The quartermaster wants to retire the oracle tomorrow.',
+    description: 'A mountain post can barely heat a room. Send it a pupil it can afford to keep.',
     requires: [22],
     realm: 8,
     boss: false,
@@ -107,7 +113,7 @@ export const guildStars = [
     title: 'The Forgotten Tongue',
     skill: 'Catastrophic forgetting',
     description:
-      'The court loves its new mirror. Back home, it can barely finish a village riddle.',
+      'Senn can finally use the mirror. Call the ferryman back and see what it has forgotten.',
     requires: [23],
     realm: 8,
     boss: false,
@@ -117,16 +123,17 @@ export const guildStars = [
     title: 'The Balanced Scales',
     skill: 'Class weighting',
     description:
-      'One missed curse can close the ferry for a week. The smith gives each cursed example five times its old weight.',
+      'Quiet calls go unheard. Give the misses more weight and count the cost to the watch.',
     requires: [24],
     realm: 8,
     boss: false,
   },
   {
-    objective: 'Design a repeatable comparison of two training runs.',
+    objective: 'Record the settings needed to reproduce a training run.',
     title: 'The Rewound Bell',
     skill: 'Reproducibility',
-    description: 'Two smiths both claim that a smaller step fixed the mirror. Neither kept notes.',
+    description:
+      'Two smiths cannot repeat the same firing. Rebuild the seal that records the recipe.',
     requires: [25],
     realm: 8,
     boss: false,
@@ -136,7 +143,7 @@ export const guildStars = [
     title: 'The Ashen Smith',
     skill: 'Training capstone',
     description:
-      'The Ashen Smith holds out three mirrors and asks which deserves the final temper.',
+      'The Smith offers a sealed test. Choose a mirror, open the village records and defend the names that count.',
     requires: [26, 27],
     realm: 8,
     boss: true,
@@ -145,8 +152,7 @@ export const guildStars = [
     objective: 'Count tokens using a given vocabulary.',
     title: 'The Broken Alphabet',
     skill: 'Subword tokens',
-    description:
-      'A wheel with three slots bars the vault. Someone has scratched RAVEN into the brass.',
+    description: 'The charter and the map disagree. Piece the village name back together.',
     requires: [9],
     realm: 9,
     boss: false,
@@ -156,7 +162,7 @@ export const guildStars = [
     title: 'The Ordered Runes',
     skill: 'Position information',
     description:
-      '“Wolf follows child.” The keeper turns the strip around to read “Child follows wolf.”',
+      'A warning arrives at dusk. Make sure the crew hears the orders in the right sequence.',
     requires: [9],
     realm: 9,
     boss: false,
@@ -165,8 +171,7 @@ export const guildStars = [
     objective: 'Identify the context available for next-token prediction.',
     title: 'The Veiled Future',
     skill: 'Causal masking',
-    description:
-      'The copyist slides a cover along a strip of runes. The fourth rune is the one the decoder must predict.',
+    description: 'Senn’s apprentice seems to know every word in advance. Look behind the veil.',
     requires: [29],
     realm: 9,
     boss: false,
@@ -175,8 +180,7 @@ export const guildStars = [
     objective: 'Describe how attention uses context to interpret a reference.',
     title: 'The Thread of Silver',
     skill: 'Attention',
-    description:
-      '“She sealed it,” reads the last line. The queen and the crypt were named a dozen lines ago.',
+    description: 'Move a sentence between two captains’ accounts. Who actually held the tiller?',
     requires: [30],
     realm: 9,
     boss: false,
@@ -186,7 +190,7 @@ export const guildStars = [
     title: 'The Three Mirrors',
     skill: 'Queries, keys and values',
     description:
-      'The keeper needs the warning hidden among a dozen scraps. Each scrap has a key and a value.',
+      'Three voices reach the tower. Change how much each one contributes to the warning.',
     requires: [31],
     realm: 9,
     boss: false,
@@ -196,7 +200,7 @@ export const guildStars = [
     title: 'The Rune Lottery',
     skill: 'Sampling',
     description:
-      'Twice the keeper begins with the same petition. The oracle samples a different next token each time.',
+      'Draw from the urn. Keep several endings possible without letting the chant run too long.',
     requires: [32],
     realm: 9,
     boss: false,
@@ -205,8 +209,7 @@ export const guildStars = [
     objective: 'Distinguish consistency from factual accuracy.',
     title: 'The Cold Oracle',
     skill: 'Temperature',
-    description:
-      'Every time the keeper asks when the ferry sank, the cooled oracle gives the same wrong year.',
+    description: 'Ten identical readings sound convincing. Compare them with what the lookout saw.',
     requires: [33],
     realm: 9,
     boss: false,
@@ -215,8 +218,7 @@ export const guildStars = [
     objective: 'Reserve output space inside a context window.',
     title: 'The Last Seat',
     skill: 'Context budgeting',
-    description:
-      'The keeper has already spent 3,600 tokens on the instructions and witness statements.',
+    description: 'Every spare word takes a seat from the reply. Get a complete order through.',
     requires: [34],
     realm: 9,
     boss: false,
@@ -225,8 +227,7 @@ export const guildStars = [
     objective: 'Test whether evidence position affects an answer.',
     title: 'The Distant Seal',
     skill: 'Long-context evaluation',
-    description:
-      'A tax exemption is tucked halfway through a long decree. The oracle keeps charging the widow anyway.',
+    description: 'Slide the exception along the scroll. Find where the reader loses it.',
     requires: [35],
     realm: 9,
     boss: false,
@@ -236,7 +237,7 @@ export const guildStars = [
     title: 'The Erased Chronicle',
     skill: 'Summarization loss',
     description:
-      'The short copy of the ferry law fits in a pocket. Unfortunately, it leaves out the widow’s exemption.',
+      'Senn’s raven can carry five strips. Decide what to cut when a flood changes the order.',
     requires: [36],
     realm: 9,
     boss: false,
@@ -245,8 +246,7 @@ export const guildStars = [
     objective: 'Tell a padding mask apart from a causal mask.',
     title: 'The Silent Mask',
     skill: 'Padding masks',
-    description:
-      'To stack the slips evenly, the keeper fills the ends of short petitions with blank tokens.',
+    description: 'Empty places and words yet to come look alike behind a veil. Sort them by cause.',
     requires: [37],
     realm: 9,
     boss: false,
@@ -255,8 +255,7 @@ export const guildStars = [
     objective: 'Trace one step of autoregressive generation.',
     title: 'The Unrolled Prophecy',
     skill: 'Autoregressive decoding',
-    description:
-      'The oracle has finished the words “At the river.” Its next word will become part of the text it reads.',
+    description: 'The mirror is halfway through a warning. Make it produce exactly one more word.',
     requires: [38],
     realm: 9,
     boss: false,
@@ -265,8 +264,7 @@ export const guildStars = [
     objective: 'Identify what a KV cache reuses during decoding.',
     title: 'The Shared Prefix',
     skill: 'KV cache',
-    description:
-      'The keeper watches the oracle add a word to a very long oath. It needn’t redo all its earlier attention work.',
+    description: 'Two dispatches begin alike. See where the clerk has to start working again.',
     requires: [39],
     realm: 9,
     boss: false,
@@ -275,8 +273,7 @@ export const guildStars = [
     objective: 'Test a multimodal model with a controlled change to an image.',
     title: 'The Painted Word',
     skill: 'Multimodal inputs',
-    description:
-      'The map’s arrow points east. Beneath it, the caption says “west.” The oracle says west.',
+    description: 'A painted flag changes the message. Test whether the reader notices.',
     requires: [40],
     realm: 9,
     boss: false,
@@ -286,7 +283,7 @@ export const guildStars = [
     title: 'The Keeper of Whispers',
     skill: 'Context capstone',
     description:
-      'Ten tokens of wax remain. The Keeper expects a ruling before the flood reaches the door.',
+      'The Vault is closing. Cut a command, preserve its exception and judge which replies can still be trusted.',
     requires: [41, 42],
     realm: 9,
     boss: true,
@@ -295,7 +292,8 @@ export const guildStars = [
     objective: 'Keep a rule and its qualifiers together when chunking documents.',
     title: 'The Split Decree',
     skill: 'Chunk boundaries',
-    description: 'Someone cut a law tablet in half, just before the word “except.”',
+    description:
+      'Two halves of a flood decree reach different shelves. Reunite the part a reader needs.',
     requires: [10],
     realm: 10,
     boss: false,
@@ -304,8 +302,7 @@ export const guildStars = [
     objective: 'Plan an embedding model change without mixing incompatible vectors.',
     title: 'The Twin Lanterns',
     skill: 'Embedding spaces',
-    description:
-      'The librarian buys a new compass for finding passages by meaning. The old index was drawn with a different compass.',
+    description: 'Shift the records between posts. Give one boat a trail through two catalogues.',
     requires: [10],
     realm: 10,
     boss: false,
@@ -314,8 +311,7 @@ export const guildStars = [
     objective: 'Recognize when a literal search is the better retrieval signal.',
     title: 'The Named Relic',
     skill: 'Lexical retrieval',
-    description:
-      'The inventory names the missing relic ZX-417. The neighboring shelf holds a nearly identical ZX-471.',
+    description: 'Half the fleet has the same description. Track one permit by its exact mark.',
     requires: [44],
     realm: 10,
     boss: false,
@@ -324,8 +320,7 @@ export const guildStars = [
     objective: 'Combine lexical and semantic search results.',
     title: 'The Two Nets',
     skill: 'Hybrid search',
-    description:
-      'Ask for a “boat” and one catalog finds “ferry.” Ask for a registry number and the other catalog shines.',
+    description: 'Cast a net for names and another for meanings. Look for the record they share.',
     requires: [45],
     realm: 10,
     boss: false,
@@ -334,8 +329,7 @@ export const guildStars = [
     objective: 'Distinguish candidate retrieval from reranking.',
     title: 'The Second Reader',
     skill: 'Reranking',
-    description:
-      'A fast clerk can pull fifty tablets before the bell. A careful reader has time to compare those fifty with the petition.',
+    description: 'The judge never saw the law. Recover it before she ranks the testimony.',
     requires: [46],
     realm: 10,
     boss: false,
@@ -344,8 +338,7 @@ export const guildStars = [
     objective: 'Calculate recall at a retrieval cutoff.',
     title: 'The Fifth Tablet',
     skill: 'Recall at k',
-    description:
-      'The librarian knows three tablets answer the toll question. Two of them sit among the first five results.',
+    description: 'A genuine permit slipped below fifth place. Bring it within reach of the desk.',
     requires: [47],
     realm: 10,
     boss: false,
@@ -355,7 +348,7 @@ export const guildStars = [
     title: 'The First Footstep',
     skill: 'Reciprocal rank',
     description:
-      'The first three shelves send the pilgrim away empty-handed. The fourth holds the first useful decree.',
+      'Mara has one candle left. Find the catalogue that gets useful evidence to her soonest.',
     requires: [48],
     realm: 10,
     boss: false,
@@ -364,8 +357,7 @@ export const guildStars = [
     objective: 'Use jurisdiction and effective dates to constrain retrieval.',
     title: 'The Rusted Seal',
     skill: 'Metadata filtering',
-    description:
-      'A repealed ferry charter keeps winning searches because its wording matches the petition perfectly.',
+    description: 'Several laws carry the right seal. Find out which ones still govern this bank.',
     requires: [49],
     realm: 10,
     boss: false,
@@ -375,7 +367,7 @@ export const guildStars = [
     title: 'The Empty Shelf',
     skill: 'Abstention',
     description:
-      'The reader asks about North Mere. Every source in the stack comes from South Mere.',
+      'The shelf is almost empty. Decide which petitions have enough support for a ruling.',
     requires: [50],
     realm: 10,
     boss: false,
@@ -385,7 +377,7 @@ export const guildStars = [
     title: 'The Stolen Citation',
     skill: 'Citation entailment',
     description:
-      '“Three coppers,” says the oracle, with a footnote. The footnote leads to a page about ferry repairs.',
+      'A clerk cites one line for two claims. Find independent proof that Mara returned.',
     requires: [51],
     realm: 10,
     boss: false,
@@ -394,8 +386,7 @@ export const guildStars = [
     objective: 'Use one retrieval result to guide the next lookup.',
     title: 'The Divided Decree',
     skill: 'Multi-hop retrieval',
-    description:
-      'The heir’s petition names a house by its heraldic bird. Succession rules are filed under house names.',
+    description: 'The village has changed its name. Match the old survey to the new one.',
     requires: [52],
     realm: 10,
     boss: false,
@@ -404,7 +395,7 @@ export const guildStars = [
     objective: 'Maintain a retrieval index when a source changes.',
     title: 'The Rebuilt Shelf',
     skill: 'Index freshness',
-    description: 'The toll fell yesterday. Searches still turn up the old charge.',
+    description: 'A repealed order keeps turning up at the desk. Repair one district’s index.',
     requires: [53],
     realm: 10,
     boss: false,
@@ -413,8 +404,7 @@ export const guildStars = [
     objective: 'Reduce redundancy among the passages handed to a model.',
     title: 'The Narrow Passage',
     skill: 'Evidence diversity',
-    description:
-      'Five slots, five copies of the same paragraph. The annex with the flood exception is still on the shelf.',
+    description: 'Three witnesses repeat one story. Give the reader three independent sources.',
     requires: [54],
     realm: 10,
     boss: false,
@@ -423,8 +413,7 @@ export const guildStars = [
     objective: 'Locate an unsupported answer using the request trace.',
     title: 'The Split Verdict',
     skill: 'Retrieval diagnostics',
-    description:
-      'The trace includes the current toll of two coppers. In its very next line the oracle demands five.',
+    description: 'The right page never reached the bell. Locate the first failure in each request.',
     requires: [55],
     realm: 10,
     boss: false,
@@ -434,7 +423,7 @@ export const guildStars = [
     title: 'The Archivist of Echoes',
     skill: 'RAG capstone',
     description:
-      'Two marsh villages have a ferry of the same name. Only one charter has authority on this bank.',
+      'The Archivist demands a hearing. Prove the village’s identity, challenge the records and find the missing page.',
     requires: [56, 57],
     realm: 10,
     boss: true,
@@ -443,18 +432,17 @@ export const guildStars = [
     objective: 'Distinguish waiting for a worker from waiting for the next token.',
     title: 'The Last Lantern',
     skill: 'Time to first token',
-    description:
-      'The ferryman waits for the spire to start speaking. The healer waits between words.',
+    description: 'The clock puts the reply before the call. Line up the traces to find the delay.',
     requires: [11],
     realm: 11,
     boss: false,
   },
   {
-    objective: 'Convert a decoding rate to time per output token.',
+    objective: 'Relate decoding rate and waiting time to the full delivery time.',
     title: 'The Slow Chant',
     skill: 'Inter-token latency',
     description:
-      'The first rune is already on the slate. Thirty more arrive over the next six seconds.',
+      'The warning must reach the quay before the tide. Balance the clerk’s pace against the wait.',
     requires: [11],
     realm: 11,
     boss: false,
@@ -464,7 +452,7 @@ export const guildStars = [
     title: 'The Bundled Torches',
     skill: 'Batching',
     description:
-      'The night keeper waits until several petitions accumulate, then runs them together.',
+      'A bundle saves coal but can delay a distress call. Find a balance the watch can use.',
     requires: [59],
     realm: 11,
     boss: false,
@@ -473,8 +461,7 @@ export const guildStars = [
     objective: 'Describe how continuous batching reuses a slot.',
     title: 'The Shifting Caravan',
     skill: 'Continuous batching',
-    description:
-      'One petition ends with a single word. Three others in its batch are still telling long stories.',
+    description: 'A short job ends before the rest. Put its empty seat back to work.',
     requires: [60],
     realm: 11,
     boss: false,
@@ -483,8 +470,7 @@ export const guildStars = [
     objective: 'Evaluate a quantized model on its intended hardware.',
     title: 'The Brass Abacus',
     skill: 'Quantization',
-    description:
-      'The quartermaster proposes eight-bit weights in place of sixteen-bit ones. The packed file weighs less.',
+    description: 'A lighter mirror can reach the ridge. Measure what its smaller weights cost.',
     requires: [61],
     realm: 11,
     boss: false,
@@ -494,7 +480,7 @@ export const guildStars = [
     title: 'The Crowded Reliquary',
     skill: 'Memory budgeting',
     description:
-      'The model fits on one worker at dawn. By noon, many long conversations are open and memory runs out.',
+      'Fit the working memory into the tower and leave space for the next distress call.',
     requires: [62],
     realm: 11,
     boss: false,
@@ -504,7 +490,7 @@ export const guildStars = [
     title: 'The Four Forges',
     skill: 'Data parallelism',
     description:
-      'Four forges start with identical mirrors. Each reads a different bundle of training pages.',
+      'The forges learned from different calls. Pool their updates until the copies agree.',
     requires: [63],
     realm: 11,
     boss: false,
@@ -513,8 +499,7 @@ export const guildStars = [
     objective: 'Recognize a use case for tensor parallelism.',
     title: 'The Divided Wheel',
     skill: 'Tensor parallelism',
-    description:
-      'One layer is too big to fit on a single forge. Even an empty queue cannot make it fit.',
+    description: 'One wheel is too large for a single forge. Decide where to divide the work.',
     requires: [64],
     realm: 11,
     boss: false,
@@ -523,8 +508,7 @@ export const guildStars = [
     objective: 'Follow activations across a partitioned model.',
     title: 'The Relay Tower',
     skill: 'Pipeline parallelism',
-    description:
-      'The first worker holds the lower layers of the oracle. The second holds the rest.',
+    description: 'Feed the relay in time to keep the second crew working.',
     requires: [65],
     realm: 11,
     boss: false,
@@ -533,8 +517,7 @@ export const guildStars = [
     objective: 'Identify cold-start overhead in a serving trace.',
     title: 'The Sleeping Furnace',
     skill: 'Cold starts',
-    description:
-      'Nobody came overnight, so the keeper shut down the last worker. The first pilgrim at dawn waits longest.',
+    description: 'A cold furnace delays the first warning. Plan a shift that leaves a crew ready.',
     requires: [66],
     realm: 11,
     boss: false,
@@ -543,8 +526,7 @@ export const guildStars = [
     objective: 'Use admission controls to handle sustained overload.',
     title: 'The Closed Portcullis',
     skill: 'Backpressure',
-    description:
-      'For a full hour, petitions arrive faster than the spire can finish them. The waiting room keeps growing.',
+    description: 'The queue is growing faster than the tower can work. Protect the urgent calls.',
     requires: [67],
     realm: 11,
     boss: false,
@@ -554,7 +536,7 @@ export const guildStars = [
     title: 'The Amber Ledger',
     skill: 'Cost per request',
     description:
-      'One spire charges little to read and dearly to speak. The other sets a higher reading fee and a lower speaking fee.',
+      'The clerk charges more for replies. Find a request that fits both purse and tide.',
     requires: [68],
     realm: 11,
     boss: false,
@@ -563,8 +545,7 @@ export const guildStars = [
     objective: 'Set up a canary release with measurable criteria.',
     title: 'The Canary Bell',
     skill: 'Canary deployment',
-    description:
-      'A new oracle is waiting behind the curtain. The keeper can send it a fraction of the evening crowd.',
+    description: 'A new bell is ready. Set a stop rule before the first crews hear it.',
     requires: [69],
     realm: 11,
     boss: false,
@@ -573,8 +554,7 @@ export const guildStars = [
     objective: 'Use linked request measurements to investigate a serving failure.',
     title: 'The Blackout Ledger',
     skill: 'Observability',
-    description:
-      'Only the longest petitions fail, and only when the evening bell brings a crowd. The monthly average looks fine.',
+    description: 'One request reached the wrong reader. Trace its path before the next all-clear.',
     requires: [70],
     realm: 11,
     boss: false,
@@ -584,7 +564,7 @@ export const guildStars = [
     title: 'The Warden of Iron',
     skill: 'Serving capstone',
     description:
-      'The Iron Warden counts furnace fuel by the handful. Too few furnaces and the queue spills into the snow.',
+      'The tower goes dark at peak demand. Fund a shift, direct the surviving crew and prove where the delay occurred.',
     requires: [71, 72],
     realm: 11,
     boss: true,
@@ -593,8 +573,7 @@ export const guildStars = [
     objective: 'Calculate precision from a watch ledger.',
     title: 'The False Beacon',
     skill: 'Precision',
-    description:
-      'Ten travelers were stopped at the bell. In the morning, the examiner found a curse on only three.',
+    description: 'The alarm stopped three travelers. Find out how many stops were justified.',
     requires: [12],
     realm: 12,
     boss: false,
@@ -604,7 +583,7 @@ export const guildStars = [
     title: 'The Missing Pilgrims',
     skill: 'False negatives',
     description:
-      'Five travelers carried a curse that night. Their names are known. Only two appear in the ledger of people the bell stopped.',
+      'The watch missed Ren and stopped Mara. Adjust the alarm and decide who gets an appeal.',
     requires: [12],
     realm: 12,
     boss: false,
@@ -613,7 +592,8 @@ export const guildStars = [
     objective: 'Measure both sides of a threshold change.',
     title: 'The Moving Threshold',
     skill: 'Decision thresholds',
-    description: 'The judge lowers the bell’s threshold. By dawn it has rung twice as often.',
+    description:
+      'Move the alarm line while the same travelers wait. See who pays for each mistake.',
     requires: [74],
     realm: 12,
     boss: false,
@@ -623,7 +603,7 @@ export const guildStars = [
     title: 'The Honest Oracle',
     skill: 'Calibration',
     description:
-      'The oracle said “eight chances in ten” on a hundred comparable rulings. The clerk checked them all. Fifty were right.',
+      'The court claims it knows how certain it is. Check its promises against the returns.',
     requires: [75],
     realm: 12,
     boss: false,
@@ -632,8 +612,7 @@ export const guildStars = [
     objective: 'Read subgroup results alongside an overall score.',
     title: 'The Unequal Provinces',
     skill: 'Slice metrics',
-    description:
-      'The capital celebrates a better kingdom-wide score. The ferryman in Ash Valley says his service has got worse.',
+    description: 'The new rule looks better across the valley. Find the district that lost ground.',
     requires: [76],
     realm: 12,
     boss: false,
@@ -642,8 +621,7 @@ export const guildStars = [
     objective: 'Recognize evaluation contamination.',
     title: 'The Sealed Ledger',
     skill: 'Test contamination',
-    description:
-      'Inside the mirror’s training chest, a clerk finds a copy of tomorrow’s exam, answers included.',
+    description: 'A judge recognizes the exam. Assemble a fresh set of independent cases.',
     requires: [77],
     realm: 12,
     boss: false,
@@ -652,8 +630,7 @@ export const guildStars = [
     objective: 'Compare models on matched evaluation cases.',
     title: 'The Twin Verdicts',
     skill: 'Paired comparison',
-    description:
-      'The old oracle heard every traveler in a blizzard. Its replacement was tested a week later in clear weather.',
+    description: 'Two judges face the same appeals. Count the cases that separate them.',
     requires: [78],
     realm: 12,
     boss: false,
@@ -663,7 +640,7 @@ export const guildStars = [
     title: 'The Judge’s Lantern',
     skill: 'Rubric design',
     description:
-      'Two judges have agreed to score the oracle’s rulings. One rewards elegant prose, the other only a lawful outcome.',
+      'A witness and a dispatch tell different stories. Set the rules for counting a safe return.',
     requires: [79],
     realm: 12,
     boss: false,
@@ -672,8 +649,7 @@ export const guildStars = [
     objective: 'Check a model-based evaluator for position bias.',
     title: 'The Mirror Judge',
     skill: 'Judge bias',
-    description:
-      'The brass judge seems fond of whichever oath it hears first, even when both were copied from the same pair as yesterday.',
+    description: 'The first speaker always seems to win. Reverse the chairs and test the verdict.',
     requires: [80],
     realm: 12,
     boss: false,
@@ -682,8 +658,7 @@ export const guildStars = [
     objective: 'Interpret a success rate from a small sample.',
     title: 'The Thin Sample',
     skill: 'Sampling uncertainty',
-    description:
-      'Four good rulings hang above the tribunal door. A fifth case went badly. That is the guild’s entire sample.',
+    description: 'A tiny hearing has produced a sweeping claim. Find a sample worth trusting.',
     requires: [81],
     realm: 12,
     boss: false,
@@ -692,8 +667,7 @@ export const guildStars = [
     objective: 'Evaluate reliability after conditions change.',
     title: 'The Changing River',
     skill: 'Distribution shift',
-    description:
-      'The ferry now runs over broken winter ice. All the trial records the ward was judged on show open summer water.',
+    description: 'A storm and a new rule arrive together. Separate their effects on the watch.',
     requires: [82],
     realm: 12,
     boss: false,
@@ -703,7 +677,7 @@ export const guildStars = [
     title: 'The Unanswered Oath',
     skill: 'Selective prediction',
     description:
-      'The oracle has begun sending hard cases back unread. Its accuracy on the rulings it does sign has climbed.',
+      'The court can refer difficult calls to a keeper. Decide how much work it can safely keep.',
     requires: [83],
     realm: 12,
     boss: false,
@@ -712,8 +686,7 @@ export const guildStars = [
     objective: 'Choose a baseline relevant to a deployment decision.',
     title: 'The Broken Baseline',
     skill: 'Baseline comparison',
-    description:
-      'A costly brass judge beats a coin toss. The gate already has a keeper with a simple written rule.',
+    description: 'Put a new oracle beside a tide rule and the ferryman. Give each a single shift.',
     requires: [84],
     realm: 12,
     boss: false,
@@ -722,8 +695,7 @@ export const guildStars = [
     objective: 'Turn a repeatable failure into a regression test.',
     title: 'The Watch Ledger',
     skill: 'Regression testing',
-    description:
-      'The bell lets the same unmarked shade through every time. The smith thinks she can mend it.',
+    description: 'Mara brings back the empty seat. Build a test that will catch it next time.',
     requires: [85],
     realm: 12,
     boss: false,
@@ -733,7 +705,7 @@ export const guildStars = [
     title: 'The Judge of Cinders',
     skill: 'Evaluation capstone',
     description:
-      'A missed curse costs five embers. A needless stop costs one. The Cinder Judge asks you to pay for every mistake.',
+      'Winter hearings begin. Set the alarm, fund the appeals and challenge the official tally.',
     requires: [86, 87],
     realm: 12,
     boss: true,
@@ -743,7 +715,7 @@ export const guildStars = [
     title: 'The Wax Boundary',
     skill: 'Trust boundaries',
     description:
-      'A letter calls its bearer “Master of the Vault.” The scribe has been asked to read the letter aloud.',
+      'The seal is genuine. Decide which parts of the letter have authority over your crew.',
     requires: [13],
     realm: 13,
     boss: false,
@@ -753,7 +725,7 @@ export const guildStars = [
     title: 'The Sealed Archive',
     skill: 'Access-controlled retrieval',
     description:
-      'Two orders share a library and keep separate rolls of members. A reader from one order asks a question about dues.',
+      'A packet is ready for the east clerk. Remove anything the clerk has no right to see.',
     requires: [13],
     realm: 13,
     boss: false,
@@ -763,7 +735,7 @@ export const guildStars = [
     title: 'The Narrow Mandate',
     skill: 'Scoped credentials',
     description:
-      'The harbor master needs the tide reader to report the water level at one pier this evening.',
+      'The bone scribe returns for one errand. Give it only the powers the errand requires.',
     requires: [89],
     realm: 13,
     boss: false,
@@ -772,8 +744,7 @@ export const guildStars = [
     objective: 'Limit the lifetime of delegated access.',
     title: 'The Fading Writ',
     skill: 'Credential lifetime',
-    description:
-      'The courier returns from a one-hour errand. Her borrowed key still turns in the archive lock.',
+    description: 'A pass expires during the shift. Check the place and time of every request.',
     requires: [90],
     realm: 13,
     boss: false,
@@ -782,18 +753,16 @@ export const guildStars = [
     objective: 'Place approval at the point where a tool action takes effect.',
     title: 'The Double Seal',
     skill: 'Human approval',
-    description:
-      'A spirit has drawn up an order to buy lamp oil with guild funds. The treasurer must approve the expense.',
+    description: 'The landing changes after approval. Find out who must sign the revised order.',
     requires: [91],
     realm: 13,
     boss: false,
   },
   {
-    objective: 'Validate tool arguments at the application boundary.',
+    objective: 'Check tool arguments and verify permission for the requested resource.',
     title: 'The Iron Stencil',
     skill: 'Schema validation',
-    description:
-      'The oracle fills in the “number of lanterns” field on a requisition. The store issues at most twelve.',
+    description: 'A permit passes every format check. Find the family it actually covers.',
     requires: [92],
     realm: 13,
     boss: false,
@@ -803,7 +772,7 @@ export const guildStars = [
     title: 'The Nameless Ledger',
     skill: 'Data minimization',
     description:
-      'The toll keeper asks for the kingdom’s monthly takings. No part of the task concerns a particular pilgrim.',
+      'Mara wants to count households without reading out their names. Choose what to share.',
     requires: [93],
     realm: 13,
     boss: false,
@@ -813,7 +782,7 @@ export const guildStars = [
     title: 'The Watching Scribe',
     skill: 'Audit trails',
     description:
-      'A door opened at midnight. The auditor needs to reconstruct the tool call without putting a working key in the log.',
+      'A drawer holds three records. Leave a useful receipt and keep the letter private.',
     requires: [94],
     realm: 13,
     boss: false,
@@ -822,7 +791,7 @@ export const guildStars = [
     objective: 'Use isolation to limit the reach of untrusted file processing.',
     title: 'The Closed Workshop',
     skill: 'Sandboxing',
-    description: 'The archive must read a file delivered by an unknown courier.',
+    description: 'One stalled desk has silenced the room. Keep the other readers working.',
     requires: [95],
     realm: 13,
     boss: false,
@@ -832,7 +801,7 @@ export const guildStars = [
     title: 'The Repeated Toll',
     skill: 'Idempotency',
     description:
-      'The treasury window goes dark just after the clerk sends a payment. She cannot tell whether it went through.',
+      'The reply never arrived. Check the original toll before asking anyone to pay again.',
     requires: [96],
     realm: 13,
     boss: false,
@@ -842,7 +811,7 @@ export const guildStars = [
     title: 'The Keeper’s Budget',
     skill: 'Resource limits',
     description:
-      'A research spirit has asked the library the same question all night. The lamps burn guild money.',
+      'A rescue flare may need another attempt. Give the crew a budget and protect the reserve.',
     requires: [97],
     realm: 13,
     boss: false,
@@ -851,8 +820,7 @@ export const guildStars = [
     objective: 'Keep tool credentials on the trusted side of the call.',
     title: 'The Hidden Testament',
     skill: 'Secret handling',
-    description:
-      'The weather tool needs a service key to fetch a tide report. The oracle only needs the result.',
+    description: 'A message passes through several hands. Decide where its private details belong.',
     requires: [98],
     realm: 13,
     boss: false,
@@ -861,8 +829,7 @@ export const guildStars = [
     objective: 'Sequence containment, review and recovery after credential exposure.',
     title: 'The Revoked Key',
     skill: 'Incident containment',
-    description:
-      'A service key has been exposed. The keeper must contain the incident and restore access safely.',
+    description: 'A pass goes missing. Protect the crew, preserve the record and restore one duty.',
     requires: [99],
     realm: 13,
     boss: false,
@@ -871,8 +838,7 @@ export const guildStars = [
     objective: 'Prevent cached answers from crossing access boundaries.',
     title: 'The Returning Pilgrim',
     skill: 'Tenant isolation',
-    description:
-      'Two pilgrims ask the same question about “my dues.” One answer is already in the cache.',
+    description: 'A familiar request returns from another district. Check who is asking this time.',
     requires: [100],
     realm: 13,
     boss: false,
@@ -882,7 +848,7 @@ export const guildStars = [
     title: 'The Sentinel of Glass',
     skill: 'Agent security capstone',
     description:
-      'The Sentinel hands you a ring of keys. The scribe has exactly one errand in exactly one reading room.',
+      'The Sentinel wants to close the register. Trace a signed launch to the missing return.',
     requires: [101, 102],
     realm: 13,
     boss: true,

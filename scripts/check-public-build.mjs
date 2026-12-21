@@ -5,8 +5,13 @@ import { join } from 'node:path';
 const privateText = [
   'Old flood charter',
   'Nineteen dry trials already covered this case.',
-  'A charcoal hound limps',
-  'Rewrite tide table',
+  'He plants a forged writ.',
+  'The stranger in the glass',
+  'You let the children speak into the glass',
+  'A night of swings',
+  'Build a listening circuit',
+  'A loop of rope catches the skiff',
+  'A bolt splits the relay tower',
 ];
 for (const folder of ['.next/static', '.next/server/app', 'public']) {
   const files = await readdir(folder, { recursive: true, withFileTypes: true });
