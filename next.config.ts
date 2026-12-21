@@ -4,7 +4,16 @@ const nextConfig: NextConfig = {
   ...(process.env.AMPLIFY_STANDALONE === '1' ? { output: 'standalone' as const } : {}),
   allowedDevOrigins: ['127.0.0.1'],
   async redirects() {
-    return [{ source: '/field-guide/:path*', destination: '/', permanent: true }];
+    return [
+      // Keep guest saves, session cookies and the Stripe return on the same origin.
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www\\.runeandreason\\.com' }],
+        destination: 'https://runeandreason.com/:path*',
+        permanent: true,
+      },
+      { source: '/field-guide/:path*', destination: '/', permanent: true },
+    ];
   },
   async rewrites() {
     return [
