@@ -59,6 +59,22 @@ it('limits the belt to three earned runes, remembers edits and isolates owners',
   expect(button(/Binding/)).toBeDisabled();
   expect(button(/Memory/)).toBeDisabled();
 });
+it('offers help beside Foresight and can reopen a spent flare without another charge', () => {
+  render(game('reader'));
+  const help = button('Call for help');
+  expect(help).toHaveClass('encounter-utility');
+  expect(help).toHaveAccessibleDescription(/school tower/);
+  fireEvent.click(help);
+  expect(button('Hide help')).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByText(/Flare sent/)).toHaveClass('rune-message');
+  fireEvent.click(button('Foresight'));
+  fireEvent.click(button('Hide help'));
+  expect(screen.getByText('Check the grants.')).toBeVisible();
+  expect(screen.queryByText(/Flare sent/)).toBeNull();
+  fireEvent.click(button('Show help'));
+  expect(screen.getByText(/Flare sent/)).toBeVisible();
+});
+
 it('shows clues, compares readings and undoes an edit without a new server call', async () => {
   const request = vi.fn(async () => Response.json({ ...frame, lines: ['Open · Watch'] }));
   vi.stubGlobal('fetch', request);

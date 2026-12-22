@@ -1,6 +1,6 @@
 import { api, chartFor, nodes, type Encounter, type Lesson } from '@/lib/atlas';
 import { saveKey } from '@/lib/guest-progress';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import './campaign.css';
 import { DeathView } from './death-view';
 import { Pressure } from './fieldwork';
@@ -25,7 +25,7 @@ const clues: Record<number, string> = {
   0: 'The question comes first. If the bell obeyed its book, check the season on the cover.',
   1: 'Pair a present observation with a rule. The law changes when the water falls.',
   2: 'The first unblocked report steers the boat. Free the seats you can spare.',
-  6: 'The register vouches for a signer, never for a new order hidden in the text.',
+  6: 'Ask two questions. Who sent this? What are they allowed to do?',
 };
 const leads = [
   ['Put the petition in the first slot.', 'Try the summer rule in both river conditions.'],
@@ -44,8 +44,8 @@ const leads = [
     'During the siege try the furnace that handles 32 petitions.',
   ],
   [
-    'The East Watch notice is a genuine observation.',
-    'The clerk can sign a muster without authority over the treasury.',
+    'Check the seal before the request. A missing mark puts the whole message in doubt.',
+    'Someone who can confirm a shift may still need a second person to approve access.',
   ],
   [
     'Pair Map + Drain with the single Exit key.',
@@ -113,7 +113,10 @@ export function CampaignPlay({
   const [feedback, notify] = useState('');
   const [attempt, restart] = useState(0);
   const [clue, showClue] = useState(false);
-  const [called, signal] = useState(false);
+  const flareNote = useId();
+  // Hiding the lead must never refund a flare or spend it again.
+  const [flare, signal] = useState<'ready' | 'open' | 'hidden'>('ready');
+  const called = flare !== 'ready';
   const [looked, readScout] = useState(false);
   const [usedReserve, spendReserve] = useState(false);
   const notice = useRef<HTMLParagraphElement>(null);
@@ -317,63 +320,6 @@ export function CampaignPlay({
             </p>
           )}
           {mission?.history && <div className="wire">{mission.history}</div>}
-          {help && (
-            <aside className="lantern-aid">
-              <div>
-                {called ? (
-                  <span role="status">Flare sent · {help}</span>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      signal(true);
-                      play('seal');
-                    }}
-                  >
-                    <Sigil name="star" size={16} /> Call for help
-                  </button>
-                )}
-                {scout !== undefined && extra && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    aria-expanded={looked}
-                    onClick={() => readScout(!looked)}
-                  >
-                    <Sigil name="eye" size={16} /> Scout’s note
-                  </button>
-                )}
-              </div>
-              {looked && scout !== undefined && (
-                <p>
-                  From {nodes[scout].title} · {extra}
-                </p>
-              )}
-              {id === realm.boss ? (
-                <small>
-                  {backup ? 'Your scouts can absorb one strike. ' : ''}
-                  {called
-                    ? 'Crew recalled for this battle.'
-                    : 'Keep the lantern to help relight the school tower in the final rescue.'}
-                </small>
-              ) : (
-                <small>
-                  {called
-                    ? 'Crew recalled for this quest.'
-                    : id === 0
-                      ? 'Spend your flare for a lead, or save it to send a scout ahead.'
-                      : 'Help now or a scout ahead.'}{' '}
-                  {crew >= target
-                    ? 'Boss shield ready.'
-                    : target - crew + ' more scouts earn a boss shield.'}
-                  {id >= 8 &&
-                    nodes[realm.boss].requires.includes(id) &&
-                    ' Calling the crew changes the second wave.'}
-                </small>
-              )}
-            </aside>
-          )}
           <div className="rune-tools">
             {belt.includes(0) && hint && (
               <button
@@ -383,6 +329,34 @@ export function CampaignPlay({
               >
                 <Sigil name="eye" size={16} />
                 {clue ? 'Hide clue' : 'Foresight'}
+              </button>
+            )}
+            {help && (
+              <button
+                type="button"
+                className="encounter-utility"
+                disabled={busy}
+                aria-pressed={flare === 'open'}
+                aria-describedby={flareNote}
+                onClick={() => {
+                  signal(flare === 'open' ? 'hidden' : 'open');
+                  play(called ? 'touch' : 'seal');
+                }}
+              >
+                <Sigil name="star" size={16} />
+                {flare === 'open' ? 'Hide help' : called ? 'Show help' : 'Call for help'}
+              </button>
+            )}
+            {scout !== undefined && extra && (
+              <button
+                type="button"
+                className="encounter-utility"
+                disabled={busy}
+                aria-pressed={looked}
+                onClick={() => readScout(!looked)}
+              >
+                <Sigil name="book" size={16} />
+                {looked ? 'Hide note' : 'Scout’s note'}
               </button>
             )}
             {belt.includes(2) && previous?.mission && mission && !echoed && (
@@ -418,6 +392,42 @@ export function CampaignPlay({
               </button>
             )}
           </div>
+          {help && (
+            <small id={flareNote} className="flare-note">
+              {id === realm.boss ? (
+                <>
+                  {backup && 'Your scouts can absorb one strike. '}
+                  {called
+                    ? 'Crew recalled for this battle.'
+                    : 'Calling for help spends the lantern that can relight the school tower in the final rescue.'}
+                </>
+              ) : (
+                <>
+                  {called
+                    ? 'Crew recalled for this quest.'
+                    : 'Spend a flare for help or save it to send a scout.'}{' '}
+                  {crew >= target
+                    ? 'Boss shield ready.'
+                    : target - crew === 1
+                      ? 'One more scout earns a boss shield.'
+                      : target - crew + ' more scouts earn a boss shield.'}
+                  {id >= 8 &&
+                    nodes[realm.boss].requires.includes(id) &&
+                    ' Calling the crew changes the second wave.'}
+                </>
+              )}
+            </small>
+          )}
+          {flare === 'open' && help && (
+            <p className="rune-message" role="status">
+              Flare sent · {help}
+            </p>
+          )}
+          {looked && scout !== undefined && extra && (
+            <p className="rune-message">
+              From {nodes[scout].title} · {extra}
+            </p>
+          )}
           {clue && (
             <p className="rune-message">
               {hint}

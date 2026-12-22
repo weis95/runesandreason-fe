@@ -10,6 +10,7 @@ import {
 import { useState } from 'react';
 import { CraftBench } from './craft-bench';
 import './inquiries.css';
+import { SignalFlag } from './instrument-art';
 import { Skiff, Valley } from './river-art';
 
 type Props = { p: Inquiry; draft: number[]; edit: (d: number[]) => void };
@@ -319,13 +320,15 @@ export function InquiryBench({ p, draft, edit }: Props) {
               <div key={i}>
                 <svg viewBox="0 0 180 128" aria-hidden="true">
                   <g transform={d[i] ? 'translate(180 0) scale(-1 1)' : ''}>
-                    <path fill="#283341" d="M0 0H180V128H0Z" />
-                    <circle fill="#f3d996" cx="139" cy="27" r="13" />
-                    <path fill="#42565c" d="M0 70L56 2L121 72L160 45L180 69V91H0Z" />
-                    <path fill="#57828a" d="M0 80H180V128H0Z" />
-                    <path fill="#242425" d="M0 57L114 101L0 123Z" />
-                    <path stroke="#e8c486" strokeWidth="3" d="M35 90V23" />
-                    <path fill={d[i + 1] ? '#75c6ff' : '#fe776a'} d="M37 24L116 39L37 54Z" />
+                    <image
+                      href="/art/river/moonrise.webp"
+                      width="180"
+                      height="128"
+                      preserveAspectRatio="xMinYMid slice"
+                    />
+                    <g transform="translate(28 32)">
+                      <SignalFlag blue={!!d[i + 1]} />
+                    </g>
                   </g>
                 </svg>
                 {[

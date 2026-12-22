@@ -316,8 +316,13 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
 }
-.torch-row button {
+.incident .instrument .torch-row button:not(.gold) {
   display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 10px 2px;
+  font-size: clamp(12px, 3.65vw, 14px);
+  overflow-wrap: anywhere;
   gap: 8px;
   align-content: space-between;
 }
@@ -326,5 +331,8 @@
 }
 .torch-row svg {
   width: 100%;
+  min-width: 0;
+  max-width: 80px;
+  justify-self: center;
   max-height: 70px;
 }

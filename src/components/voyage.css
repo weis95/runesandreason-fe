@@ -417,32 +417,48 @@
   display: block;
   width: 100%;
 }
+/* Both the label and the signal fire underneath it are tappable. */
 .radio-chart button {
   position: absolute;
-  top: 18%;
+  top: 5%;
   transform: translateX(-50%);
-  background: #14232bf5;
-  color: #ffdf95;
-  border: 1px solid #ba925c;
-  font: 600 clamp(12px, 2.4vw, 16px) var(--serif);
-  min-height: 44px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  height: 56%;
   width: 30%;
-  padding: 2px;
-  box-shadow: 0 6px 21px #e9923575;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font: 600 clamp(12px, 2.4vw, 16px)/1.35 var(--serif);
+}
+.radio-chart button span {
+  padding: 0.35em 0.6em;
+  color: #ffe4a8;
+  border: 1px solid #bc9c63;
+  border-radius: 3px;
+  background: linear-gradient(140deg, #302820ee, #0d171aef);
+  box-shadow: 0 3px 14px #05070688;
 }
 .radio-chart button:nth-of-type(1) {
   left: 16%;
 }
 .radio-chart button:nth-of-type(2) {
   left: 50%;
-  top: 5%;
 }
 .radio-chart button:nth-of-type(3) {
   left: 84%;
 }
-.radio-chart button[aria-pressed='true'] {
-  background: #365953;
-  color: #fff4d8;
+.radio-chart button:is(:hover:enabled, :focus-visible, [aria-pressed='true']) span {
+  background: #e8c589;
+  border-color: #ffe8bc;
+  color: #2a1e13;
+}
+@media (max-width: 480px) {
+  .radio-chart button span {
+    padding: 4px 3px;
+  }
 }
 .river-trust summary {
   cursor: pointer;
@@ -472,11 +488,11 @@
   animation: light-signal 1.8s ease-in-out infinite alternate;
 }
 .radio-chart .lit {
-  opacity: 0.15;
+  opacity: 1;
 }
 @keyframes light-signal {
   from {
-    opacity: 0.2;
+    opacity: 0.46;
   }
   to {
     opacity: 0.72;

@@ -74,8 +74,8 @@ export function CraftBench({ p, draft: m, edit }: Props) {
         <>
           <p>
             One keeper always works. Tap a column to light up to two spares. Each spare costs one
-            coal per beat and needs the previous beat lit to work. Match the peak queue and the
-            final wait.
+            coal per beat and needs the previous beat lit to work. Match the longest queue, the
+            final wait and the exact coal use.
           </p>
           <div className="torch-row">
             {log.map(({ queue, spare }, i) => (

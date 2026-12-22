@@ -46,11 +46,11 @@ import {
 import { flushSync } from 'react-dom';
 import { CampaignPlay, RuneReward } from './campaign-play';
 import { Constellation } from './constellation';
-import { Skiff, Valley } from './fieldwork';
 import { GatewayDescription } from './gateway-description';
 import { MasteryRecord } from './mastery-record';
 import { QuestDebrief } from './quest-briefing';
 import { QuestRune } from './quest-rune';
+import { Skiff, Valley } from './river-art';
 import { Sigil } from './sigil';
 import { useObservatoryAudio } from './use-observatory-audio';
 import {
@@ -942,18 +942,11 @@ export function Observatory() {
                   disabled={busy || restoring}
                   onClick={() => void start(0)}
                 >
-                  <svg viewBox="0 0 400 139" aria-hidden="true">
-                    <Valley />
-                    <path
-                      d="M37 114Q200 46 360 112"
-                      fill="none"
-                      stroke="#fddaa2"
-                      strokeDasharray="4 5"
-                    />
+                  <svg viewBox="0 0 400 160" aria-hidden="true">
+                    <Valley tide="flood" />
                     <g className="drifting">
-                      <Skiff x={121} y={94} scale={1.25} />
+                      <Skiff x={152} y={121} scale={2.25} />
                     </g>
-                    <path d="M241 105l14 -17 14 17 6 -12 12 12Z" fill="#192426" stroke="#e19973" />
                   </svg>
                   <span>
                     Catch the mooring rope <Sigil name="arrow" />

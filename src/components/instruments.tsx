@@ -4,6 +4,7 @@ import {
   distance,
   evaluate,
   layers,
+  logicPair,
   movesOfWater,
   numbers,
   operators,
@@ -20,6 +21,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { InquiryBench } from './inquiries';
 import './instruments.css';
+import { Lantern } from './river-art';
 
 type Props = { work: Work; draft: number[]; edit: (d: number[]) => void };
 export const verbs: Record<Puzzle['mode'], string> = {
@@ -99,17 +101,9 @@ function Sequence({
             onClick={() => edit([...d, i])}
           >
             <svg viewBox="0 0 56 74" aria-hidden="true">
-              <path stroke="#bfa278" strokeWidth="3" d="M28 0V15" />
-              <g fill={ink[i]} stroke="#523e31">
-                <circle cx="28" cy="58" r="6" />
-                <path d="M5 56Q12 50 12 33A16 19 0 1 1 44 33Q44 50 51 56Z" />
-                <path
-                  d="M10 50H46M21 21Q14 26 18 42"
-                  fill="none"
-                  stroke="#fff1d2"
-                  strokeWidth="2"
-                />
-              </g>
+              <path stroke="#bf9558" strokeWidth="2" d="M28 0V10" />
+              <image href="/art/river/bell.webp" x="0" y="6" width="56" height="65" />
+              <circle cx="28" cy="35" r="11" fill={ink[i]} stroke="#291f13" strokeWidth="2" />
               <text x="28" y="40" textAnchor="middle">
                 {marks[i]}
               </text>
@@ -214,6 +208,12 @@ function Expedition({
             )
             .join(', ')}
         >
+          <image
+            href="/art/river/blackwater.webp"
+            width="232"
+            height="232"
+            preserveAspectRatio="xMidYMid slice"
+          />
           {cells.map((i) => {
             const [x, y] = xy(i),
               s = map[i];
@@ -224,12 +224,21 @@ function Expedition({
                   y="-27"
                   width="54"
                   height="54"
-                  rx="8"
-                  fill={s === '#' ? '#192024' : ice ? '#4a7882' : '#375853'}
-                  stroke={s === 'A' || s === 'B' ? '#ffc46d' : '#b8e4de55'}
+                  rx="3"
+                  fill={s === '#' ? '#151413' : ice ? '#365863bb' : '#203e37cc'}
+                  stroke={s === 'A' || s === 'B' ? '#ffc46d' : '#b8e4de88'}
                 />
                 {s === '#' ? (
-                  <path fill="#516064" d="M-23 16L-7-14L2-7L12-18L23 16Z" />
+                  <svg
+                    x="-24"
+                    y="-24"
+                    width="48"
+                    height="48"
+                    viewBox="242 42 116 116"
+                    overflow="hidden"
+                  >
+                    <image href="/art/river/blackwater.webp" width="600" height="200" />
+                  </svg>
                 ) : (
                   <path
                     stroke="#a3d8e166"
@@ -261,10 +270,12 @@ function Expedition({
             strokeDasharray="5 5"
             points={trail.map((i) => xy(i).join(',')).join(' ')}
           />
-          <g transform={'translate(' + xy(at).join(' ') + ')'}>
-            <circle r="19" fill="#171c22" stroke="#edba6d" strokeWidth="2" />
-            <path d="M-10 10Q-4-21 0-13Q5-20 10 10L0 6Z" fill="#e1af65" />
-            <circle cy="-5" r="5" fill="#392f30" />
+          <g
+            className="expedition-marker"
+            style={{ transform: 'translate(' + xy(at).join('px,') + 'px)' }}
+          >
+            <circle r="22" fill="#141817" stroke="#edba6d" strokeWidth="1.5" />
+            <Lantern x={0} y={0} scale={1.35} />
           </g>
         </svg>
         <div>
@@ -735,8 +746,8 @@ function Mechanism({ work, draft, edit }: Props) {
       return (
         <>
           <p>
-            Choose two tests, then combine their results. AND needs both, OR needs either or both,
-            XOR needs exactly one.
+            Each column is a case. 1 means yes and 0 means no. Pick a test for each pair, then
+            combine the two results. AND needs both, OR needs at least one, XOR needs exactly one.
           </p>
           {['A + B', 'B + C', 'Combine'].map((name, i) => (
             <div className="gate-set" key={name}>
@@ -755,6 +766,10 @@ function Mechanism({ work, draft, edit }: Props) {
             </div>
           ))}
           <p>{p.sensors.map((label, i) => keys[i] + ' · ' + label).join('  /  ')}</p>
+          <p>
+            Match the Out row to {work.goals.length > 1 ? 'either target' : 'the target'} across all
+            eight columns.
+          </p>
           <div className="logic-table">
             {['A', 'B', 'C'].map((key, i) => (
               <div key={key}>
@@ -765,6 +780,12 @@ function Mechanism({ work, draft, edit }: Props) {
                     .map((n) => (n >> (2 - i)) & 1)
                     .join(''),
                 )}
+              </div>
+            ))}
+            {([0, 1] as const).map((i) => (
+              <div key={i}>
+                <b>{i ? 'B + C' : 'A + B'}</b>
+                {rows(d[i] < 0 ? '--------' : logicPair(i, d[i]).join(''))}
               </div>
             ))}
             <div>
@@ -820,8 +841,8 @@ function Mechanism({ work, draft, edit }: Props) {
       return (
         <>
           <p>
-            Engage filters to stop records with those tags. Recover the target pattern in order. A 1
-            keeps a record and a 0 removes it.
+            Engage filters to stop records with those tags. Keep exactly the numbered records in
+            your target.
           </p>
           <div className="filter-bank">
             {p.tags.map((tag, i) => (
@@ -845,8 +866,8 @@ function Mechanism({ work, draft, edit }: Props) {
       return (
         <>
           <p>
-            Locate both marks. The three digits give horizontal plus vertical steps from each beacon
-            in order. Diagonal steps count twice.
+            Locate both marks. The three distances count horizontal and vertical steps from each
+            beacon in order. Diagonal steps count twice.
           </p>
           <div className="map-keys">
             {points.map((pos, i) => (
@@ -926,6 +947,40 @@ function Mechanism({ work, draft, edit }: Props) {
     }
   }
 }
+function readout(p: Puzzle, value: string) {
+  switch (p.mode) {
+    case 'circuit':
+    case 'sorter': {
+      const active = Array.from(value, (v, i) => (v === '1' ? i + 1 : null)).filter(Boolean);
+      return (
+        (p.mode === 'circuit' ? 'Lamps on · ' : 'Keep records · ') + (active.join(', ') || 'None')
+      );
+    }
+    case 'signal':
+      return 'Voices per beat · ' + Array.from(value).join(' · ');
+    case 'logic':
+      return Array.from(value).join(' ');
+    case 'survey':
+      return value
+        .split(' / ')
+        .map((group, i) => (i ? 'Second' : 'First') + ' · ' + Array.from(group).join(', '))
+        .join(' / ');
+    case 'scale':
+      return value
+        .replace(/(\d+) loaded/, '$1 weights')
+        .replace(/(\d+) (left|right)/, '$2 heavier by $1');
+    case 'census':
+      return value
+        .split(' · ')
+        .map((n, i) => p.names[i] + ' ' + n)
+        .join(' · ');
+    case 'shift':
+      return value.replace(' first · end ', ' first · finish at beat ');
+    default:
+      return value;
+  }
+}
+
 export function Instruments(props: Props) {
   const { work: w, draft: d, edit } = props;
   const p = w.puzzle;
@@ -948,11 +1003,17 @@ export function Instruments(props: Props) {
   const goals = p.mode === 'echo' ? p.rules : w.goals;
   return (
     <section className="instrument" data-mode={p.mode}>
+      {p.mode !== 'logic' && (goals.length > 1 || path) && (
+        <p className="plan-note">
+          {goals.length > 1 && 'Match either target. Your result decides which route you take. '}
+          {path && <>Use exactly {w.slots} moves. You can step back before committing.</>}
+        </p>
+      )}
       {p.mode !== 'logic' && (
         <div className="objectives">
           {goals.map((g, i) => (
             <strong key={i} data-matched={i === reached}>
-              {method(i, goals.length)} · {g}
+              {method(i, goals.length)} · {readout(p, g)}
             </strong>
           ))}
         </div>
@@ -968,8 +1029,12 @@ export function Instruments(props: Props) {
           {path
             ? d.length + ' / ' + w.slots + ' moves'
             : result
-              ? 'Reading · ' + result
-              : 'Unresolved'}
+              ? 'Reading · ' + readout(p, result)
+              : !d.length
+                ? 'Try the controls to see your result.'
+                : d.includes(-1) || d.length < w.slots
+                  ? 'Complete each choice to see your result.'
+                  : 'No valid result yet. Check the rules above.'}
           {reached >= 0
             ? ' · ' + method(reached, goals.length) + ' reached'
             : path && d.length === w.slots

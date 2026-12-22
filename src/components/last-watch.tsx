@@ -1,7 +1,7 @@
 import { ring, type Chimes } from '@/lib/chimes';
 import { useState } from 'react';
-import { Skiff, Valley } from './fieldwork';
 import './last-watch.css';
+import { Skiff, Valley } from './river-art';
 
 type Station = { moves: number[]; edit: (m: number[]) => void };
 const drums = [
@@ -33,29 +33,23 @@ export function SignalDrums({ moves, edit }: Station) {
   return (
     <div className="last-watch">
       <p>
-        Each crank turns its drum and all those to its right. Turn at least once to raise the lamp.
-        The returning echo must reach the other watch.
+        Set the watch, code, pier and echo. Each crank flips its drum and every drum to its right.
+        Turn at least once to raise the lamp. The returning echo must reach the other watch.
       </p>
       <svg aria-hidden="true" viewBox="0 0 360 112">
         <path d="M10 58H350" stroke="#997d51" strokeWidth="8" />
         {labels.map((label, i) => (
           <g key={i} transform={'translate(' + (45 + 90 * i) + ' 57)'}>
-            <rect x="-36" y="-49" width="72" height="98" rx="18" fill="#192b31" stroke="#e2bb79" />
+            <rect x="-36" y="-49" width="72" height="98" rx="8" fill="#211914cc" stroke="#ad8751" />
             <g
               className="lamp-drum"
               style={{ transform: 'rotate(' + (setting[i] ? 180 : 0) + 'deg)' }}
             >
-              <circle
-                r="31"
-                fill="#101c27"
-                stroke="#ac8a56"
-                strokeDasharray="2 4"
-                strokeWidth="5"
-              />
+              <image href="/art/river/dial.webp" x="-35" y="-35" width="70" height="70" />
               <path d="M-23 0A23 23 0 0 1 23 0" fill={moves.length ? '#ffd790' : '#8c7865'} />
               <circle cy="-40" r="4" fill="#f3d9a0" />
             </g>
-            <rect x="-32" y="-13" width="64" height="26" fill="#20343b" stroke="#a78b63" />
+            <rect x="-32" y="-13" width="64" height="26" rx="2" fill="#191c1e" stroke="#a78b63" />
             <text fill="#fff3cd" textAnchor="middle" y="6" fontSize="18">
               {label}
             </text>
@@ -95,7 +89,7 @@ export function ThrowLine({ bank, moves, edit }: Station & { bank: string }) {
   return (
     <div className="last-watch">
       <svg viewBox="0 0 400 180" aria-hidden="true">
-        <Valley night />
+        <Valley night height={180} shaded />
         {Array.from({ length: 6 }, (_, i) => (
           <g key={i}>
             <path d={'M' + xpos(i) + ' 81v31'} stroke="#fbebbf" strokeDasharray="3 4" />
@@ -127,6 +121,10 @@ export function ThrowLine({ bank, moves, edit }: Station & { bank: string }) {
           </>
         )}
       </svg>
+      <p>
+        Pick one witness and one sighting from the account above. Slide your aim to allow for the
+        current. The dotted line shows your aim and the rope shows where it lands.
+      </p>
       <div className="watch-pair">
         <button aria-pressed={witness === 0} onClick={() => aimFrom(0, sight)}>
           School · Senn
@@ -219,8 +217,8 @@ export function BellTower({ field, moves, edit }: Station & { field: Chimes }) {
   return (
     <div className="last-watch">
       <p>
-        Every hammer adds its number to the previous hammer. Four makes silence, five sounds one.
-        The hammer you strike becomes the next echo.
+        Match all four numbers. Add your strike to the echo. If the total reaches four, subtract
+        four. Rest adds zero. Your strike becomes the next echo, even after a rest.
       </p>
       <div className="chime-call">
         {field.call.map((note, i) => (
@@ -253,8 +251,8 @@ export function BellTower({ field, moves, edit }: Station & { field: Chimes }) {
                 fill={moves.at(-1) === n ? '#9ae0cf' : '#ecc583'}
                 transform={'translate(35 37) scale(' + (0.72 + n * 0.09) + ')'}
               >
-                <circle r="6" cy="21" />
-                <path d="M-25 16Q-17 10-17-4Q-16-23 0-23Q16-23 17-4Q17 10 25 16V20H-25Z" />
+                <image href="/art/river/bell.webp" x="-34" y="-34" width="68" height="68" />
+                <circle r="12" cy="1" stroke="#6b4c23" />
                 <text fill="#1b2b31" textAnchor="middle" y="9" fontSize="24">
                   {n}
                 </text>

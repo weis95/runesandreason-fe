@@ -1,5 +1,6 @@
 import { shuffle, type TrialProps } from '@/lib/atlas';
 import { useState } from 'react';
+import { Lantern } from './river-art';
 import { Sigil } from './sigil';
 
 const routes = ['North', 'South'];
@@ -28,118 +29,57 @@ export function River({
 }) {
   const total = saved === undefined ? 1 : 6;
   const safe = saved ?? Number(landed);
-  const route = north
-    ? 'M89 83 C170 83 175 28 300 28 S430 83 511 83'
-    : 'M89 83 C170 83 175 138 300 138 S430 83 511 83';
+  // The paths meet the two piers on the chart. A failed crossing runs
+  // aground on the lighthouse island instead of stopping in open water.
+  const course = (upper: boolean, grounded = false) => {
+    const y = upper ? (grounded ? 58 : 33) : grounded ? 133 : 167;
+    return `M127 100 C193 100 199 ${y} 300 ${y} S407 100 473 100`;
+  };
+  const route = course(north, crash);
   return (
     <div className="blackwater">
-      <svg viewBox="0 0 600 166" aria-hidden="true">
-        <defs>
-          <linearGradient id="river-water" x2=".8" y2="1">
-            <stop stopColor="#132429" />
-            <stop offset=".48" stopColor="#25444a" />
-            <stop offset="1" stopColor="#0d1d23" />
-          </linearGradient>
-          <linearGradient id="river-stone" x2=".8" y2="1">
-            <stop stopColor="#4d5852" />
-            <stop offset=".48" stopColor="#273533" />
-            <stop offset="1" stopColor="#0d171c" />
-          </linearGradient>
-          <radialGradient id="lamp">
-            <stop stopColor="#ffde8d" />
-            <stop offset="1" stopColor="#ffad38" stopOpacity="0" />
-          </radialGradient>
-          <pattern id="river-foam" width="70" height="28" patternUnits="userSpaceOnUse">
-            <path
-              d="M2 5q6 2 14 0m4 0h3m8 16q9 -2 17 0m7 -11h7M6 25h5"
-              stroke="#92bbba"
-              fill="none"
-              strokeOpacity=".24"
-            />
-          </pattern>
-          <g id="river-pine">
-            <path d="M0 -26l-5 12h2l-5 9h3l-5 6H9L5 -6h3l-5 -9h2Z" fill="#101c1d" />
-            <path d="M0 -24l-4 10h2l-4 8h2" stroke="#849181" opacity=".55" fill="none" />
-          </g>
-          <g id="river-torch">
-            <circle r="13" fill="url(#lamp)" />
-            <path d="M-1.6 2Q-4 -1 0 -6Q4 0 1.6 2Z" fill="#ffe2a1" />
-          </g>
-        </defs>
-        <rect width="600" height="166" fill="url(#river-water)" />
-        <rect width="600" height="166" fill="url(#river-foam)" />
-        {[0, 1].map((side) => (
-          <g key={side} transform={side ? 'translate(600 0) scale(-1 1)' : undefined}>
-            <path
-              d="M0 0H63l-6 28 -12 7 11 14 -6 18 10 16 -9 19 -16 8 10 13 -4 20 15 34H0Z"
-              fill="url(#river-stone)"
-              stroke="#6b857d"
-            />
-            {Array.from({ length: 14 }, (_, k) => (
-              <use
-                key={k}
-                href="#river-pine"
-                x={5 + ((k * 29 + side * 7) % 41)}
-                y={k < 9 ? (k * 17) % 47 : 145 + (((k + side) * 23) % 38)}
-              />
-            ))}
-            <path d="M0 83H72" stroke="#b8996f" strokeWidth="10" strokeDasharray="4 1" />
-            <path d="M0 78H72 M0 88H72" stroke="#6a5540" strokeWidth="2" />
-            <use href="#river-torch" x="68" y="74" />
-            {Array.from({ length: side ? safe : total - safe }, (_, i) => (
-              <g
-                key={i}
-                transform={'translate(' + (10 + (i % 3) * 12) + ' ' + (i < 3 ? 72 : 105) + ')'}
-              >
-                {side === 1 && <circle cy="-4" r="13" fill="url(#lamp)" />}
-                <path d="M-4 0L-3 -8Q0 -14 3 -8L4 0Z" fill="#dfc591" stroke="#1b2525" />
-                <circle cy="-7" r="1.6" fill="#302b24" />
-              </g>
-            ))}
-          </g>
-        ))}
-        <g transform="translate(300 91)">
+      <svg viewBox="0 0 600 200" aria-hidden="true">
+        <image width="600" height="200" href="/art/river/blackwater.webp" />
+        <g fill="none" strokeLinecap="round">
           <path
-            d="M-45 8L-26 -13L2 -18L28 -14L47 10L32 20L-9 27L-42 17Z"
-            fill="none"
-            stroke="#abcac144"
+            d={course(!north)}
+            stroke="#d3e2d9"
+            strokeDasharray="1 9"
+            opacity=".58"
+            strokeWidth="1.75"
           />
+          <path d={route} stroke="#060d11" opacity=".68" strokeWidth="3.8" />
           <path
-            d="M-40 8L-21 -10L4 -17L26 -9L41 9L26 18L-9 22L-36 14Z"
-            fill="url(#river-stone)"
-            stroke="#94a391"
+            className="ferry-current"
+            d={route}
+            stroke={crash ? '#ff9467' : '#f8d69c'}
+            strokeDasharray="5 6"
+            strokeWidth="2"
           />
-          <use href="#river-pine" x="-14" y="5" />
-          <use href="#river-pine" x="19" y="6" />
-          <path d="M-8 9L-6 -20H7L10 9Z" fill="#122125" stroke="#859389" />
-          <path d="M-6 -19V-28H7V-19ZM-10 -28L0 -41L11 -28Z" fill="#111e20" stroke="#839189" />
-          <path d="M0 -38V-46L10 -43L0 -42" stroke="#c6a168" fill="#c6a168" />
-          <use href="#river-torch" y="-22" />
         </g>
-        <g fill="none" strokeDasharray="3 6" strokeLinecap="round">
-          <path
-            d="M89 83 C170 83 175 28 300 28 S430 83 511 83 M89 83 C170 83 175 138 300 138 S430 83 511 83"
-            stroke="#92b9b8"
-            opacity=".5"
-          />
-          <path d={route} stroke={crash ? '#f78760' : '#f1cb89'} strokeWidth="2" />
-        </g>
+        <circle className="deck-light" cx="304" cy="72" r="5" fill="#ffda8b" />
         <g
           className="skiff"
           style={{
             offsetPath: 'path("' + route + '")',
             offsetDistance: crash ? '50%' : landed ? '100%' : distance + '%',
+            // The boat is drawn around (0, 0), not the centre of the SVG viewport.
+            offsetAnchor: '0px 0px',
           }}
         >
-          <path
-            d="M-15 -4Q-4 -9 14 0Q-4 9 -15 4Z"
-            fill="#2c1f17"
-            stroke="#f3cb86"
-            strokeWidth="1.5"
-          />
-          <path d="M-10 -8L-4 8M-10 8L-4 -8" stroke="#f1d8a8" />
-          <use href="#river-torch" x="8" />
+          <ellipse rx="25" ry="9" stroke="#bbdcdc" strokeWidth=".7" fill="#0b181e" opacity=".6" />
+          <image href="/art/river/ferry.webp" x="-26" y="-9" width="52" height="18" />
+          {crash && (
+            <circle className="reef-impact" r="26" fill="none" stroke="#ff9764" strokeWidth="1.6" />
+          )}
         </g>
+        {[total - safe, safe].map((count, side) => (
+          <g key={side} transform={`translate(${side ? 548 : 52} 100)`}>
+            {Array.from({ length: count }, (_, i) => (
+              <Lantern key={i} x={((i % 3) - 1) * 17} y={i < 3 ? -25 : 24} scale={0.79} />
+            ))}
+          </g>
+        ))}
       </svg>
       {saved === undefined ? (
         <strong>
@@ -213,8 +153,7 @@ export function Ferry({ finish, onMistake, onSound, runes = [], attempt }: Trial
         {['Iris', 'Ren', 'Asha', 'Orren', 'Senn', 'Seat six'].map((name, i) => (
           <span key={name} data-safe={saved > i}>
             <svg viewBox="0 0 36 38" aria-hidden="true">
-              <circle cx="18" cy="10" r="6" fill="currentColor" />
-              <path d="M6 34L10 21Q18 14 26 21L31 34Z" fill="currentColor" />
+              <Lantern x={18} y={19} scale={1.16} lit={saved > i} />
             </svg>
             {name}
           </span>

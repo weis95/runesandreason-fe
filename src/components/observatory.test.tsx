@@ -322,9 +322,15 @@ describe('next quest navigation', () => {
     await click('Continue to The Counterfeit Sigil');
     expect(await expectDialog('Keep your progress')).toBeVisible();
     await click('Keep playing');
-    await click('File as evidence');
-    await click('Quarantine');
-    await click('Refuse the order');
+    for (const [turns, choice] of [
+      [3, 'Accept the report'],
+      [1, 'Isolate the forgery'],
+      [2, 'Reject the unauthorized order'],
+    ] as const) {
+      for (let i = 0; i < turns; i++) await click(/Turn seal/);
+      await click('Check signer’s duties');
+      await click(new RegExp(choice));
+    }
     await click('Seal the dispatches');
     vi.mocked(fetch).mockResolvedValueOnce(
       Response.json({
@@ -569,11 +575,13 @@ describe('next quest navigation', () => {
     screenVisit = render(<Observatory />);
     expect(await screen.findByRole('heading', { name: 'The Iron Spire', level: 1 })).toBeVisible();
     await click('Begin quest');
-    await screen.findByText('Two traces.');
+    await within(await screen.findByRole('dialog')).findByText('Two traces.');
     screenVisit.unmount();
     render(<Observatory />);
-    expect(await screen.findByText('Two traces.')).toBeVisible();
-    expect(screen.getByRole('dialog')).toHaveTextContent('The Last Lantern');
+    // The text can mount before the effect opens the restored dialog.
+    const restored = await screen.findByRole('dialog');
+    expect(await within(restored).findByText('Two traces.')).toBeVisible();
+    expect(restored).toHaveTextContent('The Last Lantern');
   });
   it('gives an explicit chart link priority over the saved position and consumes the link', async () => {
     localStorage.setItem(
@@ -649,6 +657,8 @@ it('carries a flare through the opening and refuses a response from a changed ac
   await click('Begin quest');
   await click('Call for help');
   expect(await screen.findByText(/Flare sent/)).toBeVisible();
+  await click('Hide help');
+  expect(screen.queryByText(/Flare sent/)).toBeNull();
   await click(/The petition asks/);
   await click(/The ledger reads/);
   await click(/The bell answered/);

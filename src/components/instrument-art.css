@@ -1,0 +1,75 @@
+/* A dark, engraved backing keeps the coloured marks on each instrument legible. */
+.campaign :is(.under-light, .index-map, .trial-fire, .bench-sockets, .siege-yard),
+.incident :is(.craft-chart, .switchyard, .wave-bank, .lens > svg),
+.night-duty.incident > svg,
+.last-watch > svg {
+  background:
+    linear-gradient(120deg, #33251530, #0d141768),
+    #1a1d1e url('/art/river/astrolabe.webp') center / 100% 100% no-repeat;
+  outline: 1px solid #bc975956;
+  outline-offset: -1px;
+  border-radius: 3px;
+}
+.campaign .ember-chart i {
+  background: linear-gradient(90deg, #ae553a, #f8ac86 35%, #c47155);
+}
+.campaign .ember-chart i + i {
+  background: linear-gradient(90deg, #96713b, #f6d692 35%, #cb9752);
+}
+.ash-fire {
+  filter: hue-rotate(235deg);
+}
+.cinder {
+  opacity: 0;
+}
+.door-cold {
+  filter: saturate(0.4) brightness(0.77);
+}
+.door-lit {
+  filter: brightness(1.2) drop-shadow(0 0 2px #ffc664ad);
+}
+.rotating-seal {
+  transform-origin: 80px 80px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rotating-seal {
+    transition: transform 0.55s cubic-bezier(0.36, 0.1, 0.25, 1);
+  }
+  .coal-light {
+    animation: coals 1.6s ease-in-out infinite alternate;
+  }
+  .cinder {
+    animation: rise-from-hearth 1.9s ease-out infinite;
+  }
+  .door-trial image {
+    transition: filter 0.25s ease;
+  }
+  @keyframes coals {
+    0%,
+    64% {
+      opacity: 0.8;
+    }
+    23%,
+    53%,
+    93% {
+      opacity: 1;
+    }
+    39%,
+    76% {
+      opacity: 0.68;
+    }
+  }
+  @keyframes rise-from-hearth {
+    from {
+      opacity: 0;
+    }
+    39% {
+      opacity: 0.84;
+      transform: translate(1px, -5px);
+    }
+    to {
+      opacity: 0;
+      transform: translate(-1px, -17px);
+    }
+  }
+}

@@ -349,7 +349,9 @@ dialog.game-window {
 .blackwater strong {
   bottom: 6%;
   padding: 4px 8px;
-  background: #102123ed;
+  border: 1px solid #b392566e;
+  border-radius: 3px;
+  background: #101515ed;
   font-size: 12px;
 }
 .blackwater strong:first-of-type {
@@ -359,7 +361,7 @@ dialog.game-window {
   right: 6px;
 }
 .blackwater .skiff {
-  transition: offset-distance 0.85s cubic-bezier(0.27, 0.29, 0.45, 0.97);
+  transition: offset-distance 1.25s cubic-bezier(0.36, 0.1, 0.25, 1);
 }
 .ferry-deck {
   display: grid;
@@ -440,9 +442,22 @@ dialog.game-window {
     margin-left: calc(-1 * 80px);
     margin-top: 34px;
   }
+  .campaign .rune-tools {
+    gap: 4px;
+  }
+  .campaign .rune-tools .encounter-utility {
+    padding-inline: 5px;
+    gap: 3px;
+    font-size: 12px;
+  }
   .campaign .rune-tools .encounter-utility,
   .belt summary {
     min-height: 44px;
+  }
+}
+@media (max-width: 368px) {
+  .campaign .rune-tools .encounter-utility svg {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -601,40 +616,13 @@ dialog.game-window {
   }
 }
 
-.lantern-aid {
-  margin: 10px 0;
-  padding: 8px 12px;
-  background: linear-gradient(105deg, #39322666, #18262788);
-  border-left: 2px solid #dcb779;
-  color: #ebd8b7;
-}
-.lantern-aid > div {
-  display: flex;
-  align-items: center;
-  gap: 6px 16px;
-  flex-wrap: wrap;
-}
-.lantern-aid small {
+.flare-note {
+  display: block;
+  margin: -2px 0 10px;
   color: #b9c9c4;
+  font-size: 12px;
   line-height: 1.5;
 }
-.lantern-aid button {
-  display: inline-flex;
-  width: auto;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 40px;
-  background: none;
-  color: #efd197;
-  padding: 2px 0;
-}
-.lantern-aid button:hover,
-.lantern-aid button[aria-expanded='true'] {
-  color: white;
-  text-decoration: underline;
-}
-.lantern-aid p,
 .crew-reward {
   color: #abe1cd;
   margin: 6px 0;

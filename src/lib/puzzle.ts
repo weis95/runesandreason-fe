@@ -96,11 +96,20 @@ export function splice(strip: string[], draft: number[]) {
   }
   return pieces;
 }
-export function truth(moves: number[]) {
-  const op = (a: number, b: number, n: number) => (n === 0 ? a & b : n === 1 ? a | b : a ^ b);
+function op(a: number, b: number, n: number) {
+  return n === 0 ? a & b : n === 1 ? a | b : a ^ b;
+}
+
+export function logicPair(pair: 0 | 1, operator: number) {
   return Array.from({ length: 8 }, (_, i) =>
-    op(op(i >> 2, (i >> 1) & 1, moves[0]), op((i >> 1) & 1, i & 1, moves[1]), moves[2]),
+    op((i >> (2 - pair)) & 1, (i >> (1 - pair)) & 1, operator),
   );
+}
+
+export function truth(moves: number[]) {
+  const left = logicPair(0, moves[0]);
+  const right = logicPair(1, moves[1]);
+  return left.map((v, i) => op(v, right[i], moves[2]));
 }
 export function covers(m: number[]) {
   const top = 4 * (m[1] ?? 0) + (m[0] ?? 0),

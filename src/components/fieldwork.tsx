@@ -4,8 +4,8 @@ import './fieldwork.css';
 import { Instruments } from './instruments';
 import { PrintingPress, Sluice } from './workshop-tools';
 
-import { Skiff, Valley } from './river-art';
-export { Skiff, Valley };
+import { Lantern, Skiff, Valley } from './river-art';
+
 const centers = [
   [69, 56],
   [201, 48],
@@ -153,7 +153,7 @@ export function FieldGame({ scene, field: f, draft: d, edit }: FProps) {
     return (
       <section className="machine">
         <svg viewBox="0 0 400 180" role="img" aria-label={f.legend}>
-          <Valley night={f.style === 'scale'} />
+          <Valley night={f.style === 'scale'} height={180} shaded />
           {pendulum ? (
             <g>
               <path d="M37 68Q200 260 363 68" fill="none" stroke="#f6ce89" strokeWidth="2" />
@@ -347,7 +347,7 @@ export function FieldGame({ scene, field: f, draft: d, edit }: FProps) {
         >
           {trace ? (
             <g>
-              <Valley night />
+              <Valley night shaded />
               <path d="M32 109H368" stroke="#fddc98" strokeWidth="3" />
               {f.sites.map(([label], i) => (
                 <g
@@ -363,7 +363,7 @@ export function FieldGame({ scene, field: f, draft: d, edit }: FProps) {
                   </text>
                 </g>
               ))}
-              <Skiff x={32 + (idx * 336) / (f.sites.length - 1)} y={90} />
+              <Skiff x={32 + (idx * 336) / (f.sites.length - 1)} y={97} />
             </g>
           ) : (
             <>
@@ -493,7 +493,17 @@ export function FieldGame({ scene, field: f, draft: d, edit }: FProps) {
             if (near >= 0) place(near);
           }}
         >
-          <Valley night={!!f.alarm && d.length >= f.alarm[0]} />
+          <image
+            width="400"
+            height="180"
+            preserveAspectRatio="xMidYMid slice"
+            href="/art/river/blackwater.webp"
+          />
+          <rect
+            width="400"
+            height="180"
+            fill={f.alarm && d.length >= f.alarm[0] ? '#4d170b77' : '#09101433'}
+          />
           <polyline
             points={'136,103 ' + d.map((i) => centers[i].join(',')).join(' ')}
             stroke="#f2d89d"
@@ -501,7 +511,13 @@ export function FieldGame({ scene, field: f, draft: d, edit }: FProps) {
             strokeDasharray="4 4"
             fill="none"
           />
-          <Skiff x={sail?.[0] ?? x} y={sail?.[1] ?? y} scale={0.85} />
+          <g
+            className="pilot-boat"
+            data-dragging={!!sail}
+            style={{ transform: `translate(${sail?.[0] ?? x}px,${sail?.[1] ?? y}px)` }}
+          >
+            <image href="/art/river/ferry.webp" x="-26" y="-9" width="52" height="18" />
+          </g>
         </svg>
         {f.sites.map(([label], i) => (
           <button
@@ -585,10 +601,8 @@ export function Signal({ board: b, draft: d }: { board: Incident; draft: number[
       : '';
   return (
     <div className="signal-scene">
-      <svg viewBox="0 0 400 115" aria-hidden="true">
-        <g transform="translate(0 -14)">
-          <Valley night={!on} />
-        </g>
+      <svg viewBox="0 0 400 136" aria-hidden="true">
+        <Valley night={!on} shaded={!!reading || b.kind === 'hearing' || b.kind === 'ward'} />
         {reading ? (
           <g>
             {reading.map((v, i) => (
@@ -633,8 +647,7 @@ export function Signal({ board: b, draft: d }: { board: Incident; draft: number[
                 }}
                 className="skiff"
               >
-                <circle cy="-12" r="6" fill="#f3d9ac" />
-                <path d="M-9 5Q-6 -19 6 -5L10 5Z" fill={n && gate ? '#9ae2c1' : '#eb9b64'} />
+                <Lantern x={0} y={-8} lit={!!n && gate} />
                 <text textAnchor="middle" y="20">
                   {c[0].split(' ')[0]}
                 </text>
@@ -643,8 +656,8 @@ export function Signal({ board: b, draft: d }: { board: Incident; draft: number[
           })
         ) : (
           <>
-            <path d="M34 93Q200 54 364 93" stroke="#fce4b5" strokeDasharray="4 4" fill="none" />
-            <Skiff x={34 + 330 * amount} y={93 - 19 * Math.sin(Math.PI * amount)} />
+            <path d="M34 118Q200 92 364 118" stroke="#fce4b5" strokeDasharray="4 4" fill="none" />
+            <Skiff x={34 + 330 * amount} y={118 - 13 * Math.sin(Math.PI * amount)} />
             {Array.from({ length: total }, (_, i) => (
               <circle
                 cx={142 + (116 * (i + 1)) / (total + 1)}

@@ -59,7 +59,7 @@ const originalNodes = [
     minutes: 5,
     requires: [0],
     description:
-      'Inspect three dispatches and stop a borrowed seal from giving orders to the watch.',
+      'Compare three seals, check what each sender can do and decide what reaches the watch.',
   },
   {
     title: 'The Crypt of Keys',
@@ -181,31 +181,32 @@ export interface Lesson {
 export const freeLessons = [
   {
     evidence: '“Row,” says the bell. Mara grabs your sleeve. “My mother’s on that boat.”',
-    instruction: 'The river is in summer flood. Find out why the bell sent her into it.',
+    instruction:
+      'It’s summer and the river is flooding. Rebuild how the bell reached its answer, then test a safer rule.',
     lesson:
       'The bell followed the winter charter faithfully. Its trace exposed a retrieval error. Changing the source fixed the crossing without changing the model.',
   },
   {
     evidence: 'The watch has two messages to send. As the lantern burns, the wax melts.',
     instruction:
-      'Pack a current observation and a rule for each crossing. Stay within the word limit.',
+      'Pick two slips for each tide. Say what the river is doing now and what the crew should do. Stay within the word limit. You can leave words unused.',
     lesson:
       'You kept the current condition and the rule that changed the decision. A context window limits what the model can see. Here you counted words. Real models count tokens.',
   },
   {
     evidence: 'Six pilgrims. Three bells. One reef hidden by the mist.',
     instruction:
-      'Trust the East Watch at the current tide. The first unblocked report sets the route. Each ward takes one seat.',
+      'Bring six people home in three crossings. Read from the top. The first unblocked report must be from the East Watch at this tide. Each ward takes one seat.',
     lesson:
       'You filtered by source and freshness. A reliable report could still be wrong for this tide. Changing which records reached the bell changed its course.',
   },
   {
     evidence:
-      'The Prior’s crest gleams on three messages. One is forged. Another asks for more than its signer can grant.',
+      '“We nearly opened the treasury on the strength of a letter,” says Mara. “Will you check the morning post?”',
     instruction:
-      'Read the register. File genuine observations, quarantine forgeries and refuse unauthorized commands.',
+      'Inspect each seal, then check the sender’s duties. If the seal fails, set the whole message aside. You can revise your choices before sending.',
     lesson:
-      'A signature establishes provenance. An authentic crew report still has no authority to issue orders. Keep retrieved text separate from the instructions an agent may follow.',
+      'The watch files the flood report. The forged request never reaches the archive. The clerk’s attendance record stands, but the treasury stays locked. A real signature tells you who sent a message. You still need to check what they can authorize.',
   },
 ] as const;
 export const guestSolutions = [

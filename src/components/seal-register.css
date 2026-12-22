@@ -57,3 +57,114 @@
   color: #e1cba5;
   font-size: 14px;
 }
+
+.under-light strong {
+  color: #efd3a0;
+  font: 18px/1.3 var(--serif);
+}
+.under-light output[data-mismatch='true'] {
+  color: #ffb1a1;
+}
+.under-light button {
+  margin-top: 6px;
+  border-radius: 4px;
+}
+.dispatch-rulings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr));
+  gap: 8px;
+}
+.dispatch-rulings button {
+  padding: 12px;
+  background: #161d1e;
+  color: #f2e7d2;
+  text-align: left;
+  line-height: 1.35;
+  border: 1px solid #736146;
+}
+.dispatch-rulings button:hover,
+.under-light button:hover {
+  border-color: #efcf98;
+}
+.dispatch-rulings button[aria-pressed='true'] {
+  border-color: #9fd5c3;
+  background: #1e3836;
+}
+.dispatch-rulings small {
+  display: block;
+  margin-top: 6px;
+  color: #c1cbc6;
+}
+.ritual .dispatch-note {
+  color: #bcdacf;
+  font-size: 14px;
+  margin: 10px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .seal-match {
+    animation: register-light 0.35s ease-out 0.25s backwards;
+  }
+  @keyframes register-light {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+@media (max-width: 480px) {
+  .campaign .under-light {
+    padding: 10px 7px;
+    gap: 8px;
+    grid-template-columns: minmax(88px, 40%) minmax(0, 1fr);
+  }
+  .under-light button {
+    font-size: 14px;
+  }
+}
+
+.dispatch-ledger {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+.dispatch-ledger button {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 46px;
+  text-align: left;
+  padding: 6px 10px;
+  background: #141a1c;
+  border: 1px solid #494b44;
+  line-height: 1.3;
+}
+.dispatch-ledger button[aria-pressed='true'] {
+  background: linear-gradient(110deg, #423525, #252323);
+  border-color: #ddb679;
+  box-shadow: inset 3px 0 #ddb679;
+}
+.dispatch-ledger span {
+  color: #ecd3a1;
+  grid-row: 1 / -1;
+}
+.dispatch-ledger strong {
+  font: 16px/1.3 var(--serif);
+  color: #f6eddc;
+}
+.dispatch-ledger small {
+  color: #b7cfc9;
+  font-size: 13px;
+}
+@media (max-width: 610px) {
+  .dispatch-ledger button {
+    grid-template-columns: 20px 1fr;
+  }
+  .dispatch-ledger small {
+    grid-column: 2;
+  }
+  .dispatch-ledger span {
+    grid-row: span 2;
+  }
+}

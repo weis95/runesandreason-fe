@@ -24,20 +24,11 @@
   stroke-width: 3px;
   paint-order: stroke;
 }
-.skiff {
+.incident .skiff:not(.river-skiff) {
   transition: transform 0.65s cubic-bezier(0.15, 0.72, 0.24, 1);
 }
 .reading-beam {
   transition: width 0.6s ease;
-}
-.waterline {
-  animation: drift 4s ease-in-out infinite alternate;
-}
-@keyframes drift {
-  to {
-    transform: translateX(12px);
-    opacity: 0.2;
-  }
 }
 .threads {
   position: relative;
@@ -190,12 +181,11 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .skiff,
+  .incident .skiff:not(.river-skiff),
   .reading-beam {
     transition: none;
   }
-  .threads .electric,
-  .waterline {
+  .threads .electric {
     animation: none;
   }
 }
@@ -217,11 +207,11 @@
   font-weight: 650;
 }
 .first-bell .drifting {
-  animation: adrift 6s ease-in-out infinite alternate;
+  animation: adrift 12s ease-in-out infinite alternate;
 }
 @keyframes adrift {
   to {
-    transform: translate(65px, -7px);
+    transform: translate(42px, -3px);
   }
 }
 .passengers,

@@ -4,7 +4,9 @@
   --glow: #a0e3ce;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  background: radial-gradient(ellipse at 70% 20%, #2b4240, #101d24 80%);
+  background:
+    linear-gradient(160deg, #14221f4d, #0d1416a6),
+    #171919 url('/art/river/astrolabe.webp') center / cover;
   border-block: 1px solid var(--frame);
   gap: 10px;
   padding: 12px;
@@ -114,7 +116,7 @@
   fill: #282620;
   font-size: 17px;
 }
-.instrument svg {
+.instrument svg:not(svg svg) {
   width: 100%;
   display: block;
   max-height: 300px;
@@ -144,6 +146,11 @@
   touch-action: none;
   user-select: none;
   max-width: 260px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ice-grid .expedition-marker {
+    transition: transform 0.32s ease-in-out;
+  }
 }
 .ice-grid > div {
   display: grid;

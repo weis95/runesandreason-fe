@@ -172,7 +172,7 @@ export function Sluice({ field, draft, edit }: Controls & { field: Wheel }) {
               ‹
             </button>
             <svg viewBox="0 0 48 48" aria-hidden="true">
-              <circle r="19" cx="24" cy="24" fill="#163034" stroke="#ad9374" strokeWidth="4" />
+              <image href="/art/river/dial.webp" width="48" height="48" />
               <g
                 style={{
                   transform:

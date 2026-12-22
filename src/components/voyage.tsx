@@ -11,11 +11,12 @@ import {
 } from '@/lib/voyage';
 import { topicBridges } from '@/lib/world-tree';
 import { useState } from 'react';
-import { Skiff, Valley } from './fieldwork';
 import { IncidentBoard } from './incident-board';
+import { Fire } from './instrument-art';
 import { Keepsake } from './keepsake';
 import { BellTower, LandingBook, SignalDrums, ThrowLine } from './last-watch';
 import { NightDuty } from './night-watch';
+import { Lantern, Skiff, Valley } from './river-art';
 import { Sigil } from './sigil';
 import './voyage.css';
 
@@ -150,6 +151,14 @@ function Landing({ onInspect }: { onInspect: () => void }) {
         {Array.from({ length: 6 }, (_, i) => (
           <g key={i} transform={'translate(' + (12 + 63 * i) + ' 0)'}>
             <path fill={i % 2 ? '#704938' : '#865e43'} stroke="#312820" d="M0 50h60v100H0Z" />
+            <image
+              href="/art/river/astrolabe.webp"
+              width="60"
+              height="100"
+              y="50"
+              preserveAspectRatio="xMidYMid slice"
+              opacity=".29"
+            />
             {i < 5 ? (
               [0, 1, 2].map((j) => (
                 <g
@@ -176,7 +185,14 @@ function Landing({ onInspect }: { onInspect: () => void }) {
           </g>
         ))}
         <g style={{ transform: 'translateX(' + light + '%)' }}>
-          <rect width="400" height="150" fill="#b99768" />
+          <rect width="400" height="150" fill="#dfbe88" />
+          <image
+            href="/art/river/astrolabe.webp"
+            width="400"
+            height="150"
+            opacity=".18"
+            preserveAspectRatio="none"
+          />
           <path stroke="#6b4c37" fill="none" strokeWidth="2" d="M20 30H380M20 86H380M20 126H380" />
           {Array.from({ length: 6 }, (_, i) => (
             <g key={i} transform={'translate(' + (41 + i * 63) + ' 56)'}>
@@ -606,7 +622,7 @@ function Soundings({ r }: { r: Rescue }) {
       aria-label="River chart with three distress calls"
       role="img"
     >
-      <path d="M0 0H580V194H0Z" fill="#141e20" />
+      <image href="/art/river/astrolabe.webp" width="580" height="194" preserveAspectRatio="none" />
       <path
         d="M-5 96Q64 39 134 50T239 27Q325 1 373 39T590 35 M-5 123Q100 77 176 95T312 54Q362 31 405 100T590 85 M-5 157Q80 82 213 130T269 202 M353 197Q415 152 590 156"
         stroke="#997c5042"
@@ -669,10 +685,12 @@ function Soundings({ r }: { r: Rescue }) {
 
 function RiverWork({
   work,
+  cost,
   busy,
   send,
 }: {
   work: NonNullable<NonNullable<Rescue['river']>['work']>;
+  cost?: number;
   busy: boolean;
   send: Controls['send'];
 }) {
@@ -683,6 +701,13 @@ function RiverWork({
     <fieldset className="incident" disabled={busy}>
       <h4>{work.title}</h4>
       <p>{work.task}</p>
+      {cost !== undefined && (
+        <small>
+          {cost === 0
+            ? 'This order costs no time.'
+            : 'Order cost · ' + cost + (cost === 1 ? ' beat' : ' beats')}
+        </small>
+      )}
       {f.device === 'tow' ? (
         <ThrowLine bank={f.bank} moves={moves} edit={edit} />
       ) : f.device === 'relay' ? (
@@ -729,11 +754,54 @@ function VerifyLanding({ r, send, busy }: { r: Rescue; send: Controls['send']; b
     </fieldset>
   );
 }
+const channels = ['listenMill', 'listenHill', 'listenReed'];
+
+function rescueGoal(r: Rescue) {
+  const river = r.river;
+  if (r.ending)
+    return 'Mara’s mother steps onto the dock. The bell you repaired at Blackwater sounds a second time.';
+  if (r.lost)
+    return 'Read the last entry in the log. Rewind the last order to try another choice, or restart the tide to change your plan.';
+  if (!river)
+    return 'Reach both districts before dark. The tide advances only when you give an order.';
+  if (river.work?.key === 'divert')
+    return 'An empty boat is drifting away. Check the witness and the sighting, then cast a line to the boat.';
+  if (!river.heard) {
+    const heard = channels.filter((key) => r.turns.includes(key)).length;
+    return (
+      'Calls heard · ' +
+      heard +
+      ' of 3. Bring both districts home before dark. Select each fire and listen for today’s seal. Listening takes no time.'
+    );
+  }
+  if (!river.resolved)
+    return 'Two messages claim call 72. Compare their seals with today’s mark and choose a landing.';
+  if (river.receipts)
+    return 'Both boats have landed. Read the returns and find one witness for each boat before closing the log.';
+  if (river.night)
+    return river.night.kind === 'hearth'
+      ? 'Keep the school warm through four watches. Leave enough time for the final count.'
+      : 'Guide the lifeline through four gaps. Leave enough time for the final count.';
+  if (river.dilemma)
+    return river.tow
+      ? 'One seat remains. Decide who takes it or spend supplies to tow both groups.'
+      : 'One seat remains. Decide who takes it before sending the second boat.';
+  if (river.work?.key === 'repair')
+    return 'The warning cannot reach the second landing yet. Repair the signal below, then relay it to the crew.';
+  const available = (key: string) => r.actions.some((a) => a.key === key);
+  if (available('survey') || available('scout'))
+    return 'Check the village names before sending a warning. Plan one boat for each district and save time for the return.';
+  if (available('signal'))
+    return 'Relay the landing warning to open the route to Greywake. Check the time before giving another order.';
+  if (r.boats === 2)
+    return 'Choose which district gets the first boat. Check the crew shortages and the cost of the night watch.';
+  return 'Reach the other district. Keep time for the crew to return and for the final count.';
+}
+
 function FinalRescue({ v, busy, send, r }: Controls & { r: Rescue }) {
   const order = (key: string) => send({ type: 'rescue', key });
   const [call, listen] = useState<number>();
   const river = r.river;
-  const channels = ['listenMill', 'listenHill', 'listenReed'];
   function tune(i: number) {
     listen(i);
     if (r.actions.some((a) => a.key === channels[i])) order(channels[i]);
@@ -763,37 +831,45 @@ function FinalRescue({ v, busy, send, r }: Controls & { r: Rescue }) {
   return (
     <section className="rescue">
       <h3>{r.ending ?? (r.lost ? 'The eighth fire still burns' : 'The seventh bell')}</h3>
-      <p>
-        {r.ending
-          ? 'Mara’s mother steps onto the dock. The bell you repaired at Blackwater sounds a second time.'
-          : 'Reach both districts before dark. The tide advances only when you give an order.'}
-      </p>
+      <p role="status">{rescueGoal(r)}</p>
       {river ? (
         <>
           <div className="radio-chart" data-drifting={river.work?.key === 'divert'}>
             <svg
               viewBox="0 0 400 180"
-              aria-label="River with two rescue boats and three signal fires"
+              aria-label={
+                r.ending
+                  ? 'The rescue boats return to the lit shore'
+                  : 'River with two rescue boats and three signal fires'
+              }
               role="img"
             >
-              <Valley night={r.used > r.budget / 2} />
+              <Valley
+                night={r.ending ? r.ending !== 'Eight lights at dawn' : r.used > r.budget / 2}
+                height={180}
+              />
               <path
-                d="M168 151Q111 96 53 89 M224 149Q270 95 337 84"
+                d="M168 151Q111 110 53 113 M224 149Q270 111 337 113"
                 stroke="#fdd098"
                 strokeDasharray="4 5"
                 fill="none"
               />
               {!r.ending &&
                 [63, 200, 336].map((x, i) => (
-                  <g key={x} transform={'translate(' + x + ' 96)'}>
-                    <ellipse
-                      rx="18"
-                      ry="14"
-                      className={r.turns.includes(channels[i]) ? 'lit' : 'listening'}
-                      fill="#fcb754"
-                    />
-                    <path d="M-6 2Q-8 -5 1 -18Q2 -9 6 -5Q10 7 0 8Q-4 8 -6 2Z" fill="#ffd26b" />
-                    <path d="M-8 9H8" stroke="#261f16" strokeWidth="4" />
+                  <g key={x} transform={'translate(' + x + ' 104)'}>
+                    <path d="M-10 0Q-7 6 0 6T10 0Z" fill="#2a1d15" stroke="#b48b59" />
+                    <path d="M-8 2H8M-5 4H5" stroke="#795330" />
+                    <g className={r.turns.includes(channels[i]) ? 'lit' : 'listening'}>
+                      <Fire width={32} height={30} />
+                      <path
+                        className="lamp-reflection"
+                        d="M-7 7h9m2 0h3m-10 2h8m-11 2h4m-1 3h7m-2 2h-4"
+                        stroke="#ffd394"
+                        fill="none"
+                        strokeWidth=".7"
+                      />
+                    </g>
+                    <path d="M-11 0Q0 1 11 0" fill="none" stroke="#efb767" strokeWidth="1.25" />
                   </g>
                 ))}
               {r.ending &&
@@ -802,11 +878,15 @@ function FinalRescue({ v, busy, send, r }: Controls & { r: Rescue }) {
                   (_, i) => (
                     <g
                       key={i}
-                      transform={'translate(' + (24 + 48 * i) + ' ' + (i % 2 ? 108 : 90) + ')'}
+                      transform={'translate(' + (24 + 48 * i) + ' ' + (i % 2 ? 110 : 98) + ')'}
                     >
-                      <circle r="14" fill="#ffd773" opacity=".23" />
-                      <rect x="-4" y="-7" width="8" height="11" fill="#ffdd8a" stroke="#563920" />
-                      <path d="M0 8v14" stroke="#ffe8a6" strokeWidth="4" opacity=".5" />
+                      <Lantern x={0} y={0} scale={0.92} />
+                      <path
+                        className="lamp-reflection"
+                        d="M-4 14h10m-9 3h7m-6 4h3m-2 2h3m-6 3h4"
+                        stroke="#ffda91"
+                        fill="none"
+                      />
                     </g>
                   ),
                 )}
@@ -832,11 +912,11 @@ function FinalRescue({ v, busy, send, r }: Controls & { r: Rescue }) {
               )}
               <Skiff
                 x={sent('mill') && !r.ending ? 56 : 164}
-                y={sent('mill') && !r.ending ? 95 : 150}
+                y={sent('mill') && !r.ending ? 123 : 150}
               />
               <Skiff
                 x={sent('grey') && !r.ending ? (river.bank === 'west' ? 210 : 334) : 230}
-                y={sent('grey') && !r.ending ? 99 : 152}
+                y={sent('grey') && !r.ending ? 123 : 152}
               />
             </svg>
             {!r.ending &&
@@ -848,17 +928,14 @@ function FinalRescue({ v, busy, send, r }: Controls & { r: Rescue }) {
                   key={name}
                   onClick={() => tune(i)}
                 >
-                  {name}
-                  {r.turns.includes(channels[i]) ? ' ✓' : ''}
+                  <span>
+                    {name}
+                    {r.turns.includes(channels[i]) ? ' ✓' : ''}
+                  </span>
                 </button>
               ))}
           </div>
-          {!river.resolved && !r.lost && (
-            <p>
-              Touch all three fires on the chart. Listen for today’s seal before plotting your
-              approach. Listening costs no time.
-            </p>
-          )}
+
           {selected !== undefined && r.turns.includes(channels[selected]) && !r.ending && (
             <p role="status" className="wire">
               {river.calls[selected].message}
@@ -943,7 +1020,7 @@ function FinalRescue({ v, busy, send, r }: Controls & { r: Rescue }) {
       )}
       {r.launchBy && !r.lost && (
         <p className="wire">
-          Reach the first landing by beat {r.launchBy}. The current will close the dock.
+          Reach the first landing by beat {r.launchBy}, including the trip. Only orders spend time.
         </p>
       )}
       <div className="tide-clock">
@@ -1020,7 +1097,14 @@ function FinalRescue({ v, busy, send, r }: Controls & { r: Rescue }) {
             </button>
           ))}
       </div>
-      {river?.work && <RiverWork key={river.work.key} work={river.work} {...{ send, busy }} />}
+      {river?.work && (
+        <RiverWork
+          key={river.work.key}
+          work={river.work}
+          cost={r.actions.find((a) => a.key === river.work?.key)?.cost}
+          {...{ send, busy }}
+        />
+      )}
       {river?.night && (
         <NightDuty key={river.night.kind} plan={river.night} {...{ r, send, busy }} />
       )}

@@ -1,6 +1,7 @@
 import { simulateWatch, type NightWatch } from '@/lib/night-watch';
 import type { Order, Rescue } from '@/lib/voyage';
 import { useState } from 'react';
+import { Furnace } from './instrument-art';
 import './night-watch.css';
 
 type Levels = ReturnType<typeof simulateWatch>['levels'];
@@ -10,29 +11,12 @@ const signed = (n: number) => (n > 0 ? '+' + n : String(n));
 function Hearth({ levels }: { levels: Levels }) {
   return (
     <svg viewBox="0 0 360 128" aria-hidden="true">
-      <rect width="360" height="128" rx="8" fill="#16222d" />
       {levels.map(({ at, ok }, i) => {
-        const h = Math.min(Math.max(0, at), 5) * 10;
         return (
-          <g transform={'translate(' + (45 + i * 90) + ' 82)'} key={i}>
-            <path
-              d="M-39 6V-39L0-66L39-39V6Z"
-              fill="#383130"
-              stroke={ok ? '#94ddbc' : '#b27567'}
-              strokeWidth={2}
-            />
-            <path d="M-30 6V-18a30 30 0 0 1 60 0V6Z" fill="#130f16" />
-            {h > 0 && (
-              <g transform={'scale(1 ' + h / 50 + ')'}>
-                <path
-                  d="M-16 0Q-25-10-12-34Q-10-20-4-29L4-51Q8-25 16-33Q30-9 16 0Z"
-                  fill={ok ? '#e38042' : '#fc5841'}
-                />
-                <path d="M-7 0Q-12-12 0-27Q1-12 7-14L9 0Z" fill="#ffe2a6" />
-              </g>
-            )}
-            <path d="M-19 0H19" stroke="#997555" strokeWidth="5" strokeLinecap="round" />
-            <text y="29" textAnchor="middle" fill={ok ? '#a4e7c7' : '#ffc2ad'} fontSize="14">
+          <g transform={'translate(' + (45 + i * 90) + ' 76)'} key={i}>
+            <Furnace size={74} heat={at / 5} />
+            <path d="M-31 13H31" stroke={ok ? '#83ceae' : '#dc8d72'} strokeWidth="1.5" />
+            <text y="34" textAnchor="middle" fill={ok ? '#a4e7c7' : '#ffc2ad'} fontSize="14">
               {at < 1 ? 'Out' : at > 4 ? 'Too hot' : !ok ? 'Cold' : 'Heat ' + at}
             </text>
           </g>
@@ -47,7 +31,6 @@ function Lifeline({ levels, plan }: { levels: Levels; plan: NightWatch }) {
   const y = (i: number) => 157 - i * 38;
   return (
     <svg viewBox="0 0 360 218" aria-hidden="true">
-      <rect width="360" height="218" rx="8" fill="#13242d" />
       {[0, 1, 2, 3, 4].map((v) => (
         <g key={v}>
           <text x={x(v)} y="23" textAnchor="middle" fill="#f3deb6">
@@ -126,7 +109,7 @@ export function NightDuty({
       <p>
         {heat
           ? 'Start at heat 2. Each log adds 2 before the wind takes its share. Keep heat between 1 and 4 after every watch. Finish at 2 or above.'
-          : 'Start at post 3. Rig from the bottom up. Wind and pull shift the rope together. Negative numbers pull left. Thread the green gaps and keep the last knot on its hook.'}
+          : 'Start at post 3. Rig from the bottom up. Wind and pull shift the rope together. Each step left (−) or right (+) from zero costs one pull. Thread the green gaps and keep the last knot on its hook.'}
       </p>
       {heat ? <Hearth levels={levels} /> : <Lifeline levels={levels} plan={plan} />}
       <output>

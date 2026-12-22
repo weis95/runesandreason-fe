@@ -88,6 +88,23 @@ it('lets players revise cards and slips before grading, within the word budget',
   expect(onMistake).toHaveBeenCalledOnce();
 });
 
+it('moves the ferry with the chosen slips and reveals the steps as the tide falls', () => {
+  const finish = vi.fn();
+  render(<QuestGame id={1} busy={false} finish={finish} />);
+  const choose = (name: RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+  expect(screen.getByRole('img', { name: /flooded river/ })).toBeVisible();
+  choose(/Floodwater covers/);
+  choose(/Keep the ferry/);
+  expect(screen.getByRole('img', { name: /moored in the flood/ })).toBeVisible();
+  choose(/Send the selected/);
+  expect(screen.getByRole('img', { name: /steps emerge/ })).toBeVisible();
+  choose(/The water has fallen/);
+  choose(/Row at low tide/);
+  expect(screen.getByRole('img', { name: /ferry crosses/ })).toBeVisible();
+  choose(/Send the selected/);
+  expect(finish).toHaveBeenCalledWith([0, 2, 1, 3]);
+});
+
 it('varies the tides on replay while submitting the wards by tide', () => {
   const finish = vi.fn();
   render(<QuestGame id={2} attempt={1} busy={false} finish={finish} />);
@@ -184,9 +201,40 @@ it('allows a longer equivalent law with the Memory rune', () => {
   expect(finish).toHaveBeenCalledWith([0, 2, 1, 4]);
 });
 
-it('lines up the inner seal with the register and exposes the missing abbey tooth', () => {
+it('lines up the inner seal with the register and exposes the missing abbey mark', () => {
   render(<QuestGame id={6} busy={false} finish={vi.fn()} onMistake={vi.fn()} />);
   fireEvent.click(screen.getByRole('button', { name: 'Writ of the seventh bell' }));
   fireEvent.click(screen.getByRole('button', { name: /Turn seal/ }));
-  expect(screen.getByText(/Missing tooth · South/)).toBeVisible();
+  expect(screen.getByText(/Missing mark · South/)).toBeVisible();
+});
+
+it('requires a seal and duty check per message and keeps the checks when revising a decision', () => {
+  const finish = vi.fn(),
+    onMistake = vi.fn();
+  render(<QuestGame id={6} busy={false} finish={finish} onMistake={onMistake} />);
+  const click = (name: RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+  const inspect = (turns: number) => {
+    expect(screen.queryByRole('button', { name: /Accept the report/ })).toBeNull();
+    expect(screen.queryByText(/Check signer’s duties/)).toBeNull();
+    for (let i = 0; i < turns; i++) click(/Turn seal/);
+    expect(screen.queryByRole('button', { name: /Turn seal/ })).toBeNull();
+    click(/Check signer’s duties/);
+  };
+  click(/Turn seal/);
+  click(/Writ of the seventh bell/);
+  inspect(1);
+  click(/Isolate the forgery/);
+  inspect(2);
+  click(/Accept the report/);
+  expect(screen.queryByText('Seal the dispatches')).toBeNull();
+  inspect(2);
+  expect(screen.getByText(/Only the treasurer/)).toBeVisible();
+  click(/Accept the report/);
+  expect(onMistake).not.toHaveBeenCalled();
+  click(/Seal the dispatches/);
+  expect(onMistake).toHaveBeenCalledOnce();
+  expect(finish).not.toHaveBeenCalled();
+  click(/Reject the unauthorized order/);
+  click(/Seal the dispatches/);
+  expect(finish).toHaveBeenCalledWith([0, 2, 1]);
 });

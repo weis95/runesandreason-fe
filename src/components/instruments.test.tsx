@@ -206,3 +206,44 @@ it('sounds the actual echo, then lets the keeper take a wrong strike back', () =
   tap('Strike 1');
   expect(screen.getByText(/The landing answers/)).toBeVisible();
 });
+
+it('shows intermediate decisions without selecting the final rule', () => {
+  const { container } = render(
+    <Play
+      work={{
+        device: 'work',
+        slots: 3,
+        puzzle: { mode: 'logic', sensors: ['Landing', 'Name', 'Witness'] },
+        goals: ['00000001', '00010011'],
+      }}
+    />,
+  );
+  const lines = () =>
+    Array.from(container.querySelectorAll('.logic-table > div'), (r) => r.textContent);
+  expect(screen.getByText(/either target.*eight columns/)).toBeVisible();
+  tap('A + B AND');
+  expect(lines()).toContain('A + B00000011');
+  expect(lines()).toContain('Out--------');
+  tap('B + C AND');
+  expect(lines()).toContain('B + C00010001');
+  expect(screen.queryByText(/reached/)).toBeNull();
+  tap('Combine OR');
+  expect(lines()).toContain('Out00010011');
+  expect(screen.getByText(/Ridge reached/)).toBeVisible();
+});
+
+it('labels numbered lamps consistently in the target and the live reading', () => {
+  const { container } = render(
+    <Play
+      work={{
+        device: 'work',
+        slots: 2,
+        puzzle: { mode: 'circuit', links: ['02', '13'], start: '00000' },
+        goals: ['10100'],
+      }}
+    />,
+  );
+  expect(screen.getByText('Target · Lamps on · 1, 3')).toBeVisible();
+  fireEvent.click(container.querySelector('[data-breaker="0"]')!);
+  expect(screen.getByText(/Reading · Lamps on · 1, 3 · Target reached/)).toBeVisible();
+});

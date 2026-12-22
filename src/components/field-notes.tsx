@@ -1,5 +1,6 @@
 import type { Incident } from '@/lib/incident';
 import { useState } from 'react';
+import { SignalFlag } from './instrument-art';
 
 type Observe = (values: number[]) => void;
 function Urn({
@@ -194,13 +195,15 @@ export function FieldNotes({
                 demo.directions[open] === 'East' ? 'translate(320 0) scale(-1 1)' : undefined
               }
             >
-              <path d="M0 50 L64 21 L127 43 L217 18 L320 48V60H0Z" fill="#46625a" />
-              <path d="M120 43 Q200 45 179 60H137Q163 50 120 43" fill="#91bfc9" />
-              <path d="M221 5V34" stroke="#f3d9ac" strokeWidth="2" />
-              <path
-                d="M222 5L257 10L222 19Z"
-                fill={demo.colors[open] === 'red' ? '#ff8b76' : '#74acff'}
+              <image
+                href="/art/river/moonrise.webp"
+                width="320"
+                height="60"
+                preserveAspectRatio="xMidYMid slice"
               />
+              <g transform="translate(229 12) scale(.66)">
+                <SignalFlag blue={demo.colors[open] !== 'red'} />
+              </g>
             </g>
           </svg>
         </div>

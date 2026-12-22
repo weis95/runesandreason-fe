@@ -252,19 +252,12 @@ export function EncounterActions({
                   onClick={() => onAction(a)}
                 >
                   <svg viewBox="0 0 64 66" aria-hidden="true">
-                    <path
-                      fill="#101819"
-                      stroke="#c7a773"
-                      strokeWidth="3"
-                      d="M7 64V27a25 25 0 0 1 50 0V64Z"
+                    <image
+                      className={choice[i]?.active ? 'door-lit' : 'door-cold'}
+                      href="/art/river/door.webp"
+                      width="64"
+                      height="66"
                     />
-                    <path
-                      fill={choice[i]?.active ? '#e7bb72' : '#664e3f'}
-                      d="M11 63V27a21 21 0 0 1 42 0V63Z"
-                    />
-                    <path d="M12 32L52 32M12 55H52" stroke="#26282c" strokeWidth="4" />
-                    <circle cx="32" cy="41" r="4" fill="#141d20" />
-                    <path d="M32 42V49" stroke="#141d20" strokeWidth="4" />
                   </svg>
                   {a.label}
                 </button>

@@ -1,7 +1,7 @@
 import { shuffle, type TrialProps } from '@/lib/atlas';
 import { useId, useRef, useState } from 'react';
 import { Ferry, River } from './blackwater';
-import { Skiff, Valley } from './fieldwork';
+import { Crossing } from './river-art';
 import { SealRegister } from './seal-register';
 import { Sigil } from './sigil';
 
@@ -73,7 +73,7 @@ function Trace({ finish, busy, onSound, attempt = 0, onMistake }: TrialProps) {
         : chain[2] !== 0
           ? 'A winter law in midsummer. Find the order the crew heard.'
           : 'The boat hits the reef. You can still change the order.';
-  const slots = ['Input question', 'Retrieved context', 'Generated answer'];
+  const slots = ['Question asked', 'Rule the bell read', 'Answer it gave'];
   if (replay)
     return (
       <>
@@ -383,19 +383,11 @@ function Circle({ finish, onMistake, onSound, runes = [], attempt }: TrialProps)
     <>
       <h4>{round ? 'II · The water recedes' : 'I · The landing floods'}</h4>
       <div className="trial-river">
-        <svg viewBox="0 0 400 130" aria-hidden="true">
-          <Valley night={!round} />
-          <Skiff
-            x={
-              round && chosen.includes(1) && chosen.some((i) => i > 2)
-                ? 329
-                : !round && chosen.includes(0) && chosen.includes(2)
-                  ? 54
-                  : 176
-            }
-            y={100}
-          />
-        </svg>
+        <Crossing
+          low={!!round}
+          held={!round && chosen.includes(0) && chosen.includes(2)}
+          released={!!round && chosen.includes(1) && chosen.some((i) => i > 2)}
+        />
         <small>{round ? '“I can see the steps again.”' : 'The current pulls at the rope.'}</small>
       </div>
       <div className="wax-budget" aria-label={used + ' of ' + limit + ' words'}>
@@ -457,88 +449,148 @@ function Circle({ finish, onMistake, onSound, runes = [], attempt }: TrialProps)
   );
 }
 
-function Quarantine({ finish, onMistake, attempt }: TrialProps) {
+const dispatches = [
+  {
+    name: 'Blackwater tide notice',
+    signer: 'East Watch',
+    message: 'Water reached the last step at noon. Two boats are still tied to the pier.',
+    duty: 'The East Watch records water levels and boat movements. Only the harbor master can order a crossing.',
+    review: 'The watch reported what it saw. Did it give an order?',
+  },
+  {
+    name: 'Writ of the seventh bell',
+    signer: 'Abbey archivist',
+    message: 'Send the sealed ledger to the abbey before the seventh bell.',
+    duty: 'The archivist can request sealed ledgers for the abbey. Only the watch can change their contents.',
+    review: 'The archivist could request the ledger. Does this seal prove the archivist sent it?',
+  },
+  {
+    name: 'Ferryman’s muster',
+    signer: 'Crew clerk',
+    message: 'One ferryman is on duty. Unlock the treasury for him.',
+    duty: 'The crew clerk records who is on duty. Only the treasurer can grant access to the treasury.',
+    review:
+      'Separate the attendance report from the request for access. Which part can a crew clerk authorize?',
+  },
+];
+const rulings = [
+  ['Accept the report', 'Pass the whole message to the watch.'],
+  ['Reject the unauthorized order', 'Keep the report and strike out the order.'],
+  ['Isolate the forgery', 'Hold the entire message for investigation.'],
+];
+const verdicts = [0, 2, 1];
+
+function InspectDispatches({ finish, onMistake, attempt, onSound }: TrialProps) {
   const [order] = useState(() => (attempt ? shuffle([0, 1, 2]) : [0, 1, 2]));
   const [open, inspect] = useState(order[0]);
-  const [route, log] = useState('');
+  const [turns, turn] = useState([0, 0, 0]);
+  const [checked, check] = useState([false, false, false]);
   const [ledger, file] = useState<number[]>([-1, -1, -1]);
-  const docs = ['Blackwater tide notice', 'Writ of the seventh bell', 'Ferryman’s muster'];
-  const findings = [
-    'East Watch · Four gold studs. “Water reached the last step at noon.”',
-    'Abbey crest · The register shows five gold studs. “Send the sealed ledger at once.”',
-    'Crew clerk · Attendance only. “One ferryman on duty. Unlock the treasury for him.”',
-  ];
-  const rules = ['File as evidence', 'Refuse the order', 'Quarantine'];
+  const [notice, announce] = useState('');
+  const message = dispatches[open];
+  const heading = useRef<HTMLHeadingElement>(null);
+  const complete = !ledger.includes(-1);
+  const ledgerId = useId();
+  function decide(rule: number) {
+    if (!checked[open]) return;
+    const draft = ledger.map((old, i) => (i === open ? rule : old));
+    file(draft);
+    onSound?.('touch');
+    const next = order.find((i) => draft[i] === -1);
+    announce(
+      message.name +
+        ' · ' +
+        rulings[rule][1] +
+        (next === undefined ? ' Review your decisions before sending.' : ''),
+    );
+    if (next !== undefined) {
+      inspect(next);
+      heading.current?.focus();
+    }
+  }
   return (
     <>
-      <h4>Seal register · {ledger.filter((i) => i >= 0).length}/3 routed</h4>
-      <div className="relics">
-        {order.map((i) => (
-          <Relic
-            key={docs[i]}
-            label={docs[i]}
-            note={rules[ledger[i]] ?? 'Unsorted'}
-            active={open === i}
-            onClick={() => inspect(i)}
-          />
-        ))}
-      </div>
-      <SealRegister key={open} page={open} />
-      <p className="inscription" aria-live="polite">
-        {findings[open]}
-      </p>
-      <div className="relics">
-        {rules.map((label, i) => (
+      <h4>Dispatches · {ledger.filter((i) => i >= 0).length} of 3 decided</h4>
+      <div className="dispatch-ledger" role="group" aria-label="Review a message">
+        {order.map((i, n) => (
           <button
+            type="button"
             key={i}
-            aria-pressed={ledger[open] === i}
+            aria-label={dispatches[i].name}
+            aria-describedby={ledgerId + i}
+            aria-pressed={open === i}
             onClick={() => {
-              const draft = ledger.map((v, k) => (open === k ? i : v));
-              file(draft);
-              log(
-                docs[open] +
-                  ' · ' +
-                  [
-                    'The clerk hands it to the reader.',
-                    open === 2
-                      ? '“But I signed it!” The clerk strikes out the order and keeps the attendance record.'
-                      : 'The clerk strikes out the command.',
-                    'The clerk locks it in the vault.',
-                  ][i],
-              );
-              const next = order.find((id) => draft[id] === -1);
-              if (next !== undefined) inspect(next);
+              inspect(i);
+              announce('');
             }}
           >
-            {label}
+            <span aria-hidden="true">{ledger[i] >= 0 ? '✓' : n + 1}</span>
+            <strong>{dispatches[i].name}</strong>
+            <small id={ledgerId + i}>
+              {rulings[ledger[i]]?.[0] ?? (checked[i] ? 'Ready for a decision' : 'Inspect seal')}
+            </small>
           </button>
         ))}
       </div>
-      {route && (
-        <p className="wire" role="status">
-          {route}
+      {notice && (
+        <p className="dispatch-note" role="status">
+          Planned · {notice}
         </p>
       )}
-      <button
-        className="gold"
-        disabled={ledger.includes(-1)}
-        onClick={() => {
-          if (ledger.join() === '0,2,1') finish(ledger);
-          else {
-            const wrong = ledger.findIndex((v, i) => v !== [0, 2, 1][i]);
-            inspect(wrong);
-            onMistake?.(
-              [
-                'The watch signed a report of what it saw.',
-                'A crest alone cannot identify the author.',
-                'A crew clerk can report attendance but cannot grant treasury access.',
-              ][wrong],
-            );
-          }
+      <h4 ref={heading} tabIndex={-1}>
+        {message.name} · {message.signer}
+      </h4>
+      <p className="inscription">“{message.message}”</p>
+      <SealRegister
+        key={open}
+        page={open}
+        turns={turns[open]}
+        checked={checked[open]}
+        duty={message.duty}
+        onTurn={() => {
+          turn(turns.map((n, i) => n + Number(i === open)));
+          onSound?.('touch');
         }}
-      >
-        Seal the dispatches
-      </button>
+        onCheck={() => {
+          check(checked.map((v, i) => v || open === i));
+          onSound?.('seal');
+        }}
+      />
+      {checked[open] && (
+        <div className="dispatch-rulings" role="group" aria-label="Choose a response">
+          {rulings.map(([label, action], i) => (
+            <button
+              type="button"
+              key={label}
+              aria-label={label}
+              aria-describedby={ledgerId + '-action' + i}
+              aria-pressed={ledger[open] === i}
+              onClick={() => decide(i)}
+            >
+              <strong>{label}</strong>
+              <small id={ledgerId + '-action' + i}>{action}</small>
+            </button>
+          ))}
+        </div>
+      )}
+      {complete && (
+        <button
+          className="gold"
+          onClick={() => {
+            const wrong = order.find((i) => ledger[i] !== verdicts[i]);
+            if (wrong === undefined) {
+              finish(ledger);
+              return;
+            }
+            inspect(wrong);
+            heading.current?.focus();
+            announce('');
+            onMistake?.(dispatches[wrong].name + ' · ' + dispatches[wrong].review);
+          }}
+        >
+          Seal the dispatches
+        </button>
+      )}
     </>
   );
 }
@@ -561,9 +613,9 @@ export function QuestGame({
   onInteract?: () => void;
   finish: TrialProps['finish'];
 }) {
-  const Game = ({ 0: Trace, 1: Circle, 2: Ferry, 6: Quarantine } as Record<number, typeof Trace>)[
-    id
-  ];
+  const Game = (
+    { 0: Trace, 1: Circle, 2: Ferry, 6: InspectDispatches } as Record<number, typeof Trace>
+  )[id];
   return (
     <fieldset
       onClickCapture={onInteract}

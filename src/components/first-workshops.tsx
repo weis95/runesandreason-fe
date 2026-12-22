@@ -1,6 +1,7 @@
 import type { Encounter } from '@/lib/atlas';
 import { useState } from 'react';
 import './first-workshops.css';
+import { Furnace } from './instrument-art';
 
 type Action = Encounter['actions'][number];
 type Props = { frame: Encounter; choices: Action[]; onAction: (a: Action) => void };
@@ -142,23 +143,9 @@ export function Sockets({ choices, frame, onAction }: Props) {
           >
             <svg viewBox="0 0 92 52" aria-hidden="true">
               {fire ? (
-                <>
-                  <path
-                    d="M7 48V25Q46-15 85 25V48Z"
-                    fill="#121d22"
-                    stroke="#a18258"
-                    strokeWidth="4"
-                  />
-                  {a && (
-                    <>
-                      <path
-                        d="M30 46Q18 32 36 21L39 30L49 7Q76 35 62 46Z"
-                        fill={a.label.startsWith('Ash') ? '#cbbbf1' : '#df8341'}
-                      />
-                      <path d="M39 46Q30 38 47 26L56 46Z" fill="#ffdb88" />
-                    </>
-                  )}
-                </>
+                <g transform="translate(46 45)">
+                  <Furnace size={50} heat={a ? 1 : 0} ash={a?.label.startsWith('Ash')} />
+                </g>
               ) : (
                 <>
                   <circle
@@ -212,7 +199,7 @@ export function Siege({
     <div className="siege-yard">
       <p>
         Light two hearths. Run the bell forward to test the queue before you commit. Tap a flame to
-        put it out.
+        put it out. Burning Ash will hide the crests at the gate.
       </p>
       <div className="fire-row">
         {choices.map((a, i) => (
@@ -225,22 +212,9 @@ export function Siege({
             disabled={a.disabled}
           >
             <svg viewBox="0 0 64 74" aria-hidden="true">
-              <path
-                d="M4 69V34Q4 5 32 5Q60 5 60 34V69Z"
-                fill="#121d22"
-                stroke="#a18258"
-                strokeWidth="4"
-              />
-              <path d="M10 62H54M11 68H53" stroke="#db954d" strokeWidth="3" />
-              {a.active && (
-                <g style={{ transform: 'translateY(' + (30 - furnaces[i].rate) * 0.65 + 'px)' }}>
-                  <path
-                    d="M13 57Q6 34 22 28Q20 36 26 39Q40 24 31 11Q60 33 49 57Z"
-                    fill={i === 4 ? '#b392f9' : '#e37b31'}
-                  />
-                  <path d="M23 57Q19 40 33 36Q32 42 39 40Q47 49 42 57Z" fill="#ffdb88" />
-                </g>
-              )}
+              <g transform="translate(32 62)">
+                <Furnace size={64} heat={a.active ? furnaces[i].rate / 30 : 0} ash={i === 4} />
+              </g>
             </svg>
             <b>{a.label.split(' · ')[0]}</b>
             <span>{furnaces[i].rate} / beat</span>

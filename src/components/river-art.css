@@ -1,0 +1,188 @@
+/* Keep interaction transforms on the outer group. Only the hull rides the swell. */
+.trial-river .river-skiff,
+.moor-line path {
+  transition:
+    transform 1.65s cubic-bezier(0.36, 0.1, 0.25, 1),
+    d 1.65s cubic-bezier(0.36, 0.1, 0.25, 1);
+}
+.river-skiff,
+.pilot-boat {
+  transition: transform 0.6s ease-in-out;
+}
+.pilot-boat[data-dragging='true'] {
+  transition: none;
+}
+.river-skiff,
+.river-valley,
+.lamp-lit,
+.lamp-cold {
+  pointer-events: none;
+  user-select: none;
+}
+.lamp-cold {
+  filter: saturate(0.28) brightness(0.53);
+}
+.lamp-lit {
+  filter: drop-shadow(0 0 3px #f7a444a6);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ebb {
+    animation: first-light 1.6s ease-in-out;
+  }
+  @keyframes first-light {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+.trial-river > svg,
+.first-bell > svg,
+.blackwater,
+.keepsake svg,
+.landing svg,
+.last-watch svg,
+.incident .signal-scene > svg {
+  background: #11191c;
+  box-shadow: 0 2px 6px #05080880;
+  outline: 1px solid #b0925c70;
+  outline-offset: -1px;
+}
+.trial-river > small {
+  display: block;
+  padding: 8px 0 2px;
+  color: #d5c9b2;
+  font: italic 15px/1.45 var(--serif);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skiff-pitch {
+    animation: swell 5.2s ease-in-out infinite;
+  }
+  .river-skiff:nth-child(even) .skiff-pitch {
+    animation-delay: -2.3s;
+  }
+  .river-valley[data-tide='flood'] ~ .river-skiff .skiff-pitch {
+    animation-duration: 3.5s;
+  }
+  .river-mist {
+    animation: fog-bank 18s ease-in-out infinite alternate;
+  }
+  .bow-wave {
+    animation: foam 2.8s ease-out infinite;
+  }
+  .lamp-reflection {
+    animation: shimmer 2.4s ease-in-out infinite alternate;
+  }
+  .river-glint {
+    animation: shimmer 3.9s ease-in-out infinite alternate;
+  }
+  .deck-light {
+    animation: wick 2.6s ease-in-out infinite alternate;
+  }
+  @keyframes swell {
+    0%,
+    100% {
+      transform: translateY(0.15px) rotate(0.6deg);
+    }
+    23% {
+      transform: translateY(-0.83px) rotate(-1.6deg);
+    }
+    47% {
+      transform: translateY(0.48px) rotate(0.2deg);
+    }
+    72% {
+      transform: translateY(-0.52px) rotate(1.45deg);
+    }
+  }
+  @keyframes wick {
+    0%,
+    68% {
+      opacity: 0.67;
+    }
+    27%,
+    81% {
+      opacity: 0.98;
+    }
+    35%,
+    100% {
+      opacity: 0.46;
+    }
+  }
+  @keyframes shimmer {
+    0% {
+      opacity: 0.15;
+      translate: -2px 0;
+    }
+    27% {
+      opacity: 0.63;
+    }
+    56% {
+      opacity: 0.06;
+      translate: 2.5px 1.6px;
+    }
+    78% {
+      opacity: 0.8;
+    }
+    100% {
+      opacity: 0.12;
+      translate: 0 2.2px;
+    }
+  }
+  @keyframes foam {
+    from {
+      opacity: 0;
+      transform: translate(1px, -1px);
+    }
+    23% {
+      opacity: 0.8;
+    }
+    to {
+      opacity: 0;
+      transform: translate(-5px, 1.9px);
+    }
+  }
+  @keyframes fog-bank {
+    from {
+      transform: translateX(-22px);
+      opacity: 0.2;
+    }
+    to {
+      transform: translateX(21px);
+      opacity: 0.86;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pilot-boat,
+  .moor-line path,
+  .trial-river .river-skiff,
+  .river-skiff {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ferry-current {
+    animation: ferry-course 2.4s linear infinite;
+  }
+  .reef-impact {
+    animation: reef-impact 1.45s ease-out infinite;
+  }
+  @keyframes ferry-course {
+    to {
+      stroke-dashoffset: -22;
+    }
+  }
+  @keyframes reef-impact {
+    from {
+      opacity: 0.95;
+      transform: scale(0.6);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.4);
+    }
+  }
+}

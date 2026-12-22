@@ -323,6 +323,7 @@ it('records each signal once and lets a crew reread a call for free', () => {
     actions: [{ key: 'listenHill', label: 'Listen to the hill', cost: 0 }],
   };
   render(<VoyagePanel v={{ ...empty, finale }} done={[]} send={send} busy={false} />);
+  expect(screen.getByText(/Calls heard · 1 of 3/)).toBeVisible();
   fireEvent.click(button(/Mill/));
   expect(send).not.toHaveBeenCalled();
   expect(screen.getByText('Look for a seal.')).toBeVisible();
@@ -478,6 +479,7 @@ it('requires two visible landing records before the final count and sends both p
     actions: [{ key: 'count', label: 'Verify landings', cost: 2 }],
   };
   render(<VoyagePanel v={{ ...empty, finale }} done={[]} send={send} busy={false} />);
+  expect(screen.getByText(/one witness for each boat/)).toBeVisible();
   expect(button(/Verify landings/)).toBeDisabled();
   for (const n of ['Pilot', 'Teacher']) {
     fireEvent.click(button(n));
@@ -603,4 +605,61 @@ it('shows a flooded reservoir and lets the player redirect the flow', () => {
   fireEvent.click(button('Turn back · First'));
   fireEvent.click(button('Commit the plan'));
   expect(commit).toHaveBeenCalledWith([1, 0]);
+});
+
+it('explains an incomplete plan without spending a flare or revealing a solution', () => {
+  const examine = vi.fn(),
+    commit = vi.fn();
+  render(
+    <IncidentBoard
+      scene={{ board, index: 0, total: 1, prefix: [] }}
+      busy={false}
+      examine={examine}
+      commit={commit}
+      runes={[4]}
+    />,
+  );
+  fireEvent.click(screen.getByText('How to play'));
+  expect(screen.getByText(/in any order/)).toBeVisible();
+  fireEvent.click(button('Three'));
+  expect(screen.getByText('Selections still needed · 1')).toBeVisible();
+  expect(button(/Send the reading/)).toBeDisabled();
+  fireEvent.click(button('One'));
+  expect(screen.queryByText(/Selections still needed/)).toBeNull();
+  expect(button(/Send the reading/)).toBeEnabled();
+  expect(examine).not.toHaveBeenCalled();
+  expect(commit).not.toHaveBeenCalled();
+});
+
+it('guides a changing rescue without choosing a bank or a passenger for the player', () => {
+  const river = {
+    calls: [],
+    heard: true,
+    resolved: false,
+    dilemma: false,
+    keeper: 'Senn',
+    status: ['Left', 'Right'],
+    story: [],
+    tow: false,
+    school: false,
+    pilot: false,
+  };
+  const scene = (state: Partial<typeof river>, lost = false) => (
+    <VoyagePanel
+      v={{ ...empty, finale: { ...rescue, river: { ...river, ...state }, lost, actions: [] } }}
+      done={[]}
+      send={vi.fn()}
+      busy={false}
+    />
+  );
+  const view = render(scene({}));
+  expect(screen.getByText(/Two messages claim call 72/)).toBeVisible();
+  expect(screen.queryByText(/Calls heard/)).toBeNull();
+  view.rerender(scene({ resolved: true, dilemma: true, tow: true }));
+  expect(screen.getByText(/spend supplies to tow/)).toBeVisible();
+  view.rerender(scene({ resolved: true, dilemma: true, tow: false }));
+  expect(screen.getByText(/before sending the second boat/)).toBeVisible();
+  view.rerender(scene({}, true));
+  expect(screen.getByText(/Rewind the last order/)).toBeVisible();
+  expect(screen.queryByText(/Two messages claim/)).toBeNull();
 });

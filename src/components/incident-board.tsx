@@ -1,5 +1,6 @@
 import { hearing, schedule, type Incident, type Mission } from '@/lib/incident';
 import { recordWork } from '@/lib/puzzle';
+import { remainingStep, rulesFor } from '@/lib/quest-guidance';
 import { useEffect, useRef, useState } from 'react';
 import { FieldNotes } from './field-notes';
 import { FieldGame, Signal } from './fieldwork';
@@ -61,8 +62,11 @@ function Dispatch({
     <>
       <p>
         {stage
-          ? 'Choose the first ' + b.workers + ' calls. Start the shift to reveal incoming traffic.'
-          : 'Queue the remaining calls. A free worker immediately takes the next one.'}
+          ? 'Choose the first ' +
+            b.workers +
+            ' calls. Starting the shift locks them in and reveals new calls.'
+          : 'Queue the remaining calls. A free worker immediately takes the next one.'}{' '}
+        Finish every call by its deadline.
       </p>
       <div className="dispatch-chart">
         <header>
@@ -272,6 +276,9 @@ export function IncidentBoard(props: Props) {
   const active = other ? alt : scene.board;
   return (
     <>
+      <p className="plan-note">
+        Choose one approach. Either can work. Switching clears this draft.
+      </p>
       <div className="method-switch" role="group" aria-label="Choose a method">
         {[scene.board, alt].map((board, i) => (
           <button
@@ -353,6 +360,7 @@ function Workbench({ scene, busy, runes = [], onEdit, onSound, examine, commit }
   }, [scene.index]);
   const ready = complete(b, draft);
   const current = reading(b, draft);
+  const step = ready ? '' : remainingStep(b, draft);
   const demo = b.demonstration?.kind;
   const needed =
     demo === 'speaker' && !observed.length
@@ -429,6 +437,9 @@ function Workbench({ scene, busy, runes = [], onEdit, onSound, examine, commit }
       {scene.previous && <div className="last-signal">{scene.previous}</div>}
       {b.forecast && (
         <div className="signal-log">
+          {prediction === undefined && (
+            <p>Make a prediction, then test it. Your guess won’t cost a life or a flare.</p>
+          )}
           <strong>{b.forecast[0]}</strong>
           {prediction === undefined ? (
             <div className="order-rack">
@@ -448,6 +459,12 @@ function Workbench({ scene, busy, runes = [], onEdit, onSound, examine, commit }
       {(!b.forecast || prediction !== undefined) && (
         <>
           <p className="incident-task">{b.task}</p>
+          <details className="play-guide">
+            <summary>
+              How to play <span>Free · No flare</span>
+            </summary>
+            <p>{rulesFor(b)}</p>
+          </details>
           <Signal board={b} draft={draft} />
           {b.kind === 'field' && (
             <FieldGame scene={b.live} field={b.field} draft={draft} edit={edit} />
@@ -673,9 +690,11 @@ function Workbench({ scene, busy, runes = [], onEdit, onSound, examine, commit }
           {b.kind === 'compare' && (
             <>
               <p>
-                {b.maximize ? 'Maximize' : 'Minimize'} {b.units[0].toLowerCase()} with{' '}
-                {b.units[1].toLowerCase()} at most {b.limit}. Test two or more runs. The latest one
-                is your choice.
+                Compare at least two different runs. The last one you select counts.
+                <br />
+                {b.units[0]} · {b.maximize ? 'as high as possible' : 'as low as possible'}
+                <br />
+                {b.units[1]} · {b.limit} or less
               </p>
               {race ? (
                 <CostRace board={b} draft={draft} edit={edit} />
@@ -866,12 +885,17 @@ function Workbench({ scene, busy, runes = [], onEdit, onSound, examine, commit }
               {warning}
             </div>
           )}
+          {step && !needed && (
+            <p role="status" className="plan-note">
+              {step}
+            </p>
+          )}
           {needed && (
             <p className="rune-message" role="status">
               {needed}
             </p>
           )}
-          {!scene.alternative && b.prospects && (ready || b.kind === 'dispatch') && (
+          {!scene.alternative && b.prospects && (
             <div className="signal-log">
               <strong>
                 {scene.total > 1 && !scene.index ? 'Who stands watch' : 'What changes next'}
