@@ -306,12 +306,12 @@ export function QuestDebrief({ objective, lesson }: { objective: string; lesson:
       <h3 id="quest-result" ref={title} tabIndex={-1}>
         Quest completed
       </h3>
+      <h4>What you learned</h4>
+      <p>{lesson}</p>
       <p className="learning-goal">
         <strong>AI learning goal</strong>
         {objective}
       </p>
-      <h4>What you learned</h4>
-      <p>{lesson}</p>
     </section>
   );
 }

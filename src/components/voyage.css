@@ -86,6 +86,7 @@
   line-height: 1.6;
   padding: 10px 14px;
 }
+.voyage-result h4,
 .wire strong,
 .case-note h4,
 .guild-page h4 {
@@ -100,6 +101,7 @@
 }
 .voyage p,
 .decision p,
+.voyage-result p,
 .case-note p {
   font-size: 15px;
   line-height: 1.55;

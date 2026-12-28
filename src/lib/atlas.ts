@@ -5,123 +5,133 @@ const originalNodes = [
   {
     title: 'The Bell That Lied',
     skill: 'Model behavior',
-    objective: 'Follow a single answer back to the question and the evidence the model received.',
+    objective:
+      'Trace a bad answer back to the question, the rule the bell read and the order it gave.',
     minutes: 4,
     requires: [],
-    description: 'Rebuild the broken prophecy, then stop the ferryman from rowing into a flood.',
+    description:
+      'The bell says to row, but the river is in flood. Put the three clues in order, then test a safer rule at both tides.',
   },
   {
     title: 'The Wax Circle',
     skill: 'Context windows',
-    objective: 'Fit the facts needed for a decision inside a limited context window.',
+    objective: 'Decide which details an AI needs to answer when space is limited.',
     minutes: 5,
     requires: [0],
-    description: 'Carry two warnings across the marsh. The wax shrinks with every crossing.',
+    description:
+      'The watch can send only two slips at a time. Tell the crew what the water is doing and how to respond before the wax runs out.',
   },
   {
     title: 'The Blackwater Ferry',
     skill: 'Retrieval',
-    objective: 'Control which report reaches the oracle by filtering on tide and authority.',
+    objective: 'Check who wrote a report and whether it still applies before you rely on it.',
     minutes: 5,
     requires: [0],
-    description: 'Bring six pilgrims home in three crossings. Every ward takes a passenger seat.',
+    description:
+      'Six people need a ride home. On each crossing, block misleading reports without giving up too many passenger seats.',
   },
   {
     title: 'The Ossuary Index',
     skill: 'Retrieval quality',
-    objective: 'Use filtering and ranking to choose the evidence a model will receive.',
+    objective: 'Remove outdated sources and bring the most relevant ones to the top of a search.',
     minutes: 5,
     requires: [1, 2],
     description:
-      'Rebuild a trail through the broken index, then put the right two laws on the stand.',
+      'The ferry rules are scattered across the archive. Follow the links to the flood law, then choose which two tablets the reader sees.',
   },
   {
     title: 'The Vigil of Ash',
     skill: 'Evaluation',
-    objective: 'Build an evaluation set that includes rare conditions and cases that need review.',
+    objective: 'Weigh the cost of each kind of mistake and test cases the watch rarely sees.',
     minutes: 5,
     requires: [1, 2],
-    description: 'Tune the alarm and spend three candles on cases the watch has never seen.',
+    description:
+      'The watch tested the gate only on dry nights. Set the alarm to waste as few embers as possible, then spend three candles testing what it missed.',
   },
   {
     title: 'The Hollow Prior',
     skill: 'Boss battle',
-    objective: 'Defend an oracle against false evidence, overload and a misleading crest.',
+    objective:
+      'See how the evidence, the workload and the checks at the gate all affect a decision.',
     minutes: 10,
     requires: [3, 4, 7],
     description:
-      'Break three seals. Purge the archive, hold the siege and turn the gate against its master.',
+      'The Prior wants to slip through the gate. Secure the records, handle a rush of requests and choose two checks that expose him.',
   },
   {
     title: 'The Counterfeit Sigil',
     skill: 'Cybersecurity · provenance',
-    objective: 'Check where a document came from and what authority its words carry.',
+    objective: 'Check who sent a message and whether that person has permission to give the order.',
     minutes: 5,
     requires: [0],
     description:
-      'Compare three seals, check what each sender can do and decide what reaches the watch.',
+      'Three messages arrive at the watch. Compare each seal with the official copy, then decide which reports to file and which orders to refuse.',
   },
   {
     title: 'The Crypt of Keys',
     skill: 'Cybersecurity · least privilege',
-    objective: 'Grant the least access a tool needs and verify which actions it can take.',
+    objective:
+      'Give a tool only the permissions its job requires. Check what it can do and what stays blocked.',
     minutes: 5,
     requires: [6],
     description:
-      'Drain the flooded crypt, then give your bone scribe just enough power for its errand.',
+      'The crypt is flooding. Pick two keys to clear a way out, then test what the scribe can do with the keys for its next errand.',
   },
   {
     title: 'The Apprentice Mirror',
     skill: 'Training and generalization',
-    objective: 'Test whether a model can generalize to fresh examples.',
+    objective: 'Test whether a model can use what it learned on new examples.',
     minutes: 4,
     requires: [5],
     description:
-      'Senn gives the mirror three oaths. Will it recognize a voice from beyond the forge?',
+      'The mirror knows every oath in its book, yet it mistakes Senn for the ferryman. Help it recognize people it has never heard before.',
   },
   {
     title: 'The Split Inscription',
     skill: 'Tokens and attention',
-    objective: 'Use the model’s tokenizer to measure context use.',
+    objective: 'Count the pieces of text a model reads to see how much room is left for its reply.',
     minutes: 4,
     requires: [1],
-    description: 'Cram the lookout’s warning into the space left on a wax seal. Every cut counts.',
+    description:
+      'The lookout’s warning must fit on a small seal. Break the text into pieces that the seal can hold without losing any letters.',
   },
   {
     title: 'The Nameless Passage',
     skill: 'Embeddings and RAG',
-    objective: 'Retrieve a paraphrased source and check whether it governs the case.',
+    objective:
+      'Find sources that use different words for the same idea, then check whether they apply.',
     minutes: 4,
     requires: [3],
     description:
-      'Mara needs the rule for her boat. The archive has filed it under a different name.',
+      'Mara asks about her boat. The archive calls it a ferry. Trace the connection and find the flood rule that applies to her crossing.',
   },
   {
     title: 'The Queue of Lanterns',
     skill: 'Inference infrastructure',
-    objective: 'Separate queue delay from the model’s work when investigating time to first token.',
+    objective: 'Find out how much time a request spends waiting before a worker even starts.',
     minutes: 4,
     requires: [0],
     description:
-      'Orren has coal for either a faster pen or another clerk. Get a warning past the queue.',
+      'A warning is stuck behind a line of requests. Arrange the work so the crew can handle the rush with the coal on hand.',
   },
   {
     title: 'The Silent Alarm',
     skill: 'Evaluation and uncertainty',
-    objective: 'Measure recall when dangerous cases are rare.',
+    objective: 'Count how many of the actual dangers the alarm caught.',
     minutes: 4,
     requires: [4],
     description:
-      'The bell claims a perfect watch. Compare its silence with the search party’s report.',
+      'The alarm barely rang last night. Compare its calls with what the search party found to see how many real dangers slipped past.',
   },
   {
     title: 'The Borrowed Key',
     skill: 'Agent security',
-    objective: 'Enforce tool permissions outside the model when it reads untrusted data.',
+    objective:
+      'Make the lock enforce the limits of the job even if a document gives misleading orders.',
     minutes: 4,
     requires: [7],
     description:
-      'The scribe finds a treasury order in the book you sent it to read. Set its limits.',
+      'A note in the ledger tells the scribe to open the treasury. Set limits that let the scribe finish its reading job while keeping the money safe.',
   },
 ];
 export const nodes = [
@@ -135,6 +145,7 @@ export const nodes = [
 export const questOrder = [0, 1, 2, 6, 3, 4, 7, 5];
 export const guestMarkers = [1, 2, 0, 3, 1, 1, 1, 1];
 export type TrialProps = {
+  renderHelp?: (part: number) => React.ReactNode;
   runes?: number[];
   finish: (moves: number[]) => void;
   onSound?: (cue: 'touch' | 'seal' | 'miss') => void;
@@ -182,31 +193,33 @@ export const freeLessons = [
   {
     evidence: '“Row,” says the bell. Mara grabs your sleeve. “My mother’s on that boat.”',
     instruction:
-      'It’s summer and the river is flooding. Rebuild how the bell reached its answer, then test a safer rule.',
+      'It’s summer. The ferry must stay tied up during a flood and cross at low tide. Find out why the bell told the crew to row, then test a better rule.',
     lesson:
-      'The bell followed the winter charter faithfully. Its trace exposed a retrieval error. Changing the source fixed the crossing without changing the model.',
+      'The ferryman asked if he could cross. The bell read a winter rule in the middle of summer, so it said “Row” even in a flood. With the summer rule it said “Moor” in flood and “Row” at low tide. An AI can follow the wrong source perfectly. Check what it read before you change how it answers.',
   },
   {
-    evidence: 'The watch has two messages to send. As the lantern burns, the wax melts.',
+    evidence:
+      'The ferry crew can read only what fits on your wax tablet. By the second crossing, some of the wax will have melted.',
     instruction:
-      'Pick two slips for each tide. Say what the river is doing now and what the crew should do. Stay within the word limit. You can leave words unused.',
+      'For each crossing, pick two slips. One must describe the water now. The other must tell the crew what to do in those conditions. You can leave space unused.',
     lesson:
-      'You kept the current condition and the rule that changed the decision. A context window limits what the model can see. Here you counted words. Real models count tokens.',
+      'When water covered the steps, the crew needed the flood rule to know they should wait. When the water fell, the low-tide rule told them to row. The story of yesterday’s crossing could use up space without helping either decision. An AI has a similar space limit called a context window. It counts pieces of text called tokens.',
   },
   {
-    evidence: 'Six pilgrims. Three bells. One reef hidden by the mist.',
+    evidence:
+      'The reef changes with the tide. Six people are waiting for three crossings in a boat with three seats.',
     instruction:
-      'Bring six people home in three crossings. Read from the top. The first unblocked report must be from the East Watch at this tide. Each ward takes one seat.',
+      'The arrow marks the report the ferryman will follow. Use the ward buttons to block reports until the arrow points to the East Watch at the current tide. Each active ward takes one seat. Turn off any you can spare.',
     lesson:
-      'You filtered by source and freshness. A reliable report could still be wrong for this tide. Changing which records reached the bell changed its course.',
+      'At low tide, one ward blocked an old report and left two seats. At high tide, both wards were needed, leaving one seat. At rising tide the right report was already first, so all three seats were free. That made six. When an AI looks up information, check both who wrote it and when it applies.',
   },
   {
     evidence:
       '“We nearly opened the treasury on the strength of a letter,” says Mara. “Will you check the morning post?”',
     instruction:
-      'Inspect each seal, then check the sender’s duties. If the seal fails, set the whole message aside. You can revise your choices before sending.',
+      'Turn each seal until its arrow points up at the gold marker. Compare the marks, then read the sender’s duties. Decide whether to accept the message, keep only the report or set the whole message aside.',
     lesson:
-      'The watch files the flood report. The forged request never reaches the archive. The clerk’s attendance record stands, but the treasury stays locked. A real signature tells you who sent a message. You still need to check what they can authorize.',
+      'The East Watch could report the water level. A missing mark meant you could not trust the request for the ledger. The crew clerk’s seal was genuine, but only the treasurer could unlock the treasury. A signature helps establish who sent a message. Permission to act is a separate check.',
   },
 ] as const;
 export const guestSolutions = [

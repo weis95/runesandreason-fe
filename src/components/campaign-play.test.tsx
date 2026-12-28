@@ -127,9 +127,10 @@ function incident(stage: number, total: number): Encounter {
         items: ['First', 'Second', 'Third'],
         slots: 2,
         task: 'Choose two.',
-        hint: 'Read the labels.',
+        hint: 'Read the labels for stage ' + stage + '.',
         effect: 'Order held.',
       },
+      lead: 'Try the route for stage ' + stage + '.',
       index: stage,
       prefix: stage ? [0, 1, 6] : [],
       total,
@@ -177,7 +178,7 @@ it('rewinds a committed boss stage once and keeps the observed outcome', async (
     <CampaignPlay
       id={28}
       lesson={{ ...lesson, encounter: incident(0, 3) }}
-      done={[2]}
+      done={[0, 2]}
       busy={false}
       play={vi.fn()}
       answer={vi.fn()}
@@ -191,13 +192,52 @@ it('rewinds a committed boss stage once and keeps the observed outcome', async (
     fireEvent.click(button(/Second/));
     fireEvent.click(button(/Run the sequence/));
   }
+  fireEvent.click(button('Call for help'));
+  expect(screen.getByText(/Flare sent.*stage 0/)).toBeVisible();
   seal();
+  expect(await screen.findByText(/Flare sent.*stage 1/)).toBeVisible();
+  fireEvent.click(button('Foresight'));
+  expect(screen.getByText('Read the labels for stage 1.')).toBeVisible();
   fireEvent.click(await screen.findByRole('button', { name: 'Echo · Rewind stage' }));
+  expect(screen.getByText(/Flare sent.*stage 0/)).toBeVisible();
+  expect(screen.queryByText(/stage 1\./)).toBeNull();
   expect(screen.getByText('Echo · Order held.')).toBeVisible();
   expect(step).toHaveBeenCalledWith([0, 1, 6]);
   seal();
   expect(await screen.findByText('Order 1')).toBeVisible();
   expect(screen.queryByText(/Rewind stage/)).toBeNull();
+});
+
+it('updates open hints when switching between two methods in the same stage', () => {
+  const encounter = incident(0, 1);
+  const scene = encounter.mission!;
+  scene.alternative = {
+    ...scene.board,
+    title: 'Use the river',
+    hint: 'Read the tide.',
+    lead: 'Try the river path.',
+  };
+  render(
+    <CampaignPlay
+      id={28}
+      lesson={{ ...lesson, encounter }}
+      done={[0, 2]}
+      busy={false}
+      play={vi.fn()}
+      answer={vi.fn()}
+      fall={vi.fn()}
+      run={async (action) => action()}
+    />,
+  );
+  fireEvent.click(button('Foresight'));
+  fireEvent.click(button('Call for help'));
+  fireEvent.click(button(/Use the river/));
+  expect(screen.getByText('Read the tide.')).toBeVisible();
+  expect(screen.getByText(/Flare sent.*river path/)).toBeVisible();
+  expect(screen.queryByText(/stage 0\./)).toBeNull();
+  fireEvent.click(button(/Order 0/));
+  expect(screen.getByText(/Flare sent.*stage 0/)).toBeVisible();
+  expect(screen.getByText('Read the labels for stage 0.')).toBeVisible();
 });
 
 it('reserves an extra defense against the Prior when four scouts made it ahead', async () => {
@@ -224,4 +264,79 @@ it('reserves an extra defense against the Prior when four scouts made it ahead',
   render(view([0, 1, 2, 3]));
   fireEvent.click(button('Watch'));
   expect(await screen.findByLabelText('2 of 3 lives remaining')).toBeVisible();
+});
+
+function localTrial(id: number) {
+  return render(
+    <CampaignPlay
+      id={id}
+      done={id === 0 ? [] : [0]}
+      lesson={{ evidence: '', instruction: '' }}
+      busy={false}
+      run={async (action) => {
+        await action();
+      }}
+      play={vi.fn()}
+      answer={vi.fn()}
+      fall={vi.fn()}
+    />,
+  );
+}
+it('changes an open flare from sorting the cards to testing a rule and keeps the same flare', () => {
+  localTrial(0);
+  fireEvent.click(button('Call for help'));
+  expect(screen.getByText(/Start with the petition/)).toBeVisible();
+  for (const name of [
+    /The petition asks/,
+    /The ledger reads/,
+    /The bell answered/,
+    /Seal the sequence/,
+  ])
+    fireEvent.click(button(name));
+  expect(screen.queryByText(/Start with the petition/)).toBeNull();
+  expect(screen.getByText(/Try the summer rule/)).toBeVisible();
+  fireEvent.click(button('Hide help'));
+  fireEvent.click(button('Show help'));
+  expect(screen.getByText(/Try the summer rule/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Call for help' })).toBeNull();
+});
+
+it('gives low-tide help on the second wax tablet, including first use of a flare there', () => {
+  localTrial(1);
+  fireEvent.click(button('Foresight'));
+  fireEvent.click(button('Scout’s note'));
+  expect(screen.getByText(/what to do in a flood/)).toBeVisible();
+  for (const name of [/Floodwater covers/, /Keep the ferry moored/, /Send the selected slips/])
+    fireEvent.click(button(name));
+  expect(screen.queryByText(/what to do in a flood/)).toBeNull();
+  expect(screen.getByText(/steps are visible again/)).toBeVisible();
+  expect(screen.getByText(/four-word rowing order/)).toBeVisible();
+  fireEvent.click(button('Call for help'));
+  expect(screen.getByText(/Flare sent.*water has fallen/)).toBeVisible();
+});
+
+it('tracks the active tide, including a rewind and another crossing', () => {
+  localTrial(2);
+  fireEvent.click(button('Call for help'));
+  expect(screen.getByText(/Flare sent.*low-tide/)).toBeVisible();
+  for (const name of ['Current tide only', 'Ring the bell', 'Next crossing'])
+    fireEvent.click(button(name));
+  expect(screen.getByText(/Flare sent.*One seat/)).toBeVisible();
+  for (const name of ['East Watch only', 'Ring the bell', 'Rewind crossing'])
+    fireEvent.click(button(name));
+  expect(screen.getByText(/Flare sent.*One seat/)).toBeVisible();
+  fireEvent.click(button('Ring the bell'));
+  fireEvent.click(button('Next crossing'));
+  expect(screen.getByText(/Flare sent.*rising-tide/)).toBeVisible();
+});
+
+it('updates help as the player returns to a different dispatch', () => {
+  localTrial(6);
+  fireEvent.click(button('Writ of the seventh bell'));
+  fireEvent.click(button('Call for help'));
+  expect(screen.getByText(/Flare sent.*south mark/)).toBeVisible();
+  fireEvent.click(button('Ferryman’s muster'));
+  expect(screen.getByText(/Flare sent.*treasurer/)).toBeVisible();
+  fireEvent.click(button('Blackwater tide notice'));
+  expect(screen.getByText(/Flare sent.*water levels/)).toBeVisible();
 });

@@ -1,5 +1,6 @@
 import { api, chartFor, nodes, type Encounter, type Lesson } from '@/lib/atlas';
 import { saveKey } from '@/lib/guest-progress';
+import { stageHelp } from '@/lib/stage-help';
 import { useEffect, useId, useRef, useState } from 'react';
 import './campaign.css';
 import { DeathView } from './death-view';
@@ -20,37 +21,6 @@ const runes = [
   { id: 2, name: 'Echo', power: 'Undo a move. Rewind one committed guild boss stage.' },
   { id: 6, name: 'Binding', power: 'Protect a choice or block one strike per attempt.' },
   { id: 4, name: 'Doubt', power: 'Test a plan for trouble before committing.' },
-];
-const clues: Record<number, string> = {
-  0: 'The question comes first. If the bell obeyed its book, check the season on the cover.',
-  1: 'Pair a present observation with a rule. The law changes when the water falls.',
-  2: 'The first unblocked report steers the boat. Free the seats you can spare.',
-  6: 'Ask two questions. Who sent this? What are they allowed to do?',
-};
-const leads = [
-  ['Put the petition in the first slot.', 'Try the summer rule in both river conditions.'],
-  ['Start with water on the steps.', 'Four words can carry the low-tide order.'],
-  [
-    'Block only the reports ahead of the first fresh East Watch report.',
-    'At rising tide the fresh report comes first. Leave all three seats free.',
-  ],
-  ['The charter leads into the annex.', 'A ranking alone still lets a repealed tablet through.'],
-  [
-    'Threshold three costs nine embers. Check the two thresholds beside it.',
-    'Keep the fractured seal in the night trials.',
-  ],
-  [
-    'A narrow law key can work with Watch + Register.',
-    'During the siege try the furnace that handles 32 petitions.',
-  ],
-  [
-    'Check the seal before the request. A missing mark puts the whole message in doubt.',
-    'Someone who can confirm a shift may still need a second person to approve access.',
-  ],
-  [
-    'Pair Map + Drain with the single Exit key.',
-    'The warning bell should open. The treasury must stay locked.',
-  ],
 ];
 export function RuneReward({ id }: { id: number }) {
   const rune = runes.find((r) => r.id === id);
@@ -134,10 +104,6 @@ export function CampaignPlay({
   const backup = id === realm.boss && crew >= target && !usedReserve;
   const scout = nodes[id].requires.find((q) => done.includes(q) && !flares.includes(q));
   const alternate = other ? frame?.mission?.alternative : undefined;
-  const help = alternate
-    ? 'Follow the signal on the instrument. Check each step before committing.'
-    : (frame?.mission?.lead ?? leads[id]?.[0]);
-  const extra = alternate?.hint ?? frame?.mission?.scout ?? leads[id]?.[1];
   const editable = frame?.workshop || frame?.actions.some((a) => a.active !== undefined);
   useEffect(() => {
     if (feedback) notice.current?.focus();
@@ -205,12 +171,133 @@ export function CampaignPlay({
       setFrame(next);
     });
   }
-  const hint = alternate?.hint ?? frame?.hint ?? clues[id];
   const mission = frame?.mission;
-  const upcoming =
-    mission?.total === 1
-      ? realm.quests.find((q) => nodes[q.id].requires.includes(id) && !done.includes(q.id))
-      : undefined;
+  function renderHelp(part: number) {
+    const guide = stageHelp(id, part, frame, other);
+    const hint = guide?.clue,
+      help = guide?.lead,
+      extra = guide?.scout;
+    return (
+      <div className="quest-help">
+        {' '}
+        <div className="rune-tools">
+          {belt.includes(0) && hint && (
+            <button
+              className="encounter-utility"
+              aria-pressed={clue}
+              onClick={() => showClue(!clue)}
+            >
+              <Sigil name="eye" size={16} />
+              {clue ? 'Hide clue' : 'Foresight'}
+            </button>
+          )}
+          {help && (
+            <button
+              type="button"
+              className="encounter-utility"
+              disabled={busy}
+              aria-pressed={flare === 'open'}
+              aria-describedby={flareNote}
+              onClick={() => {
+                signal(flare === 'open' ? 'hidden' : 'open');
+                play(called ? 'touch' : 'seal');
+              }}
+            >
+              <Sigil name="star" size={16} />
+              {flare === 'open' ? 'Hide help' : called ? 'Show help' : 'Call for help'}
+            </button>
+          )}
+          {scout !== undefined && extra && (
+            <button
+              type="button"
+              className="encounter-utility"
+              disabled={busy}
+              aria-pressed={looked}
+              onClick={() => readScout(!looked)}
+            >
+              <Sigil name="book" size={16} />
+              {looked ? 'Hide note' : 'Scout’s note'}
+            </button>
+          )}
+          {belt.includes(2) && previous?.mission && mission && !echoed && (
+            <button
+              className="encounter-utility"
+              disabled={busy}
+              onClick={() => {
+                setEchoed(true);
+                changeMethod(false);
+                setFrame(previous);
+                readScout(false);
+                remember([]);
+                notify('Echo · ' + mission.previous);
+                showClue(false);
+                play('touch');
+              }}
+            >
+              <Sigil name="undo" size={16} /> Echo · Rewind stage
+            </button>
+          )}
+          {belt.includes(2) && frame && editable && (
+            <button
+              className="encounter-utility"
+              disabled={!previous || busy}
+              onClick={() => {
+                changeMethod(false);
+                setFrame(previous);
+                remember(history.slice(0, -1));
+                notify('');
+                play('touch');
+              }}
+            >
+              <Sigil name="undo" size={16} />
+              Echo · Undo
+            </button>
+          )}
+        </div>
+        {help && (
+          <small id={flareNote} className="flare-note">
+            {id === realm.boss ? (
+              <>
+                {backup && 'Your scouts can absorb one strike. '}
+                {called
+                  ? 'Crew recalled for this battle.'
+                  : 'Calling for help spends the lantern that can relight the school tower in the final rescue.'}
+              </>
+            ) : (
+              <>
+                {called
+                  ? 'Crew recalled for this quest.'
+                  : 'Spend a flare for help or save it to send a scout.'}{' '}
+                {crew >= target
+                  ? 'Boss shield ready.'
+                  : target - crew === 1
+                    ? 'One more scout earns a boss shield.'
+                    : target - crew + ' more scouts earn a boss shield.'}
+                {id >= 8 &&
+                  nodes[realm.boss].requires.includes(id) &&
+                  ' Calling the crew changes the second wave.'}
+              </>
+            )}
+          </small>
+        )}
+        {flare === 'open' && help && (
+          <p className="rune-message" role="status">
+            Flare sent · {help}
+          </p>
+        )}
+        {looked && scout !== undefined && extra && (
+          <p className="rune-message" role="status">
+            From {nodes[scout].title} · {extra}
+          </p>
+        )}
+        {clue && (
+          <p className="rune-message" role="status">
+            {hint}
+          </p>
+        )}
+      </div>
+    );
+  }
   const unlocked = runes.filter((r) => done.includes(r.id));
   const selected = runes.filter((r) => belt.includes(r.id));
   return (
@@ -320,125 +407,7 @@ export function CampaignPlay({
             </p>
           )}
           {mission?.history && <div className="wire">{mission.history}</div>}
-          <div className="rune-tools">
-            {belt.includes(0) && hint && (
-              <button
-                className="encounter-utility"
-                aria-pressed={clue}
-                onClick={() => showClue(!clue)}
-              >
-                <Sigil name="eye" size={16} />
-                {clue ? 'Hide clue' : 'Foresight'}
-              </button>
-            )}
-            {help && (
-              <button
-                type="button"
-                className="encounter-utility"
-                disabled={busy}
-                aria-pressed={flare === 'open'}
-                aria-describedby={flareNote}
-                onClick={() => {
-                  signal(flare === 'open' ? 'hidden' : 'open');
-                  play(called ? 'touch' : 'seal');
-                }}
-              >
-                <Sigil name="star" size={16} />
-                {flare === 'open' ? 'Hide help' : called ? 'Show help' : 'Call for help'}
-              </button>
-            )}
-            {scout !== undefined && extra && (
-              <button
-                type="button"
-                className="encounter-utility"
-                disabled={busy}
-                aria-pressed={looked}
-                onClick={() => readScout(!looked)}
-              >
-                <Sigil name="book" size={16} />
-                {looked ? 'Hide note' : 'Scout’s note'}
-              </button>
-            )}
-            {belt.includes(2) && previous?.mission && mission && !echoed && (
-              <button
-                className="encounter-utility"
-                disabled={busy}
-                onClick={() => {
-                  setEchoed(true);
-                  setFrame(previous);
-                  readScout(false);
-                  remember([]);
-                  notify('Echo · ' + mission.previous);
-                  showClue(false);
-                  play('touch');
-                }}
-              >
-                <Sigil name="undo" size={16} /> Echo · Rewind stage
-              </button>
-            )}
-            {belt.includes(2) && frame && editable && (
-              <button
-                className="encounter-utility"
-                disabled={!previous || busy}
-                onClick={() => {
-                  setFrame(previous);
-                  remember(history.slice(0, -1));
-                  notify('');
-                  play('touch');
-                }}
-              >
-                <Sigil name="undo" size={16} />
-                Echo · Undo
-              </button>
-            )}
-          </div>
-          {help && (
-            <small id={flareNote} className="flare-note">
-              {id === realm.boss ? (
-                <>
-                  {backup && 'Your scouts can absorb one strike. '}
-                  {called
-                    ? 'Crew recalled for this battle.'
-                    : 'Calling for help spends the lantern that can relight the school tower in the final rescue.'}
-                </>
-              ) : (
-                <>
-                  {called
-                    ? 'Crew recalled for this quest.'
-                    : 'Spend a flare for help or save it to send a scout.'}{' '}
-                  {crew >= target
-                    ? 'Boss shield ready.'
-                    : target - crew === 1
-                      ? 'One more scout earns a boss shield.'
-                      : target - crew + ' more scouts earn a boss shield.'}
-                  {id >= 8 &&
-                    nodes[realm.boss].requires.includes(id) &&
-                    ' Calling the crew changes the second wave.'}
-                </>
-              )}
-            </small>
-          )}
-          {flare === 'open' && help && (
-            <p className="rune-message" role="status">
-              Flare sent · {help}
-            </p>
-          )}
-          {looked && scout !== undefined && extra && (
-            <p className="rune-message">
-              From {nodes[scout].title} · {extra}
-            </p>
-          )}
-          {clue && (
-            <p className="rune-message">
-              {hint}
-              {upcoming && (
-                <>
-                  <br />
-                  Ahead · {nodes[upcoming.id].description}
-                </>
-              )}
-            </p>
-          )}
+          {frame && renderHelp(0)}
           {mission ? (
             <IncidentBoard
               key={phase + '-' + attempt}
@@ -457,7 +426,7 @@ export function CampaignPlay({
                           moves: mission.prefix,
                           inspect: draft,
                         });
-                        report(result.message ?? mission.board.hint);
+                        report(result.message ?? alternate?.hint ?? mission.board.hint);
                       });
                     }
               }
@@ -521,6 +490,7 @@ export function CampaignPlay({
               attempt={attempt + Number(done.includes(id))}
               onSound={play}
               runes={belt}
+              renderHelp={renderHelp}
               onInteract={() => notify('')}
               onMistake={miss}
               finish={(moves) => void answer(moves, miss, called)}

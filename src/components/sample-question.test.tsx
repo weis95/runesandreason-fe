@@ -11,6 +11,8 @@ it.each(constellationPages)(
     for (const [i, button] of buttons.entries()) {
       if (i === sample.answer) continue;
       fireEvent.click(button);
+      expect(sample.feedback[i]).toBeTruthy();
+      expect(screen.getByRole('status')).toHaveTextContent(sample.feedback[i]);
       expect(screen.getByRole('status')).toHaveTextContent(sample.hint);
     }
     fireEvent.click(buttons[sample.answer]);

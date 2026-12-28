@@ -663,3 +663,32 @@ it('guides a changing rescue without choosing a bank or a passenger for the play
   expect(screen.getByText(/Rewind the last order/)).toBeVisible();
   expect(screen.queryByText(/Two messages claim/)).toBeNull();
 });
+
+it('explains each stage and the AI lesson without making the player open the move history', () => {
+  const v = {
+    ...empty,
+    records: {
+      28: [
+        {
+          title: 'Choose a mirror',
+          choice: 'Early',
+          result: 'Saved coal',
+          lesson: 'You stayed under budget.',
+          technical: 'Keep test cases separate.',
+        },
+        {
+          title: 'Test the mirror',
+          choice: 'Two new voices',
+          result: 'Done',
+          lesson: 'Neither voice was used for practice.',
+        },
+      ],
+    },
+  };
+  render(<Resolution id={28} v={v} busy={false} send={vi.fn()} visit={vi.fn()} />);
+  expect(screen.getByText(/You stayed under budget/)).toBeVisible();
+  expect(screen.getByText(/Neither voice was used/)).toBeVisible();
+  expect(screen.getByText('Keep test cases separate.')).toBeVisible();
+  fireEvent.click(screen.getByText(/Review your answer/));
+  expect(screen.getByText('Two new voices')).toBeVisible();
+});

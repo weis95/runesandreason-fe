@@ -8,6 +8,7 @@ export function SampleQuestion({
     options: string[];
     answer: number;
     hint: string;
+    feedback: string[];
     explanation: string;
   };
 }) {
@@ -29,7 +30,9 @@ export function SampleQuestion({
             <strong>
               {choice === sample.answer ? 'Rune deciphered' : 'A clue for your next attempt'}
             </strong>
-            {choice === sample.answer ? sample.explanation : sample.hint}
+            {choice === sample.answer
+              ? sample.explanation
+              : sample.feedback[choice] + ' ' + sample.hint}
           </p>
         )}
       </div>

@@ -234,7 +234,7 @@ function doubt(b: Incident, d: number[]) {
     return b.readings[d[0] * b.settings[1].length + d[1]].some((n, i) =>
       b.minimize[i] ? n > b.limits[i] : n < b.limits[i],
     )
-      ? 'One target is out of reach with these settings.'
+      ? 'Check each reading against its limit. You need to meet both targets in the same run.'
       : 'Both targets hold on this run.';
   if (b.kind === 'compare') {
     const [value, cost] = b.readings[d[1]];
@@ -253,7 +253,7 @@ function doubt(b: Incident, d: number[]) {
   if (b.kind === 'carve')
     return d.map((i) => b.items[i]).join('') === b.target
       ? 'The spelling matches.'
-      : 'The cut changes the word.';
+      : 'Read the pieces together from left to right. Find the first letter that differs from the target.';
   return b.hint;
 }
 
@@ -277,7 +277,7 @@ export function IncidentBoard(props: Props) {
   return (
     <>
       <p className="plan-note">
-        Choose one approach. Either can work. Switching clears this draft.
+        Choose one way to solve this stage. Switching clears this draft and changes the hints.
       </p>
       <div className="method-switch" role="group" aria-label="Choose a method">
         {[scene.board, alt].map((board, i) => (

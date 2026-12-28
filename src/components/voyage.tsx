@@ -372,15 +372,15 @@ export function DecisionCard({ v, busy, send, d }: { d: Decision } & Controls) {
   );
 }
 
-function Evidence({ entry, showNote = true }: { entry: RecordEntry; showNote?: boolean }) {
+function Evidence({ entry }: { entry: RecordEntry }) {
   return (
     <article className="case-note">
       <h4>{entry.title}</h4>
       <p>{entry.result}</p>
-      {showNote && <Keepsake item={entry.keepsake} />}
+      <Keepsake item={entry.keepsake} />
       <small>Your decision</small>
       <p>{entry.choice}</p>
-      <small>What to check</small>
+      <small>How to read the result</small>
       <p>{entry.lesson}</p>
       {entry.technical && (
         <>
@@ -416,11 +416,30 @@ export function Resolution({
       {id < 8 && <p className="wire">{blackwater[id]}</p>}
       {records && (
         <section className="voyage-result" aria-live="polite">
+          <h3>Quest completed</h3>
           <p className="wire">{records.at(-1)?.result}</p>
+          <h4>Why it worked</h4>
+          {records.map((e) => (
+            <p key={e.title}>
+              {records.length > 1 && <strong>{e.title} · </strong>}
+              {e.lesson}
+            </p>
+          ))}
+          {records[0]?.technical && (
+            <>
+              <h4>What you learned</h4>
+              <p>{records[0].technical}</p>
+            </>
+          )}
           <details>
-            <summary>Review your decision · {nodes[id].skill}</summary>
-            {records.map((e) => (
-              <Evidence key={e.title} entry={e} showNote={false} />
+            <summary>Review your answer · {nodes[id].skill}</summary>
+            {records.map((e, i) => (
+              <article className="case-note" key={e.title}>
+                <h4>{e.title}</h4>
+                <small>Your decision</small>
+                <p>{e.choice}</p>
+                {i < records.length - 1 && <p>{e.result}</p>}
+              </article>
             ))}
             <p>{nodes[id].objective}</p>
           </details>

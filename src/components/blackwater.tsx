@@ -103,7 +103,7 @@ export function River({
   );
 }
 
-export function Ferry({ finish, onMistake, onSound, runes = [], attempt }: TrialProps) {
+export function Ferry({ renderHelp, finish, onMistake, onSound, runes = [], attempt }: TrialProps) {
   const [schedule] = useState(() => (attempt ? shuffle([0, 1, 2]) : [0, 1, 2]));
   const [mask, setMask] = useState(0);
   const [log, setLog] = useState<number[]>([]);
@@ -121,8 +121,8 @@ export function Ferry({ finish, onMistake, onSound, runes = [], attempt }: Trial
       setResult('reef');
       onMistake?.(
         first === 1
-          ? 'The reef moved with the tide. Check when the Watch wrote that report.'
-          : 'The Prior sent the boat into the reef. Check who wrote the first report.',
+          ? 'The East Watch wrote that report for a different tide. Compare the tide beside the arrow with the one above the list.'
+          : 'The arrow points to the Prior’s report. Which ward would let only reports from the East Watch through?',
       );
     } else {
       setResult('landed');
@@ -137,6 +137,7 @@ export function Ferry({ finish, onMistake, onSound, runes = [], attempt }: Trial
   }
   return (
     <>
+      {renderHelp?.(schedule[n])}
       <River north={route === 0} landed={landed} crash={crash} saved={saved} />
       {landed && (
         <p className="wire">
@@ -204,7 +205,7 @@ export function Ferry({ finish, onMistake, onSound, runes = [], attempt }: Trial
           : full
             ? saved === 6
               ? 'All six made it home. The abbey lights its fires.'
-              : 'Too few seats. Leave off a ward when the first report is already sound.'
+              : 'You used too many seats for wards. Rewind to a crossing where you can turn one off without changing the report the arrow points to.'
             : landed
               ? saved + ' safe. The next tide is turning.'
               : routes[route] +

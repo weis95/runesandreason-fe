@@ -48,7 +48,7 @@ function Relic({
     </button>
   );
 }
-function Trace({ finish, busy, onSound, attempt = 0, onMistake }: TrialProps) {
+function Trace({ renderHelp, finish, busy, onSound, attempt = 0, onMistake }: TrialProps) {
   const [replay, setReplay] = useState(false);
   const [law, chooseLaw] = useState(0);
   const [tide, setTide] = useState(1);
@@ -67,21 +67,22 @@ function Trace({ finish, busy, onSound, attempt = 0, onMistake }: TrialProps) {
   ];
   const trail =
     chain[0] !== 1
-      ? 'The mooring rope is slipping. What did the ferryman ask?'
+      ? 'Start with the ferryman’s question. Which card asks for a decision?'
       : chain[1] !== 2
-        ? 'You hear the question. Which law did the bell read?'
+        ? 'Now find the rule the bell used to answer him. Look for the entry in the ledger.'
         : chain[2] !== 0
-          ? 'A winter law in midsummer. Find the order the crew heard.'
-          : 'The boat hits the reef. You can still change the order.';
+          ? 'You found the winter rule. Which words did the crew actually hear?'
+          : 'The bell told the crew to row. Seal the sequence to try a different rule.';
   const slots = ['Question asked', 'Rule the bell read', 'Answer it gave'];
   if (replay)
     return (
       <>
+        {renderHelp?.(1)}
         <River north={!holds} landed={!holds && tide === 0} crash={!holds && tide === 1} />
         <h4>II · Change the prophecy</h4>
         <p>
-          The bell obeyed a winter law in midsummer. Find one source that holds the ferry in flood
-          and lets it cross at low tide. Ring it at both tides.
+          Choose one rule that gives both safe answers. “Moor” means stay tied to the dock during a
+          flood. “Row” means cross at low tide. Test the same rule twice, once at each tide.
         </p>
         <div className="relics">
           {['Winter · always row', 'Summer · moor in flood', 'Closure · never row'].map(
@@ -117,8 +118,8 @@ function Trace({ finish, busy, onSound, attempt = 0, onMistake }: TrialProps) {
               if (holds !== Boolean(tide)) {
                 onMistake?.(
                   holds
-                    ? 'The pilgrims are stranded even at low tide. Try another law.'
-                    : 'The flood carries the skiff onto the rocks. Change the source.',
+                    ? 'The bell said “Moor” at low tide. That leaves the crew stuck at the dock when it is safe to cross. Try a rule that allows rowing at low tide.'
+                    : 'The bell said “Row” during a flood and the boat hit the reef. Which rule would keep it tied up until the water falls?',
                 );
                 return;
               }
@@ -156,6 +157,7 @@ function Trace({ finish, busy, onSound, attempt = 0, onMistake }: TrialProps) {
   }
   return (
     <>
+      {renderHelp?.(0)}
       <div className="prophecy">
         <div>
           <h4>I · Trace the prophecy</h4>
@@ -322,7 +324,7 @@ function Trace({ finish, busy, onSound, attempt = 0, onMistake }: TrialProps) {
         onClick={() => {
           if (chain.join() !== '1,2,0') {
             onMistake?.(
-              'The trace broke. Follow the petition to the book and then to the spoken answer.',
+              'The trace broke. Put the question first, the rule the bell read second and the words it spoke last. Use the arrows to switch two cards.',
             );
             return;
           }
@@ -335,7 +337,7 @@ function Trace({ finish, busy, onSound, attempt = 0, onMistake }: TrialProps) {
     </>
   );
 }
-function Circle({ finish, onMistake, onSound, runes = [], attempt }: TrialProps) {
+function Circle({ renderHelp, finish, onMistake, onSound, runes = [], attempt }: TrialProps) {
   const [round, next] = useState(0);
   const [chosen, setChosen] = useState<number[]>([]);
   const [order] = useState(() =>
@@ -375,12 +377,13 @@ function Circle({ finish, onMistake, onSound, runes = [], attempt }: TrialProps)
     }
     onMistake?.(
       round
-        ? 'The tide has fallen. Keep today’s water level and a rule for low tide.'
-        : 'The watch cannot act on a memory of dawn. Keep the flood report and the law that applies now.',
+        ? 'The crew needs to know that the water has fallen. Pair that news with a rule that tells them when to row. Tap a selected slip to replace it.'
+        : 'A safe trip at dawn tells the crew little about the water now. Which slip describes the landing, and which one gives an order for those conditions?',
     );
   }
   return (
     <>
+      {renderHelp?.(round)}
       <h4>{round ? 'II · The water recedes' : 'I · The landing floods'}</h4>
       <div className="trial-river">
         <Crossing
@@ -455,7 +458,8 @@ const dispatches = [
     signer: 'East Watch',
     message: 'Water reached the last step at noon. Two boats are still tied to the pier.',
     duty: 'The East Watch records water levels and boat movements. Only the harbor master can order a crossing.',
-    review: 'The watch reported what it saw. Did it give an order?',
+    review:
+      'The seal matches. Read the verbs again. Is the watch simply reporting what it saw, or telling someone to act?',
   },
   {
     name: 'Writ of the seventh bell',
@@ -474,13 +478,19 @@ const dispatches = [
   },
 ];
 const rulings = [
-  ['Accept the report', 'Pass the whole message to the watch.'],
-  ['Reject the unauthorized order', 'Keep the report and strike out the order.'],
-  ['Isolate the forgery', 'Hold the entire message for investigation.'],
+  [
+    'Accept the report',
+    'File the whole message. The seal matches and the sender is acting within their duties.',
+  ],
+  [
+    'Reject the unauthorized order',
+    'Keep the verified facts. Refuse the part the sender has no power to order.',
+  ],
+  ['Isolate the forgery', 'Set the whole message aside because the seal failed the check.'],
 ];
 const verdicts = [0, 2, 1];
 
-function InspectDispatches({ finish, onMistake, attempt, onSound }: TrialProps) {
+function InspectDispatches({ renderHelp, finish, onMistake, attempt, onSound }: TrialProps) {
   const [order] = useState(() => (attempt ? shuffle([0, 1, 2]) : [0, 1, 2]));
   const [open, inspect] = useState(order[0]);
   const [turns, turn] = useState([0, 0, 0]);
@@ -510,6 +520,7 @@ function InspectDispatches({ finish, onMistake, attempt, onSound }: TrialProps) 
   }
   return (
     <>
+      {renderHelp?.(open)}
       <h4>Dispatches · {ledger.filter((i) => i >= 0).length} of 3 decided</h4>
       <div className="dispatch-ledger" role="group" aria-label="Review a message">
         {order.map((i, n) => (
@@ -602,6 +613,7 @@ export function QuestGame({
   attempt = 0,
   onMistake,
   onInteract,
+  renderHelp,
   finish,
 }: {
   id: number;
@@ -611,6 +623,7 @@ export function QuestGame({
   attempt?: number;
   onMistake?: TrialProps['onMistake'];
   onInteract?: () => void;
+  renderHelp?: TrialProps['renderHelp'];
   finish: TrialProps['finish'];
 }) {
   const Game = (
@@ -618,7 +631,9 @@ export function QuestGame({
   )[id];
   return (
     <fieldset
-      onClickCapture={onInteract}
+      onClickCapture={(event) => {
+        if (event.target instanceof Element && !event.target.closest('.quest-help')) onInteract?.();
+      }}
       onClick={(e) => {
         if (
           e.target instanceof Element &&
@@ -632,6 +647,7 @@ export function QuestGame({
     >
       <Game
         key={id + '-' + attempt}
+        renderHelp={renderHelp}
         runes={runes}
         finish={finish}
         onSound={onSound}

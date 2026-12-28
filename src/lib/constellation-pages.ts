@@ -1,87 +1,123 @@
 import { constellations } from './atlas';
+
 const samples = [
   {
     question:
-      'The pilgrim asked about a winter crossing. The clerk recorded “winter”, the shelf returned the summer law, and the bell repeated it exactly. Where did the trace first go wrong?',
+      'A traveler asks about crossing in winter. The clerk writes down “winter”. The archive sends the summer rule and the bell reads it aloud. Where did the first mistake happen?',
     options: [
-      'At the shelf where the rule was chosen',
-      'At the bell that read it aloud',
-      'At the desk where the clerk recorded the question',
+      'The archive chose a rule',
+      'The bell read the rule aloud',
+      'The clerk wrote down the question',
     ],
     answer: 0,
-    hint: 'The bell repeated its page word for word. Which earlier step put that page in its hands?',
+    feedback: [
+      '',
+      'The bell read exactly what it received.',
+      'The clerk recorded the right season.',
+    ],
+    hint: 'Follow the word “winter” through the three steps. Where does it first turn into “summer”?',
     explanation:
-      'The wrong season entered the trace during retrieval. Giving the bell a clearer voice would still leave it reading summer law.',
+      'The archive chose the wrong season’s rule. This step is called retrieval. If you give the bell the winter rule, it can read the right answer without changing how it speaks.',
   },
   {
     question:
-      'Two captains describe the same wreck. You want to know whether a model can recognize danger on a voyage it has never studied. How do you file their reports?',
+      'Two captains describe the same wreck. You want to test whether a model can recognize danger on a voyage it has never studied. What should you do with their reports?',
     options: [
-      'Train on one account and test on the other',
-      'Train on both and test on a summary of the same wreck',
-      'Keep both accounts on the same side of the split',
+      'Use one report for practice and the other for the test',
+      'Practice with both reports and test on a summary of that wreck',
+      'Keep both reports for practice and test on a different voyage',
     ],
     answer: 2,
-    hint: 'Think of what the mirror might recall about the wreck even if the second captain uses different words.',
+    feedback: [
+      'The second captain describes events the model has already studied.',
+      'A summary still includes clues from the same wreck.',
+      '',
+    ],
+    hint: 'Which choice gives the model a genuinely new event to think about?',
     explanation:
-      'The voyage is the unit you want to test. Keeping its accounts together prevents a renamed or retold training case from slipping into the exam.',
+      'Use a different voyage for the test. Even a completely new description of the same wreck could reward the model for remembering what happened. Keeping both reports together makes the test fairer.',
   },
   {
     question:
-      'Ten token slots remain. The ferry law needs five, the witness needs three and the judge needs two for a reply. How many slots can a prayer use without cutting any of them?',
-    options: ['Two slots', 'No slots', 'Five slots'],
+      'The judge has ten spaces for a question and its reply. The law takes five spaces, a witness statement takes three and the reply needs two. How much room is left for a greeting?',
+    options: ['Two spaces', 'No space', 'Five spaces'],
     answer: 1,
-    hint: 'The reply comes out of the same allowance. How many slots does the judge need to keep free?',
+    feedback: [
+      'That leaves room for the greeting only if you forget the reply.',
+      '',
+      'The law takes five spaces by itself. The witness and the reply need room too.',
+    ],
+    hint: 'Add the spaces for all three parts before subtracting from ten.',
     explanation:
-      'The law and witness use eight slots. The reply needs the last two. Even one extra token would force the judge to cut something.',
+      'Five plus three plus two uses all ten spaces. A greeting would force something else out. An AI has a similar limit called a context window, measured in pieces of text called tokens.',
   },
   {
     question:
-      'A law starts “Cross at dawn.” The next tablet begins “except in flood.” What must a reader receive to settle a dawn crossing during a flood?',
+      'One tablet says “Cross at dawn”. The next continues “except in flood”. The river is flooding at dawn. What does the reader need to see to decide whether to cross?',
     options: [
-      'The opening rule with its exception',
-      'Just the sentence that mentions dawn',
+      'The rule and the exception together',
+      'Only the sentence about dawn',
       'Only the witness’s report of high water',
     ],
     answer: 0,
-    hint: 'Imagine how the ruling changes when the ferryman turns the second tablet over.',
+    feedback: [
+      '',
+      'That sentence alone would send the boat into a flood.',
+      'The report tells you how high the water is. It leaves out the law.',
+    ],
+    hint: 'Which part tells the crew what to do on an ordinary morning? Which part changes that decision today?',
     explanation:
-      'The exception changes the action. Keeping it with the rule prevents a chunk boundary from changing the apparent meaning of the law.',
+      'The crew should wait. The flood exception changes the dawn rule. When a search splits a document into short passages, it needs to keep these lines together or give the reader both passages.',
   },
   {
     question:
-      'A pilgrim waits nine silent seconds for a desk. Once seated, she hears the whole answer at a brisk pace. Where would you take a timing first?',
+      'A traveler waits nine seconds before a clerk is free. The clerk then answers quickly. Which part of the trip should you measure first to explain the delay?',
     options: [
-      'Between the words she hears',
-      'From the first word to the last',
-      'From arrival until a worker takes her petition',
+      'The gap between words in the answer',
+      'The time from the first word to the last',
+      'The time from joining the line to reaching the desk',
     ],
     answer: 2,
-    hint: 'Separate the time she spends standing in line from the time she spends at the desk.',
+    feedback: [
+      'That tells you how fast the clerk speaks.',
+      'That measures how long the answer takes once it starts.',
+      '',
+    ],
+    hint: 'When did the traveler spend nine seconds waiting?',
     explanation:
-      'The delay is already there when the worker begins. Measuring the queue helps explain time to first token on this visit.',
+      'The queue accounts for the nine-second wait. Even a clerk who speaks twice as fast would leave that wait unchanged. For an AI, time spent in the queue is part of the delay before the first word appears.',
   },
   {
     question:
-      'By dawn the watch had confirmed ten curses. The bell raised eight alarms, two of them for safe travelers. How many of the ten curses did it catch?',
-    options: ['Eight', 'Six', 'Four'],
+      'The watch found ten real curses. The bell rang eight times, twice for travelers who were safe. How many of the ten curses did the bell catch?',
+    options: ['Eight curses', 'Six curses', 'Four curses'],
     answer: 1,
-    hint: 'Start with the alarms. Which of them were false alarms?',
+    feedback: [
+      'Eight counts every alarm, even the ones that were wrong.',
+      '',
+      'Four is the number of curses the bell missed.',
+    ],
+    hint: 'Start with the eight alarms. Take away the ones that rang for safe travelers.',
     explanation:
-      'Six of eight alarms were real. The bell caught six of the ten curses, so its recall was 60%.',
+      'Eight alarms minus two false alarms leaves six real curses caught. The bell found six out of ten, or 60%. This share of the real dangers it found is called recall.',
   },
   {
     question:
-      'The tide clerk sends a scribe for one reading from the east pier. Which key grants only the access the scribe needs?',
+      'The clerk asks a scribe to read the tide at the east pier. Which key lets the scribe finish that job without giving it any extra powers?',
     options: [
-      'Read access to the east pier’s tide table',
-      'Read access to every pier’s tide table',
-      'Read and write access to the east pier’s tide table',
+      'Read the east pier’s tide table',
+      'Read every pier’s tide table',
+      'Read and change the east pier’s tide table',
     ],
     answer: 0,
-    hint: 'Name the one record the errand needs, then the one action the scribe must take there.',
+    feedback: [
+      '',
+      'The scribe could also read records from piers outside the assignment.',
+      'That key would let the scribe change the water level in the record.',
+    ],
+    hint: 'Check the place and the action separately. What is the smallest permission that covers both?',
     explanation:
-      'Read access at the east pier covers the errand. Least privilege leaves the other harbors and all writing keys outside the grant.',
+      'The scribe needs one action, reading, at one place, the east pier. Granting just enough access for the job is known as least privilege. If a later message asks the scribe to change the record, the lock will refuse.',
   },
 ];
 export const constellationPages = constellations.map((chart, i) => ({
