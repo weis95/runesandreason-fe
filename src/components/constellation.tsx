@@ -14,6 +14,8 @@ interface ChartProps {
   /** Quests completed since the player last saw the map. */
   earned?: number[];
   marks?: Marks;
+  /** Mastered quests due for review. Their stars dim until the omen relights them. */
+  fading?: number[];
   select: (id: number) => void;
 }
 
@@ -23,6 +25,7 @@ export function Constellation({
   next,
   earned = [],
   marks = {},
+  fading = [],
   select,
 }: ChartProps) {
   const chart = chartFor(selected);
@@ -59,6 +62,7 @@ export function Constellation({
         className,
         earned.includes(id) && done.includes(id) && 'just-earned',
         opened.includes(id) && 'just-opened',
+        fading.includes(id) && 'fading',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -198,6 +202,7 @@ function ChartNode({
             : available
               ? 'Available'
               : 'Prerequisite needed'}
+        {className?.includes('fading') && '. Fading: answer today’s omen to relight it'}
         {gateway && '. ' + gateway}
       </span>
     </button>

@@ -35,7 +35,18 @@ import {
 import type { Marks } from '@/lib/marks';
 import { dayKey } from '@/lib/omen';
 import { leadsTo, questsBefore, unlockedBy } from '@/lib/progression';
-import { extendWatch, liveWatch, loadWatch, rankFor, saveWatch, type Watch } from '@/lib/renown';
+import {
+  dueReviews,
+  emptyWatch,
+  enrol,
+  keepWatch,
+  liveWatch,
+  loadWatch,
+  rankFor,
+  saveWatch,
+  schedule,
+  type Watch,
+} from '@/lib/renown';
 import { rewardsFor } from '@/lib/rewards';
 import type { Order, Voyage } from '@/lib/voyage';
 import { regions } from '@/lib/world-tree';
@@ -55,6 +66,7 @@ import { CampaignPlay, RuneReward } from './campaign-play';
 import { Constellation } from './constellation';
 import { DailyOmen } from './daily-omen';
 import { GatewayDescription } from './gateway-description';
+import { GuildWeek } from './guild-week';
 import { MasteryRecord } from './mastery-record';
 import { QuestDebrief } from './quest-briefing';
 import { MarkResult } from './quest-mark';
@@ -74,6 +86,7 @@ import {
   VoyagePanel,
   type Chapter,
 } from './voyage';
+import { WatchSettings } from './watch-settings';
 import { WorldMap } from './world-map';
 
 type Panel =
@@ -134,6 +147,8 @@ export function Observatory() {
     [runMark, setRunMark] = useState(1),
     [watch, setWatch] = useState<Watch>(),
     [watchGrew, setWatchGrew] = useState(false),
+    [watchNote, setWatchNote] = useState(''),
+    [calledIt, setCalledIt] = useState(false),
     [guestDates, setGuestDates] = useState<Record<number, string | null>>({}),
     [guestDeaths, setGuestDeaths] = useState<Record<number, DeathEvent[]>>({}),
     [account, setAccount] = useState<Account | null>(null),
@@ -478,13 +493,54 @@ export function Observatory() {
   const marks = account ? (account.marks ?? {}) : guestMarks;
   const watchKey = 'rune-and-reason.watch.' + (owner ?? 'guest');
   const rank = rankFor(done.length);
+  const accountRhythm = account?.rhythm;
   useEffect(() => {
     // Storage is read after mount so the server and first client render agree.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setWatch(loadWatch(watchKey));
+    setWatch(owner ? accountRhythm : loadWatch(watchKey));
     setWatchGrew(false);
-  }, [watchKey]);
+  }, [watchKey, owner, accountRhythm]);
   const streak = liveWatch(watch, dayKey());
+  const due = dueReviews(watch, dayKey(), done);
+  /**
+   * Keeps today's watch after a win or an omen. Guests keep it in this browser.
+   * Accounts show the result at once and then take the server's copy.
+   */
+  function keepToday(
+    input:
+      | { kind: 'quest'; quest: number; gold: boolean }
+      | { kind: 'omen'; quest: number; correct: boolean },
+  ) {
+    const day = dayKey();
+    const before = watch ?? emptyWatch();
+    const planned =
+      input.kind === 'omen'
+        ? schedule(before, input.quest, day, input.correct)
+        : enrol(before, input.quest, day);
+    const kept = keepWatch(planned, day, input.kind === 'quest' && input.gold);
+    const grew = kept.watch.count > before.count || !before.last;
+    setWatch(kept.watch);
+    setWatchGrew(grew);
+    setWatchNote(
+      kept.spent
+        ? 'A banked ember kept your watch through ' +
+            (kept.spent === 1 ? 'a missed day.' : kept.spent + ' missed days.')
+        : kept.earned
+          ? 'Your gold mark rekindled an ember.'
+          : '',
+    );
+    if (!owner) {
+      saveWatch(watchKey, kept.watch);
+      return kept;
+    }
+    void api<{ rhythm: Watch }>('watch', { ...input, day })
+      .then((r) => {
+        setWatch(r.rhythm);
+        setAccount((a) => (a && a.id === owner ? { ...a, rhythm: r.rhythm } : a));
+      })
+      .catch(() => {});
+    return kept;
+  }
   const revision = account?.revision ?? 0;
   const saving = useRef(false);
   useEffect(() => {
@@ -746,7 +802,13 @@ export function Observatory() {
           ),
         );
   }
-  async function answer(moves: number[], miss: (reason: string) => void, flare = false, mark = 1) {
+  async function answer(
+    moves: number[],
+    miss: (reason: string) => void,
+    flare = false,
+    mark = 1,
+    staked = false,
+  ) {
     await run(async () => {
       let correct = false,
         explanation = '';
@@ -806,14 +868,11 @@ export function Observatory() {
         }
       }
       setRunMark(mark);
+      setCalledIt(staked);
       audio.play('win');
       const best = marks[selected] ?? 0;
       if (mark >= 3 && mark > best) audio.play('gold');
-      const today = dayKey();
-      const kept = extendWatch(watch, today);
-      setWatchGrew(kept !== watch && kept.count > (watch?.count ?? 0));
-      setWatch(kept);
-      saveWatch(watchKey, kept);
+      keepToday({ kind: 'quest', quest: selected, gold: mark >= 3 });
       if (!done.includes(selected)) {
         setEarned((current) => [...current, selected]);
         if (rankFor(done.length + 1).index > rankFor(done.length).index) audio.play('rank');
@@ -862,6 +921,19 @@ export function Observatory() {
         },
       );
       setAccount(r.account);
+      // A guest's watch moves to a new account that has none.
+      const guestWatch = loadWatch('rune-and-reason.watch.guest');
+      if (guestWatch?.last && !r.account.rhythm?.last)
+        void api<{ rhythm: Watch }>('watch', {
+          kind: 'adopt',
+          last: guestWatch.last,
+          count: Math.max(guestWatch.count, 1),
+          best: Math.max(guestWatch.best, guestWatch.count, 1),
+        })
+          .then((w) =>
+            setAccount((a) => (a && a.id === r.account.id ? { ...a, rhythm: w.rhythm } : a)),
+          )
+          .catch(() => {});
       try {
         clearMergedGuest(submitted);
         clearGuestDeaths(deaths);
@@ -1110,6 +1182,7 @@ export function Observatory() {
                 next={next}
                 earned={panel === null ? earned : undefined}
                 marks={marks}
+                fading={due}
                 select={selectQuest}
               />
             )}
@@ -1239,11 +1312,10 @@ export function Observatory() {
             key={owner ?? 'guest'}
             storageKey={'rune-and-reason.omen.' + (owner ?? 'guest')}
             done={done}
-            onAnswer={() => {
-              const kept = extendWatch(watch, dayKey());
-              setWatch(kept);
-              saveWatch(watchKey, kept);
-              audio.play(kept.count > (watch?.count ?? 0) ? 'gold' : 'seal');
+            due={due}
+            onAnswer={(quest, correct) => {
+              const kept = keepToday({ kind: 'omen', quest, correct });
+              audio.play(correct || kept.watch.count > (watch?.count ?? 0) ? 'gold' : 'seal');
             }}
             visit={(id) => {
               interacted.current = true;
@@ -1364,6 +1436,11 @@ export function Observatory() {
                       {earned.includes(selected) && (
                         <UnlockReveal id={selected} done={done} member={!!account?.paid} />
                       )}
+                      {calledIt && (
+                        <p className="called-it">
+                          <strong>Called it.</strong> You were sure, and you were right.
+                        </p>
+                      )}
                       <MarkResult
                         mark={runMark}
                         best={Math.max(runMark, marks[selected] ?? 1)}
@@ -1377,6 +1454,8 @@ export function Observatory() {
                           after={done.length}
                           watch={liveWatch(watch, dayKey())}
                           grew={watchGrew}
+                          embers={watch?.embers ?? 2}
+                          note={watchNote}
                         />
                       )}
                       <RuneReward id={selected} />
@@ -1833,6 +1912,16 @@ export function Observatory() {
               <h2 id="dialog-title" tabIndex={-1}>
                 Quest journal
               </h2>
+              <GuildWeek refresh={done.length} />
+              {account && (
+                <WatchSettings
+                  watch={watch}
+                  onChange={(rhythm) => {
+                    setWatch(rhythm);
+                    setAccount((a) => (a ? { ...a, rhythm } : a));
+                  }}
+                />
+              )}
               <p>
                 Total deaths:{' '}
                 {Object.values(deathCounts).reduce((total, count) => total + count, 0)}

@@ -5,6 +5,8 @@ export interface Omen {
   quest: number;
   options: number[];
   choice?: number;
+  /** The quest was due for spaced review when the omen was drawn. */
+  review?: boolean;
 }
 
 export function dayKey(date = new Date()) {
@@ -20,13 +22,14 @@ function hash(text: string) {
 }
 
 /** One recall question a day, built only from quests the player has finished. */
-export function omenFor(day: string, done: number[]): Omen | undefined {
+export function omenFor(day: string, done: number[], due: number[] = []): Omen | undefined {
   // Boss quests combine several skills, so their names make poor answers.
   const known = done.filter((id) => !constellations.some((chart) => chart.boss === id));
   if (known.length < 3) return undefined;
   const order = (salt: string) => (a: number, b: number) =>
     hash(day + salt + a) - hash(day + salt + b) || a - b;
-  const quest = [...known].sort(order('quest'))[0];
+  // A quest due for review comes first; otherwise the day picks one at random.
+  const quest = due.find((id) => known.includes(id)) ?? [...known].sort(order('quest'))[0];
   const near = (id: number) => Number(chartFor(id) !== chartFor(quest));
   const others = known
     .filter((id) => id !== quest && nodes[id].skill !== nodes[quest].skill)

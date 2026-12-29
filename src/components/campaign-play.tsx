@@ -54,6 +54,7 @@ type Props = {
     miss: (reason: string) => void,
     flare?: boolean,
     mark?: number,
+    staked?: boolean,
   ) => Promise<void>;
   fall: () => void;
 };
@@ -85,6 +86,9 @@ export function CampaignPlay({
   // Correct steps in a row. A mistake resets it; a high streak lights the bar.
   const [flow, setFlow] = useState(0);
   const [hit, setHit] = useState(0);
+  // The player can stake their confidence on the next answer they submit.
+  const [staked, stake] = useState(false);
+  const [verdict, setVerdict] = useState<'right' | 'wrong' | null>(null);
   const [echoed, setEchoed] = useState(false);
   const [spent, setSpent] = useState(false);
   const [feedback, notify] = useState('');
@@ -136,6 +140,11 @@ export function CampaignPlay({
     countMistake((n) => n + 1);
     swear(false);
     setFlow(0);
+    if (staked) {
+      // Confident errors are the ones most worth correcting, so name the surprise.
+      setVerdict('wrong');
+      stake(false);
+    }
     setHit((n) => n + 1);
     if (practice) {
       notify(reason);
@@ -164,12 +173,21 @@ export function CampaignPlay({
     }
     play('miss');
   }
+  /** A stage cleared: grow the streak, doubled when the player staked their confidence. */
+  function cleared() {
+    setFlow((n) => n + (staked ? 2 : 1));
+    if (staked) {
+      setVerdict('right');
+      stake(false);
+    }
+  }
   function act(action: Encounter['actions'][number]) {
     if (busy || action.disabled || !frame || lost) return;
     notify('');
     touch(true);
     if (action.submit) {
-      void answer(action.moves, miss, helped, mark);
+      if (staked) setVerdict(null);
+      void answer(action.moves, miss, helped, mark, staked);
       return;
     }
     void run(async () => {
@@ -189,7 +207,7 @@ export function CampaignPlay({
       remember((old) => (advance ? (frame.mission ? [frame] : []) : [...old.slice(-11), frame]));
       if (advance) {
         play('seal');
-        setFlow((n) => n + 1);
+        cleared();
       } else play('touch');
       setFrame(next);
     });
@@ -420,6 +438,32 @@ export function CampaignPlay({
           </button>
         </div>
       )}
+      {!practice && !lost && (
+        <div className="stake" data-staked={staked || undefined}>
+          <button
+            type="button"
+            className="encounter-utility"
+            aria-pressed={staked}
+            disabled={busy}
+            onClick={() => {
+              stake(!staked);
+              setVerdict(null);
+              play('touch');
+            }}
+          >
+            {staked ? 'Confident · staked' : 'I’m sure of my next answer'}
+          </button>
+          <span role="status">
+            {verdict === 'right'
+              ? 'Called it. Your streak counts double for that step.'
+              : verdict === 'wrong'
+                ? 'You were sure, so this one is worth a careful read.'
+                : staked
+                  ? 'A correct answer counts double toward your streak.'
+                  : ''}
+          </span>
+        </div>
+      )}
       {feedback && (
         <p
           key={hit}
@@ -561,7 +605,7 @@ export function CampaignPlay({
               busy={busy}
               attempt={attempt + Number(done.includes(id))}
               onSound={(cue) => {
-                if (cue === 'seal') setFlow((n) => n + 1);
+                if (cue === 'seal') cleared();
                 play(cue);
               }}
               runes={belt}
@@ -571,7 +615,7 @@ export function CampaignPlay({
                 notify('');
               }}
               onMistake={miss}
-              finish={(moves) => void answer(moves, miss, called, mark)}
+              finish={(moves) => void answer(moves, miss, called, mark, staked)}
             />
           )}
         </>

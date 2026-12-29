@@ -1,3 +1,4 @@
+import { nodes } from '@/lib/atlas';
 import type { Mission } from '@/lib/incident';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -81,6 +82,46 @@ it('counts correct steps in a row and resets the streak on a mistake', () => {
   expect(screen.queryByLabelText(/steps in a row/)).toBeNull();
   expect(screen.getByText('Too early.')).toHaveAttribute('data-shake', 'true');
 });
+it('passes a confident stake to the answer and explains a confident miss', () => {
+  const answer = vi.fn(async (_: number[], miss: (reason: string) => void) => miss('Too early.'));
+  render(
+    <CampaignPlay
+      id={16}
+      done={[0, 14, 16]}
+      lesson={{
+        evidence: '',
+        instruction: '',
+        encounter: { title: 'Order', actions: [], mission: { ...mission, total: 3, index: 2 } },
+      }}
+      busy={false}
+      play={vi.fn()}
+      answer={answer}
+      fall={vi.fn()}
+      run={async (action) => action()}
+    />,
+  );
+  click('I’m sure of my next answer');
+  submit();
+  expect(answer).toHaveBeenCalledWith([0, 1], expect.any(Function), false, 3, true);
+  expect(screen.getByText('You were sure, so this one is worth a careful read.')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'I’m sure of my next answer' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+});
+it('draws a due review as today’s omen', () => {
+  render(
+    <DailyOmen
+      storageKey="omen-due"
+      done={[0, 1, 2, 3]}
+      due={[3]}
+      visit={vi.fn()}
+      onAnswer={vi.fn()}
+    />,
+  );
+  expect(screen.getByText(/A fading star/)).toBeVisible();
+  expect(screen.getByText(nodes[3].objective)).toBeVisible();
+});
 it('offers the vow only on a replay', () => {
   play([0, 14]);
   expect(screen.queryByRole('button', { name: 'Take the vow' })).toBeNull();
@@ -92,7 +133,7 @@ it('sets runes and help aside for the vow and reports the vow mark', () => {
   for (const name of ['Foresight', 'Call for help', 'Scout’s note', 'Echo · Undo'])
     expect(screen.queryByRole('button', { name })).toBeNull();
   submit();
-  expect(answer).toHaveBeenCalledWith([0, 1], expect.any(Function), false, 4);
+  expect(answer).toHaveBeenCalledWith([0, 1], expect.any(Function), false, 4, false);
 });
 it('breaks the vow on a mistake and lets the quest continue', () => {
   const answer = play(
@@ -105,16 +146,16 @@ it('breaks the vow on a mistake and lets the quest continue', () => {
   expect(screen.getByText('Silver run')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Take the vow' })).toBeNull();
   click(/Run the sequence/);
-  expect(answer).toHaveBeenLastCalledWith([0, 1], expect.any(Function), false, 2);
+  expect(answer).toHaveBeenLastCalledWith([0, 1], expect.any(Function), false, 2, false);
 });
 it('answers one omen a day and remembers it after a reload', () => {
   const props = { storageKey: 'omen', done: [0, 1, 2], visit: vi.fn() };
   const first = render(<DailyOmen {...props} />);
   fireEvent.click(screen.getByRole('group', { name: 'Omen answers' }).querySelector('button')!);
-  expect(screen.getByText(/A new omen arrives tomorrow/)).toBeVisible();
+  expect(screen.getByText(/(fade|tomorrow)\./)).toBeVisible();
   first.unmount();
   render(<DailyOmen {...props} />);
-  expect(screen.getByText(/A new omen arrives tomorrow/)).toBeVisible();
+  expect(screen.getByText(/(fade|tomorrow)\./)).toBeVisible();
   click(/^Show /);
   expect(props.visit).toHaveBeenCalledOnce();
 });

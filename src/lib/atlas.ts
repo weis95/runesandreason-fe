@@ -1,6 +1,7 @@
 import { guildStars } from './guild-stars';
 import type { Mission } from './incident';
 import type { Voyage } from './voyage';
+import type { Watch } from './watch';
 const originalNodes = [
   {
     title: 'The Bell That Lied',
@@ -323,6 +324,7 @@ export interface Account {
   revision?: number;
   flares?: number[];
   marks?: Record<number, number>;
+  rhythm?: Watch;
   voyage?: Voyage;
   id?: string;
   name: string;

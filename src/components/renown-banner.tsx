@@ -2,17 +2,21 @@ import { rankFor } from '@/lib/renown';
 import './engagement.css';
 import { Sigil } from './sigil';
 
-/** Shown after a first clear: a rank-up, the next rank, and today's watch. */
+/** Shown after a first clear: a rank-up, the next rank, today's watch and banked embers. */
 export function RenownBanner({
   before,
   after,
   watch,
   grew,
+  embers = 2,
+  note = '',
 }: {
   before: number;
   after: number;
   watch: number;
   grew: boolean;
+  embers?: number;
+  note?: string;
 }) {
   const was = rankFor(before);
   const rank = rankFor(after);
@@ -38,10 +42,24 @@ export function RenownBanner({
         </div>
       )}
       {watch > 0 && (
-        <p className="renown-watch" data-grew={grew || undefined}>
+        <div className="renown-watch" data-grew={grew || undefined}>
           <Sigil name="clock" size={15} />
-          {watch === 1 ? 'Watch begun · come back tomorrow to keep it lit' : watch + '-day watch'}
-          {grew && watch > 1 ? ' · kept alive' : ''}
+          <span>
+            {watch === 1
+              ? 'Watch begun · one quest or today’s omen keeps it lit tomorrow'
+              : watch + '-day watch' + (grew ? ' · kept alive' : '')}
+          </span>
+          <span className="embers" aria-label={embers + ' of 2 embers banked'}>
+            {[0, 1].map((i) => (
+              <i key={i} data-lit={i < embers || undefined} aria-hidden="true" />
+            ))}
+          </span>
+        </div>
+      )}
+      {note && <p className="renown-note">{note}</p>}
+      {watch === 1 && (
+        <p className="renown-note">
+          Two banked embers cover missed days. A gold mark rekindles a spent one.
         </p>
       )}
     </section>

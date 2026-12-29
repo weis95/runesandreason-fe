@@ -8,13 +8,16 @@ import { QuestRune } from './quest-rune';
 export function DailyOmen({
   storageKey,
   done,
+  due = [],
   visit,
   onAnswer,
 }: {
   storageKey: string;
   done: number[];
-  /** Answering the omen counts as today's watch. */
-  onAnswer?: () => void;
+  /** Quests due for spaced review, most overdue first. */
+  due?: number[];
+  /** Answering the omen counts as today's watch and reschedules the quest. */
+  onAnswer?: (quest: number, correct: boolean) => void;
   visit: (id: number) => void;
 }) {
   const [day, setDay] = useState(() => dayKey());
@@ -30,20 +33,23 @@ export function DailyOmen({
     };
   }, []);
   const saved = answered?.day === day ? answered : undefined;
-  const omen = saved ?? omenFor(day, done);
+  const omen = saved ?? omenFor(day, done, due);
+  const review = !saved && due.includes(omen?.quest ?? -1);
   if (!omen) return null;
   const { quest, options, choice } = omen;
   function choose(id: number) {
-    const next = { ...omen!, choice: id };
+    const next = { ...omen!, choice: id, review: review || undefined };
     setAnswered(next);
-    onAnswer?.();
+    onAnswer?.(omen!.quest, id === omen!.quest);
     try {
       localStorage.setItem(storageKey, JSON.stringify(next));
     } catch {}
   }
   return (
     <section className="daily-omen" aria-labelledby="daily-omen-title">
-      <div className="overline">Today’s omen</div>
+      <div className="overline">
+        Today’s omen{review || saved?.review ? ' · A fading star' : ''}
+      </div>
       <h3 id="daily-omen-title">Which skill does this describe?</h3>
       <p>{nodes[quest].objective}</p>
       <div className="omen-options" role="group" aria-label="Omen answers">
@@ -71,8 +77,17 @@ export function DailyOmen({
       <div role="status">
         {choice !== undefined && (
           <p>
-            <strong>{choice === quest ? 'You remembered.' : 'Worth another look.'}</strong> You
-            practiced {nodes[quest].skill} in {nodes[quest].title}. A new omen arrives tomorrow.
+            <strong>
+              {choice === quest
+                ? omen.review
+                  ? 'The star burns bright again.'
+                  : 'You remembered.'
+                : 'Worth another look.'}
+            </strong>{' '}
+            You practiced {nodes[quest].skill} in {nodes[quest].title}.{' '}
+            {choice === quest
+              ? 'It will return when it starts to fade.'
+              : 'It will come back tomorrow.'}
           </p>
         )}
       </div>

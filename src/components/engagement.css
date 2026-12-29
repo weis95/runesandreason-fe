@@ -293,3 +293,96 @@
     transform: scale(1.8);
   }
 }
+.renown-watch .embers {
+  display: inline-flex;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+.embers i {
+  width: 9px;
+  height: 12px;
+  border: 1px solid #6b5b45;
+  border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+}
+.embers i[data-lit] {
+  border-color: #ffb24d;
+  background: radial-gradient(circle at 50% 70%, #ffd67d, #e2752e);
+  box-shadow: 0 0 8px #ff9f3f99;
+}
+.renown-note {
+  margin: 0;
+  color: #cfc7b3;
+  font-size: 13px;
+}
+
+.watch-settings,
+.guild-week {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid #45423a;
+  background: #171c1f;
+}
+.watch-settings h3,
+.guild-week h3 {
+  margin: 0 0 6px;
+  font: 19px/1.3 var(--serif);
+}
+.watch-settings p {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+.watch-settings label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.guild-week {
+  margin-top: 20px;
+}
+.guild-week p {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+.guild-meter {
+  height: 8px;
+  border-radius: 4px;
+  background: #2a2d2b;
+  overflow: hidden;
+}
+.guild-meter b {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #bc9963, #ffd67d);
+}
+/* A mastered star due for review loses its glow until the omen relights it. */
+.node.complete.fading .orb {
+  filter: saturate(0.35) brightness(0.75);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guild-meter b {
+    animation: bar-fill 1.1s ease-out 0.3s backwards;
+  }
+  .node.complete.fading .orb {
+    animation: ember-flicker 3s ease-in-out infinite;
+  }
+}
+@keyframes ember-flicker {
+  50% {
+    filter: saturate(0.5) brightness(0.9);
+  }
+}
+.watch-settings label {
+  display: flex;
+  justify-content: flex-start;
+  font-size: 14px;
+  color: #ece4d2;
+}
+.watch-settings input[type='checkbox'] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #d7ad64;
+}

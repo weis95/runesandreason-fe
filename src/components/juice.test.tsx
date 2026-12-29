@@ -16,11 +16,34 @@ it('shows a plain rank and invites a first watch without a promotion', () => {
   render(<RenownBanner before={4} after={5} watch={1} grew />);
   expect(screen.queryByText('New rank')).toBeNull();
   expect(screen.getByText('3 stars to Chartwright')).toBeVisible();
-  expect(screen.getByText(/come back tomorrow/)).toBeVisible();
+  expect(screen.getByText(/keeps it lit tomorrow/)).toBeVisible();
+  expect(screen.getByText(/Two banked embers/)).toBeVisible();
 });
 it('reports an omen answer once', () => {
   const onAnswer = vi.fn();
   render(<DailyOmen storageKey="omen" done={[0, 1, 2]} visit={vi.fn()} onAnswer={onAnswer} />);
   fireEvent.click(screen.getByRole('group', { name: 'Omen answers' }).querySelector('button')!);
   expect(onAnswer).toHaveBeenCalledOnce();
+});
+
+it('marks a fading star for screen readers', async () => {
+  const { Constellation } = await import('./constellation');
+  render(<Constellation selected={0} done={[0, 1]} fading={[1]} select={vi.fn()} />);
+  const star = screen.getByRole('button', { name: 'The Wax Circle' });
+  expect(star).toHaveClass('fading');
+  expect(star).toHaveAccessibleDescription(/Fading/);
+});
+it('shows banked embers and an ember note in the renown banner', () => {
+  render(
+    <RenownBanner
+      before={3}
+      after={4}
+      watch={6}
+      grew
+      embers={1}
+      note="A banked ember kept your watch through a missed day."
+    />,
+  );
+  expect(screen.getByLabelText('1 of 2 embers banked')).toBeVisible();
+  expect(screen.getByText(/banked ember kept your watch/)).toBeVisible();
 });

@@ -724,3 +724,30 @@ dialog.game-window {
     box-shadow: 0 0 0 18px #ffd67d00;
   }
 }
+
+.stake {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 8px 0;
+  font-size: 13px;
+  color: #cfc7b3;
+}
+.stake[data-staked] .encounter-utility {
+  border-color: #ffd67d;
+  color: #ffd67d;
+  box-shadow: 0 0 0 1px #ffd67d55;
+}
+.called-it {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-left: 3px solid #ffd67d;
+  background: #262418;
+  color: #f0e2bd;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .called-it {
+    animation: reveal-rise 0.4s ease-out 0.4s backwards;
+  }
+}
