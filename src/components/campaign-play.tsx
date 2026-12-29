@@ -9,10 +9,12 @@ import './campaign.css';
 import { DeathView } from './death-view';
 import { Pressure } from './fieldwork';
 import { IncidentBoard } from './incident-board';
+import './progression.css';
 import { EncounterActions, EncounterBriefing } from './quest-briefing';
 import { QuestGame } from './quest-game';
 import { QuestRune } from './quest-rune';
 import { Sigil } from './sigil';
+import type { Cue } from './use-observatory-audio';
 
 export function RuneReward({ id }: { id: number }) {
   const rune = runes.find((r) => r.id === id);
@@ -44,7 +46,7 @@ type Props = {
   flares?: number[];
   lesson: Lesson;
   busy: boolean;
-  play: (cue: 'touch' | 'seal' | 'miss') => void;
+  play: (cue: Cue, step?: number) => void;
   run: (action: () => Promise<void>) => Promise<void>;
   previewStep?: (moves: number[]) => Promise<Encounter>;
   answer: (
@@ -80,6 +82,9 @@ export function CampaignPlay({
   const [frame, setFrame] = useState(lesson.encounter);
   const [history, remember] = useState<Encounter[]>([]);
   const [strikes, setStrikes] = useState(0);
+  // Correct steps in a row. A mistake resets it; a high streak lights the bar.
+  const [flow, setFlow] = useState(0);
+  const [hit, setHit] = useState(0);
   const [echoed, setEchoed] = useState(false);
   const [spent, setSpent] = useState(false);
   const [feedback, notify] = useState('');
@@ -130,6 +135,8 @@ export function CampaignPlay({
     const reason = vow ? 'The vow is broken. ' + cause : cause;
     countMistake((n) => n + 1);
     swear(false);
+    setFlow(0);
+    setHit((n) => n + 1);
     if (practice) {
       notify(reason);
       play('miss');
@@ -138,11 +145,15 @@ export function CampaignPlay({
     if (shield) {
       setSpent(true);
       notify('Binding broke the strike. ' + reason);
+      play('shield');
+      return;
     } else if (backup) {
       spendReserve(true);
       notify(
         'Your scouts held the line. No life lost. They will miss the final tower watch. ' + reason,
       );
+      play('shield');
+      return;
     } else {
       setStrikes((n) => n + 1);
       notify(reason);
@@ -176,7 +187,10 @@ export function CampaignPlay({
         readScout(false);
       }
       remember((old) => (advance ? (frame.mission ? [frame] : []) : [...old.slice(-11), frame]));
-      play(advance ? 'seal' : 'touch');
+      if (advance) {
+        play('seal');
+        setFlow((n) => n + 1);
+      } else play('touch');
       setFrame(next);
     });
   }
@@ -317,7 +331,7 @@ export function CampaignPlay({
   const selected = runes.filter((r) => belt.includes(r.id));
   return (
     <div className="campaign" data-realm={boss ? 'prior' : realm.root || id}>
-      <div className="encounter-bar">
+      <div className="encounter-bar" data-hit={hit % 2 ? 'a' : hit ? 'b' : undefined}>
         {practice ? (
           <span className="vital">Rehearsal · Free retries</span>
         ) : (
@@ -330,7 +344,14 @@ export function CampaignPlay({
             {shield && <Sigil name="lock" size={15} />} {3 - strikes} / 3
           </span>
         )}
-        <span className="run-mark">{markNames[mark]} run</span>
+        <span className="run-mark" data-mark={mark}>
+          {markNames[mark]} run
+          {flow >= 2 && (
+            <b key={flow} className="flow" aria-label={flow + ' steps in a row'}>
+              ×{flow}
+            </b>
+          )}
+        </span>
         {vow ? (
           <span>Runes set aside</span>
         ) : unlocked.length > 0 ? (
@@ -400,7 +421,14 @@ export function CampaignPlay({
         </div>
       )}
       {feedback && (
-        <p className="notice" role="status" tabIndex={-1} ref={notice}>
+        <p
+          key={hit}
+          className="notice"
+          data-shake={hit > 0 || undefined}
+          role="status"
+          tabIndex={-1}
+          ref={notice}
+        >
           {feedback}
         </p>
       )}
@@ -414,6 +442,7 @@ export function CampaignPlay({
             remember([]);
             notify('');
             setStrikes(0);
+            setFlow(0);
             setSpent(false);
             spendReserve(false);
             readScout(false);
@@ -531,7 +560,10 @@ export function CampaignPlay({
               id={id}
               busy={busy}
               attempt={attempt + Number(done.includes(id))}
-              onSound={play}
+              onSound={(cue) => {
+                if (cue === 'seal') setFlow((n) => n + 1);
+                play(cue);
+              }}
               runes={belt}
               renderHelp={renderHelp}
               onInteract={() => {

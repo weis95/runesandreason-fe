@@ -33,7 +33,9 @@ import {
   type DeathEvent,
 } from '@/lib/guest-progress';
 import type { Marks } from '@/lib/marks';
+import { dayKey } from '@/lib/omen';
 import { leadsTo, questsBefore, unlockedBy } from '@/lib/progression';
+import { extendWatch, liveWatch, loadWatch, rankFor, saveWatch, type Watch } from '@/lib/renown';
 import { rewardsFor } from '@/lib/rewards';
 import type { Order, Voyage } from '@/lib/voyage';
 import { regions } from '@/lib/world-tree';
@@ -57,7 +59,9 @@ import { MasteryRecord } from './mastery-record';
 import { QuestDebrief } from './quest-briefing';
 import { MarkResult } from './quest-mark';
 import { QuestRune } from './quest-rune';
+import { RenownBanner } from './renown-banner';
 import { Skiff, Valley } from './river-art';
+import { ShareProgress } from './share-progress';
 import { Sigil } from './sigil';
 import { UnlockReveal } from './unlock-reveal';
 import { useObservatoryAudio } from './use-observatory-audio';
@@ -128,6 +132,8 @@ export function Observatory() {
     [guestFlares, setGuestFlares] = useState<number[]>([]),
     [guestMarks, setGuestMarks] = useState<Marks>({}),
     [runMark, setRunMark] = useState(1),
+    [watch, setWatch] = useState<Watch>(),
+    [watchGrew, setWatchGrew] = useState(false),
     [guestDates, setGuestDates] = useState<Record<number, string | null>>({}),
     [guestDeaths, setGuestDeaths] = useState<Record<number, DeathEvent[]>>({}),
     [account, setAccount] = useState<Account | null>(null),
@@ -470,6 +476,15 @@ export function Observatory() {
   const owner = account?.id;
   const flares = account ? (account.flares ?? []) : guestFlares;
   const marks = account ? (account.marks ?? {}) : guestMarks;
+  const watchKey = 'rune-and-reason.watch.' + (owner ?? 'guest');
+  const rank = rankFor(done.length);
+  useEffect(() => {
+    // Storage is read after mount so the server and first client render agree.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setWatch(loadWatch(watchKey));
+    setWatchGrew(false);
+  }, [watchKey]);
+  const streak = liveWatch(watch, dayKey());
   const revision = account?.revision ?? 0;
   const saving = useRef(false);
   useEffect(() => {
@@ -792,9 +807,17 @@ export function Observatory() {
       }
       setRunMark(mark);
       audio.play('win');
+      const best = marks[selected] ?? 0;
+      if (mark >= 3 && mark > best) audio.play('gold');
+      const today = dayKey();
+      const kept = extendWatch(watch, today);
+      setWatchGrew(kept !== watch && kept.count > (watch?.count ?? 0));
+      setWatch(kept);
+      saveWatch(watchKey, kept);
       if (!done.includes(selected)) {
         setEarned((current) => [...current, selected]);
-        if (unlockedBy([selected], [...done, selected]).length) audio.play('unlock');
+        if (rankFor(done.length + 1).index > rankFor(done.length).index) audio.play('rank');
+        else if (unlockedBy([selected], [...done, selected]).length) audio.play('unlock');
       }
       if (
         selected === currentChart.boss &&
@@ -1031,6 +1054,17 @@ export function Observatory() {
                   : chartCount + ' / ' + currentChart.quests.length}
               </b>{' '}
               quests complete
+              {!restoring && (
+                <small className="header-renown">
+                  {rank.title}
+                  {streak > 0 && (
+                    <>
+                      {' · '}
+                      <b>{streak}-day watch</b>
+                    </>
+                  )}
+                </small>
+              )}
             </span>
             <div>
               <i
@@ -1205,6 +1239,12 @@ export function Observatory() {
             key={owner ?? 'guest'}
             storageKey={'rune-and-reason.omen.' + (owner ?? 'guest')}
             done={done}
+            onAnswer={() => {
+              const kept = extendWatch(watch, dayKey());
+              setWatch(kept);
+              saveWatch(watchKey, kept);
+              audio.play(kept.count > (watch?.count ?? 0) ? 'gold' : 'seal');
+            }}
             visit={(id) => {
               interacted.current = true;
               if (!accessGuild(id)) return;
@@ -1331,7 +1371,27 @@ export function Observatory() {
                         busy={busy}
                         replay={() => void start(selected)}
                       />
+                      {earned.includes(selected) && (
+                        <RenownBanner
+                          before={done.length - 1}
+                          after={done.length}
+                          watch={liveWatch(watch, dayKey())}
+                          grew={watchGrew}
+                        />
+                      )}
                       <RuneReward id={selected} />
+                      <ShareProgress
+                        text={
+                          'I cleared ' +
+                          node.title +
+                          ' with a ' +
+                          ({ 1: 'bronze', 2: 'silver', 3: 'gold' }[runMark] ?? 'Keeper’s Vow') +
+                          (runMark === 4 ? '' : ' mark') +
+                          ' in Rune & Reason. ' +
+                          done.length +
+                          ' of 104 stars lit.'
+                        }
+                      />
                       <p className="crew-reward">
                         {flares.includes(selected)
                           ? 'Your flare brought the crew back. They’ll miss the next watch.'

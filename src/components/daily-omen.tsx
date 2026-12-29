@@ -9,9 +9,12 @@ export function DailyOmen({
   storageKey,
   done,
   visit,
+  onAnswer,
 }: {
   storageKey: string;
   done: number[];
+  /** Answering the omen counts as today's watch. */
+  onAnswer?: () => void;
   visit: (id: number) => void;
 }) {
   const [day, setDay] = useState(() => dayKey());
@@ -33,6 +36,7 @@ export function DailyOmen({
   function choose(id: number) {
     const next = { ...omen!, choice: id };
     setAnswered(next);
+    onAnswer?.();
     try {
       localStorage.setItem(storageKey, JSON.stringify(next));
     } catch {}

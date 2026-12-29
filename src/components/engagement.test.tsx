@@ -1,5 +1,5 @@
 import type { Mission } from '@/lib/incident';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { CampaignPlay } from './campaign-play';
 import { DailyOmen } from './daily-omen';
@@ -53,6 +53,33 @@ it('shuffles a replay and still submits the original indices', () => {
   expect(labels).not.toEqual(['One', 'Two', 'Three', 'Four']);
   submit();
   expect(commit).toHaveBeenCalledWith([0, 1]);
+});
+it('counts correct steps in a row and resets the streak on a mistake', () => {
+  const play = vi.fn();
+  let missNow: ((reason: string) => void) | undefined;
+  render(
+    <CampaignPlay
+      id={16}
+      done={[0, 14]}
+      lesson={{
+        evidence: '',
+        instruction: '',
+        encounter: { title: 'Order', actions: [], mission },
+      }}
+      busy={false}
+      play={play}
+      answer={vi.fn(async (_: number[], miss: (reason: string) => void) => {
+        missNow = miss;
+      })}
+      fall={vi.fn()}
+      run={async (action) => action()}
+    />,
+  );
+  submit();
+  act(() => missNow!('Too early.'));
+  expect(play).toHaveBeenLastCalledWith('miss');
+  expect(screen.queryByLabelText(/steps in a row/)).toBeNull();
+  expect(screen.getByText('Too early.')).toHaveAttribute('data-shake', 'true');
 });
 it('offers the vow only on a replay', () => {
   play([0, 14]);

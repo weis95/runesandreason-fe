@@ -106,7 +106,8 @@ const realmScores: Record<number, RealmScore> = {
     ],
   },
 };
-type Cue = 'touch' | 'seal' | 'win' | 'unlock' | 'miss' | 'death';
+export type Cue =
+  'touch' | 'seal' | 'win' | 'unlock' | 'miss' | 'death' | 'flow' | 'shield' | 'gold' | 'rank';
 type StopNote = (fade?: number) => void;
 function note(
   ctx: AudioContext,
@@ -321,8 +322,15 @@ export function useObservatoryAudio(theme: 'ambient' | 'boss' = 'ambient', realm
       setMusic(false);
     } else if (context(musicCtx)) setMusic(true);
   }
-  function chime(ctx: AudioContext, cue: Cue) {
+  function chime(ctx: AudioContext, cue: Cue, step = 0) {
     if (document.hidden || ctx.state !== 'running') return;
+    if (cue === 'flow') {
+      // Each correct step in a row climbs the scale, capped at an octave.
+      const f = 392 * 2 ** ([0, 2, 4, 7, 9, 12][Math.min(step, 5)] / 12);
+      note(ctx, fxNotes.current, f, ctx.currentTime, 0.32, 0.05);
+      note(ctx, fxNotes.current, f * 2, ctx.currentTime + 0.05, 0.25, 0.014);
+      return;
+    }
     if (cue === 'death') {
       [164.81, 146.83, 116.54, 82.41, 55].forEach((f, i) => {
         const t = ctx.currentTime + i * 0.18;
@@ -337,10 +345,16 @@ export function useObservatoryAudio(theme: 'ambient' | 'boss' = 'ambient', realm
       win: [294, 370, 440, 587],
       unlock: [587, 740, 880, 1175],
       miss: [174, 147],
+      shield: [523, 392],
+      gold: [784, 988, 1175, 1568],
+      rank: [392, 494, 587, 784, 988],
     }[cue];
     tones.forEach((f, i) => {
-      // The unlock answers the victory chime as the new star appears.
-      const t = ctx.currentTime + i * 0.13 + (cue === 'unlock' ? 1.1 : 0);
+      const t =
+        ctx.currentTime +
+        i * (cue === 'gold' ? 0.09 : 0.13) +
+        // The unlock and the mark answer the victory chime once their visuals appear.
+        (cue === 'unlock' ? 1.1 : cue === 'gold' || cue === 'rank' ? 0.6 : 0);
       note(ctx, fxNotes.current, f, t, cue === 'touch' ? 0.18 : 1.15, 0.048);
       note(ctx, fxNotes.current, f * 2.71, t, 0.28, 0.009);
     });
@@ -377,8 +391,8 @@ export function useObservatoryAudio(theme: 'ambient' | 'boss' = 'ambient', realm
       }
     }
   }
-  function play(cue: Cue) {
-    if (effects && fxCtx.current && !document.hidden) chime(fxCtx.current, cue);
+  function play(cue: Cue, step?: number) {
+    if (effects && fxCtx.current && !document.hidden) chime(fxCtx.current, cue, step);
   }
   return { music, effects, toggleMusic, toggleEffects, play };
 }
