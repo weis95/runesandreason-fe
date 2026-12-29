@@ -202,7 +202,7 @@ function ChartNode({
             : available
               ? 'Available'
               : 'Prerequisite needed'}
-        {className?.includes('fading') && '. Fading: answer today’s omen to relight it'}
+        {className?.includes('fading') && '. Fading. Review this question in the quest journal.'}
         {gateway && '. ' + gateway}
       </span>
     </button>

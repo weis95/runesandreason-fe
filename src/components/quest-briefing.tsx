@@ -299,7 +299,8 @@ export function EncounterActions({
 export function QuestDebrief({ objective, lesson }: { objective: string; lesson: string }) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    title.current?.focus();
+    // The victory dialog already puts focus on the quest title above the question.
+    if (!title.current?.closest('.victory-window')) title.current?.focus();
   }, []);
   return (
     <section className="quest-debrief" aria-labelledby="quest-result">

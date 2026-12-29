@@ -46,7 +46,7 @@ export function RenownBanner({
           <Sigil name="clock" size={15} />
           <span>
             {watch === 1
-              ? 'Watch begun · one quest or today’s omen keeps it lit tomorrow'
+              ? 'Watch begun · a quest or an omen keeps it lit tomorrow'
               : watch + '-day watch' + (grew ? ' · kept alive' : '')}
           </span>
           <span className="embers" aria-label={embers + ' of 2 embers banked'}>
@@ -59,7 +59,7 @@ export function RenownBanner({
       {note && <p className="renown-note">{note}</p>}
       {watch === 1 && (
         <p className="renown-note">
-          Two banked embers cover missed days. A gold mark rekindles a spent one.
+          Two banked embers cover two missed days. A new gold mark restores a spent ember.
         </p>
       )}
     </section>

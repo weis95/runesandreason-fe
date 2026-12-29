@@ -340,3 +340,87 @@ it('updates help as the player returns to a different dispatch', () => {
   fireEvent.click(button('Blackwater tide notice'));
   expect(screen.getByText(/Flare sent.*water levels/)).toBeVisible();
 });
+
+function challengeFight(onExplain = vi.fn()) {
+  render(
+    <CampaignPlay
+      id={5}
+      owner="reader"
+      done={[0, 1, 2]}
+      lesson={{
+        ...lesson,
+        challenge: { quest: 1, question: 'Which slip?', choices: ['Water', 'Dawn', 'Sail'] },
+      }}
+      busy={false}
+      play={vi.fn()}
+      answer={vi.fn()}
+      run={async (action) => {
+        await action();
+      }}
+      previewStep={async () => ({ ...frame, failed: true, message: 'Try again.' })}
+      fall={vi.fn()}
+      onExplain={onExplain}
+    />,
+  );
+}
+
+it('uses a verified answer to block just the next strike in the boss fight', async () => {
+  const verdict = {
+    correct: true,
+    right: 0,
+    guard: true,
+    principle: 'Use the right evidence.',
+    ember: false,
+  };
+  const onExplain = vi.fn();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json(verdict)),
+  );
+  challengeFight(onExplain);
+  fireEvent.click(button('Water'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Enter the fight' }));
+  expect(onExplain).toHaveBeenCalledWith(1, verdict);
+  expect(JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body))).toMatchObject({
+    choice: 0,
+    owner: 'reader',
+    boss: 5,
+  });
+  fireEvent.click(button('Watch'));
+  expect(await screen.findByText(/Your answer blocked/)).toBeVisible();
+  expect(screen.getByLabelText('3 of 3 lives remaining')).toBeVisible();
+  fireEvent.click(button('Watch'));
+  expect(await screen.findByLabelText('2 of 3 lives remaining')).toBeVisible();
+});
+
+it('keeps all lives but gives no shield when the opening question is skipped', async () => {
+  const send = vi.fn();
+  vi.stubGlobal('fetch', send);
+  challengeFight();
+  fireEvent.click(button('Fight without a shield bonus'));
+  expect(send).not.toHaveBeenCalled();
+  expect(screen.getByLabelText('3 of 3 lives remaining')).toBeVisible();
+  fireEvent.click(button('Watch'));
+  expect(await screen.findByLabelText('2 of 3 lives remaining')).toBeVisible();
+});
+
+it('lets a missed challenge teach the principle without costing a life', async () => {
+  const send = vi.fn(async () =>
+    Response.json({
+      correct: false,
+      right: 0,
+      principle: 'Read the water level.',
+      guard: false,
+      ember: false,
+    }),
+  );
+  vi.stubGlobal('fetch', send);
+  challengeFight();
+  fireEvent.click(button('Dawn'));
+  expect(await screen.findByText(/Read the water level/)).toBeVisible();
+  expect(screen.queryByText(/shield earned/i)).toBeNull();
+  fireEvent.click(button('Enter the fight'));
+  expect(screen.getByLabelText('3 of 3 lives remaining')).toBeVisible();
+  fireEvent.click(button('Watch'));
+  expect(await screen.findByLabelText('2 of 3 lives remaining')).toBeVisible();
+});

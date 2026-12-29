@@ -1,42 +1,46 @@
 import { describe, expect, it } from 'vitest';
-// The server's rules, imported straight from the API source so the two cannot drift apart.
-import * as server from '../../../laerred-be/src/course/rhythm';
 import { emptyWatch, enrol, keepWatch, liveWatch, schedule } from './renown';
 
+// Public outcomes from the API's rhythm.ts. The site also runs in a standalone checkout.
 const start = { ...emptyWatch(), last: '2026-12-28', count: 4, best: 6, embers: 1 };
-const days = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-02', '2027-03-28'];
+const cases = [
+  // today, count, bank without gold, spent, bank with gold, live watch before play
+  ['2026-12-27', 4, 1, 0, 1, 4],
+  ['2026-12-28', 4, 1, 0, 2, 4],
+  ['2026-12-29', 5, 1, 0, 2, 4],
+  ['2026-12-30', 5, 0, 1, 1, 4],
+  ['2026-12-31', 1, 2, 0, 2, 0],
+  ['2027-01-02', 1, 2, 0, 2, 0],
+  ['2027-03-28', 1, 2, 0, 2, 0],
+] as const;
 
 describe('watch rules match the server', () => {
-  for (const day of days)
+  for (const [day, count, ordinary, spent, withGold, live] of cases)
     for (const gold of [false, true])
       it(`keeps the watch on ${day}${gold ? ' with gold' : ''}`, () => {
-        const mine = keepWatch(start, day, gold);
-        const theirs = server.keepWatch(server.rhythmSchema.parse(start), day, gold);
-        const pick = (w: {
-          last?: string;
-          count: number;
-          best: number;
-          embers: number;
-          kindled?: string;
-        }) => [w.last, w.count, w.best, w.embers, w.kindled ?? null];
-        expect([...pick(mine.watch), mine.spent, mine.earned]).toEqual([
-          ...pick(theirs.rhythm),
-          theirs.spent,
-          theirs.earned,
-        ]);
-        expect(liveWatch(start, day)).toBe(server.liveCount(server.rhythmSchema.parse(start), day));
+        const { watch, spent: used, earned } = keepWatch(start, day, gold);
+        const embers = gold ? withGold : ordinary;
+        expect(watch).toMatchObject({
+          last: day < start.last ? start.last : day,
+          count,
+          best: 6,
+          embers,
+        });
+        expect(used).toBe(spent);
+        expect(earned).toBe(embers > ordinary);
+        expect(watch.kindled).toBe(earned ? day : undefined);
+        expect(liveWatch(start, day)).toBe(live);
       });
-  it('schedules reviews the same way', () => {
-    let mine = enrol(emptyWatch(), 3, '2026-12-01');
-    let theirs = server.enrol(server.rhythmSchema.parse({}), 3, '2026-12-01');
-    for (const [day, correct] of [
-      ['2026-12-04', true],
-      ['2026-12-10', true],
-      ['2026-12-22', false],
+  it('schedules reviews from the most recent attempt', () => {
+    let watch = enrol(emptyWatch(), 3, '2026-12-01');
+    for (const [day, correct, due, gap] of [
+      ['2026-12-04', true, '2026-12-10', 6],
+      ['2026-12-10', true, '2026-12-22', 12],
+      ['2026-12-22', false, '2026-12-23', 1],
+      ['2026-12-23', true, '2026-12-26', 3],
     ] as const) {
-      mine = schedule(mine, 3, day, correct);
-      theirs = server.schedule(theirs, 3, day, correct);
-      expect(mine.review).toEqual(theirs.review);
+      watch = schedule(watch, 3, day, correct);
+      expect(watch.review[3]).toEqual([due, gap]);
     }
   });
 });

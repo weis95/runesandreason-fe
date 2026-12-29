@@ -9,13 +9,18 @@ export function BossWatch({
   done,
   flares,
   marks,
+  weak = [],
+  onReview,
 }: {
   selected: number;
   done: number[];
   flares: number[];
   marks: Marks;
+  /** Quests whose principle the player has explained wrongly, most missed first. */
+  weak?: number[];
+  onReview?: (quest: number) => void;
 }) {
-  const watch = bossWatch(selected, done, flares);
+  const watch = bossWatch(selected, done, flares, weak);
   const defeated = done.includes(watch.boss);
   const gold = [...watch.quests, watch.boss].filter((id) => (marks[id] ?? 0) >= 3).length;
   const missing = watch.target - watch.scouts.length;
@@ -48,7 +53,11 @@ export function BossWatch({
       </div>
       <ol>
         {watch.tactics.map((tactic, i) => (
-          <li key={tactic} data-known={defeated || i < watch.known}>
+          <li
+            key={tactic}
+            data-known={defeated || i < watch.known}
+            hidden={!defeated && i > watch.known}
+          >
             {defeated || i < watch.known
               ? tactic
               : i === watch.known
@@ -57,6 +66,18 @@ export function BossWatch({
           </li>
         ))}
       </ol>
+      {watch.weakSpot !== undefined && !defeated && (
+        <p className="boss-weak-spot">
+          <strong>{nodes[watch.boss].title} has noticed a gap.</strong> The opening question will
+          test {nodes[watch.weakSpot].skill.toLowerCase()} in {nodes[watch.weakSpot].title}. Solve
+          it now to avoid the challenge, or answer in the fight to earn a shield.{' '}
+          {onReview && (
+            <button type="button" className="boss-review" onClick={() => onReview(watch.weakSpot!)}>
+              Review {nodes[watch.weakSpot].title}
+            </button>
+          )}
+        </p>
+      )}
     </section>
   );
 }

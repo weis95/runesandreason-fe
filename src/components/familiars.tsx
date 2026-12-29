@@ -14,9 +14,11 @@ type Familiars = ReturnType<typeof useFamiliars>;
 /** Lantern familiars: pick the sound instruction, choose how long, and come back for the report. */
 export function FamiliarsPanel({
   familiars,
+  leaderboard = false,
   play,
 }: {
   familiars: Familiars;
+  leaderboard?: boolean;
   play: (cue: 'seal' | 'gold' | 'miss') => void;
 }) {
   const { view, skew } = familiars;
@@ -25,6 +27,8 @@ export function FamiliarsPanel({
   const [report, setReport] = useState<FamiliarReport>();
   const [error, setError] = useState('');
   if (!view) return <p>Your familiars are waking.</p>;
+  const allAssigned =
+    view.trust + view.slots.filter((slot) => slot.offer || slot.running).length >= view.total;
   async function collect(slot: number) {
     setError('');
     try {
@@ -42,27 +46,43 @@ export function FamiliarsPanel({
         choose how long they may take, and come back for their report. Trust {view.trust} /{' '}
         {view.total}.
       </p>
-      {report && <Report report={report} onClose={() => setReport(undefined)} />}
+      {report && (
+        <Report
+          key={report.title}
+          leaderboard={leaderboard}
+          report={report}
+          onClose={() => setReport(undefined)}
+        />
+      )}
       {error && <p role="alert">{error}</p>}
-      <div className="familiar-slots">
-        {view.slots.map((slot) => (
-          <Slot
-            key={slot.slot}
-            slot={slot}
-            now={serverNow}
-            onCollect={() => void collect(slot.slot)}
-            onSend={async (choice, hours) => {
-              setError('');
-              try {
-                await familiars.send(slot.slot, slot.offer!.id, choice, hours);
-                play('seal');
-              } catch (e) {
-                setError((e as Error).message);
-              }
-            }}
-          />
-        ))}
-      </div>
+      {view.total > 0 && view.trust === view.total ? (
+        <p className="familiar-task">
+          Every errand is complete. Your familiars have earned a rest. You can still read their
+          reports below.
+        </p>
+      ) : (
+        <div className="familiar-slots">
+          {view.slots.map((slot) => (
+            <Slot
+              leaderboard={leaderboard}
+              key={slot.slot + '-' + (slot.offer?.id ?? 'away')}
+              slot={slot}
+              allAssigned={allAssigned}
+              now={serverNow}
+              onCollect={() => collect(slot.slot)}
+              onSend={async (choice, hours) => {
+                setError('');
+                try {
+                  await familiars.send(slot.slot, slot.offer!.id, choice, hours);
+                  play('seal');
+                } catch (e) {
+                  setError((e as Error).message);
+                }
+              }}
+            />
+          ))}
+        </div>
+      )}
       {view.log.length > 0 && (
         <details className="familiar-log">
           <summary>Recent reports</summary>
@@ -70,6 +90,7 @@ export function FamiliarsPanel({
             {view.log.map((entry) => (
               <li key={entry.at} data-success={entry.success}>
                 <strong>{entry.title}</strong> · {entry.success ? 'Done well' : 'Went astray'}
+                <p>{entry.result}</p>
               </li>
             ))}
           </ul>
@@ -80,15 +101,19 @@ export function FamiliarsPanel({
 }
 
 function Slot({
+  allAssigned,
+  leaderboard,
   slot,
   now,
   onSend,
   onCollect,
 }: {
+  leaderboard: boolean;
   slot: FamiliarSlot;
+  allAssigned: boolean;
   now: number;
   onSend: (choice: number, hours: number) => Promise<void>;
-  onCollect: () => void;
+  onCollect: () => Promise<void>;
 }) {
   const [choice, setChoice] = useState<number>();
   const [hours, setHours] = useState(3);
@@ -122,7 +147,16 @@ function Slot({
             Returns in <strong>{remaining(left)}</strong>
           </p>
         ) : (
-          <button type="button" className="gold" onClick={onCollect}>
+          <button
+            type="button"
+            className="gold"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              await onCollect();
+              setBusy(false);
+            }}
+          >
             Read {slot.name}’s report
           </button>
         )}
@@ -134,7 +168,11 @@ function Slot({
     return (
       <section className="familiar-slot" aria-labelledby={titleId}>
         <h3 id={titleId}>{slot.name}</h3>
-        <p>No errand yet. Finish another quest to give {slot.name} work.</p>
+        <p>
+          {allAssigned
+            ? 'All remaining errands are already on offer or underway.'
+            : 'Finish another Atlas quest to unlock more errands.'}
+        </p>
       </section>
     );
   return (
@@ -142,10 +180,10 @@ function Slot({
       <h3 id={titleId}>{slot.name}</h3>
       <p className="familiar-task">
         {offer.title}
-        {offer.retry && <span className="familiar-retry">Second attempt</span>}
+        {offer.retry && <span className="familiar-retry">Try again</span>}
       </p>
       <p>{offer.brief}</p>
-      <fieldset>
+      <fieldset disabled={busy}>
         <legend>Which instruction will you give?</legend>
         {offer.options.map((text, i) => (
           <label key={i} className="familiar-option" data-picked={choice === i || undefined}>
@@ -159,7 +197,7 @@ function Slot({
           </label>
         ))}
       </fieldset>
-      <fieldset className="familiar-hours">
+      <fieldset disabled={busy} className="familiar-hours">
         <legend>How long may it take?</legend>
         {offer.durations.map((h) => (
           <label key={h} data-picked={hours === h || undefined}>
@@ -171,7 +209,10 @@ function Slot({
             />
             <span>
               {durationLabels[h]}
-              <small>{durationRewards[h]}</small>
+              <small>
+                {durationRewards[h]}
+                {leaderboard && h === 9 && ' · 2 leaderboard points'}
+              </small>
             </span>
           </label>
         ))}
@@ -184,7 +225,6 @@ function Slot({
           setBusy(true);
           await onSend(choice!, hours);
           setBusy(false);
-          setChoice(undefined);
         }}
       >
         Send {slot.name}
@@ -193,7 +233,15 @@ function Slot({
   );
 }
 
-function Report({ report, onClose }: { report: FamiliarReport; onClose: () => void }) {
+function Report({
+  report,
+  onClose,
+  leaderboard,
+}: {
+  report: FamiliarReport;
+  onClose: () => void;
+  leaderboard: boolean;
+}) {
   const heading = useRef<HTMLHeadingElement>(null);
   // Keyboard and screen-reader users land on the report instead of hunting for it.
   useEffect(() => heading.current?.focus(), []);
@@ -207,6 +255,9 @@ function Report({ report, onClose }: { report: FamiliarReport; onClose: () => vo
       <h3 id="familiar-report-title" tabIndex={-1} ref={heading}>
         {report.title}
       </h3>
+      <p>
+        <strong>Your instruction</strong> · {report.instruction}
+      </p>
       <blockquote>{report.result}</blockquote>
       {report.flaw && (
         <p>
@@ -222,9 +273,11 @@ function Report({ report, onClose }: { report: FamiliarReport; onClose: () => vo
       )}
       {report.success && (
         <ul className="familiar-rewards">
-          <li>+1 trust</li>
+          {report.rewards.trust && <li>+1 trust</li>}
           {report.rewards.ember && <li>An ember rekindled</li>}
-          {report.rewards.points > 0 && <li>+{report.rewards.points} leaderboard points</li>}
+          {leaderboard && report.rewards.points > 0 && (
+            <li>+{report.rewards.points} leaderboard points</li>
+          )}
         </ul>
       )}
       <button type="button" className="secondary" onClick={onClose}>
@@ -261,7 +314,10 @@ export function FamiliarLantern({
         returned > 0
           ? returned + (returned === 1 ? ' familiar has' : ' familiars have') + ' returned'
           : out.length
-            ? out.length + ' familiars out, next back in ' + remaining(next ?? 0)
+            ? out.length +
+              (out.length === 1 ? ' familiar' : ' familiars') +
+              ' out, next back in ' +
+              remaining(next ?? 0)
             : 'Familiars'
       }
     >

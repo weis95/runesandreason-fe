@@ -87,7 +87,7 @@ export function DailyOmen({
             You practiced {nodes[quest].skill} in {nodes[quest].title}.{' '}
             {choice === quest
               ? 'It will return when it starts to fade.'
-              : 'It will come back tomorrow.'}
+              : 'Look for it in your journal tomorrow.'}
           </p>
         )}
       </div>

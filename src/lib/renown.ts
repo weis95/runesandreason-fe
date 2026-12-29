@@ -60,7 +60,12 @@ export function keepWatch(watch: Watch, today: string, gold = false) {
   }
   if (!watch.last || watch.last < today) out.last = today;
   let earned = false;
-  if (gold && out.embers < maxEmbers && watch.kindled !== today) {
+  if (
+    gold &&
+    out.last === today &&
+    out.embers < maxEmbers &&
+    (!watch.kindled || watch.kindled < today)
+  ) {
     out.embers += 1;
     out.kindled = today;
     earned = true;

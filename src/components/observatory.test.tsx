@@ -1,4 +1,5 @@
 import { nodes } from '@/lib/atlas';
+import { dayKey } from '@/lib/omen';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Observatory } from './observatory';
@@ -258,6 +259,37 @@ describe('next quest navigation', () => {
     expect(offer).toHaveTextContent('Gateways you already cleared count');
     expect(screen.getByRole('button', { name: 'Join Lantern Guild · €29' })).toBeEnabled();
   });
+  it('groups the paid journal by constellation and opens the selected quest on its own map', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({
+        account: {
+          name: 'Traveler',
+          paid: true,
+          completed: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+          seal: null,
+        },
+      }),
+    );
+    render(<Observatory />);
+    await screen.findByRole('button', { name: 'Traveler' });
+    await click('Quest journal');
+    const history = within(await expectDialog('Quest journal')).getByRole('region', {
+      name: 'Quest history',
+    });
+    expect(history.querySelectorAll('details')).toHaveLength(7);
+    const forge = within(history).getByText('The Ember Forge');
+    expect(forge.closest('summary')).toHaveTextContent('1 / 16');
+    expect(forge.closest('details')).not.toHaveAttribute('open');
+    fireEvent.click(forge);
+    fireEvent.click(
+      within(history).getByRole('button', { name: new RegExp('^' + nodes[8].title) }),
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: nodes[8].title })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
   it('shows saved completion dates and labels older journal entries honestly', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(
       Response.json({
@@ -354,13 +386,14 @@ describe('next quest navigation', () => {
       'laerred.atlas.v1.death.1d875754-0b3a-4183-8306-d5d046a7e2e1',
       JSON.stringify({ quest: 0, at: '2026-12-09T11:00:00.000Z' }),
     );
-    vi.mocked(fetch)
-      .mockResolvedValueOnce(Response.json({ account: null }))
-      .mockResolvedValueOnce(
-        Response.json({
-          account: { name: 'Traveler', paid: false, completed: [0, 1, 2], seal: null },
-        }),
-      );
+    // Answer by path: guest wins also fetch a "why did that work?" prompt in the background.
+    vi.mocked(fetch).mockImplementation(async (url) =>
+      String(url).endsWith('/auth/register')
+        ? Response.json({
+            account: { name: 'Traveler', paid: false, completed: [0, 1, 2], seal: null },
+          })
+        : Response.json(String(url).includes('/explain/') ? {} : { account: null }),
+    );
     render(<Observatory />);
     await click('Begin quest');
     await finishWax();
@@ -432,6 +465,11 @@ describe('next quest navigation', () => {
         response({
           correct: true,
           account: { ...account, completed: [...account.completed, 7, 5], seal: 'earned-seal' },
+          explain: {
+            quest: 5,
+            question: 'How did you stop the Prior?',
+            choices: ['Seal', 'Writ', 'Rule'],
+          },
         }),
       );
     render(<Observatory />);
@@ -447,6 +485,7 @@ describe('next quest navigation', () => {
         name: /The Iron Spire/,
       }),
     ).toBeEnabled();
+    expect(screen.getByRole('heading', { name: 'How did you stop the Prior?' })).toBeVisible();
     await click('Claim your mastery seal');
     expect(
       (await screen.findByRole('link', { name: 'Open your certificate' })).getAttribute('href'),
@@ -494,7 +533,22 @@ describe('next quest navigation', () => {
     vi.mocked(fetch)
       .mockResolvedValueOnce(Response.json({ account }))
       .mockResolvedValueOnce(
-        Response.json({ correct: true, account: { ...account, completed: [0] } }),
+        Response.json({
+          correct: true,
+          account: { ...account, completed: [0] },
+          explain: {
+            quest: 0,
+            question: 'The bell said “Row” in a flood. Why did changing the rule fix it?',
+            choices: [
+              'The bell was guessing at random.',
+              'The bell followed the rule it read perfectly. It read the winter rule.',
+              'The bell needed a stricter tone.',
+            ],
+          },
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ correct: true, right: 1, principle: 'Check what it read.', ember: false }),
       );
     render(<Observatory />);
     await screen.findByRole('button', { name: 'Traveler' });
@@ -529,7 +583,7 @@ describe('next quest navigation', () => {
     // A first clear asks why the fix worked, and the focus stays on the result heading.
     expect(screen.getByRole('heading', { name: /Why did changing the rule fix it/ })).toBeVisible();
     await click(/followed the rule it read perfectly/);
-    expect(screen.getByText('Exactly.')).toBeVisible();
+    expect(await screen.findByText('Exactly.')).toBeVisible();
     expect(tree.getByRole('button', { name: 'The Wax Circle' })).not.toHaveClass('just-opened');
     await click('Close');
     expect(tree.getByRole('button', { name: 'The Wax Circle' })).toHaveClass('just-opened', 'next');
@@ -684,8 +738,94 @@ it('carries a flare through the opening and refuses a response from a changed ac
         revision: 7,
         flare: true,
         mark: 2,
+        day: dayKey(),
       }),
     }),
   );
   expect(screen.queryByText('Quest completed')).toBeNull();
+});
+
+it('reviews a gold quest directly and updates the journal without loading the leaderboard', async () => {
+  const account = {
+    id: 'reader',
+    name: 'Iris',
+    paid: false,
+    completed: [0, 1],
+    seal: null,
+    marks: { 1: 3 },
+    weak: [1],
+    explained: [0],
+  };
+  vi.mocked(fetch).mockImplementation(async (path, options) => {
+    if (path === '/api/course/me') return Response.json({ account });
+    if (path === '/api/course/explain/1')
+      return Response.json(
+        options?.method === 'POST'
+          ? {
+              correct: true,
+              right: 0,
+              principle: 'Keep what the decision needs.',
+              ember: false,
+              learned: true,
+              weak: [],
+              explained: [0, 1],
+            }
+          : {
+              quest: 1,
+              question: 'Which notes belong?',
+              choices: ['Water level', 'Old trip', 'Song'],
+            },
+      );
+    return Response.json({});
+  });
+  render(<Observatory />);
+  await click('Review The Wax Circle');
+  await click('Water level');
+  expect(await screen.findByText(/2 of 8/)).toBeVisible();
+  await click('Back to the atlas');
+  expect(screen.queryByText(/has noticed a gap/)).toBeNull();
+  await click('Quest journal');
+  const journal = within(await expectDialog('Quest journal'));
+  expect(journal.getByText('2 of 8 principles understood')).toBeVisible();
+  expect(journal.queryByText(/leaderboard|hall of/i)).toBeNull();
+  expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).not.toContain('/api/course/quest/1');
+  expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('/board'))).toBe(false);
+});
+
+it('orders missed, due and skipped questions once and returns practice to the journal', async () => {
+  const account = {
+    id: 'reader',
+    name: 'Iris',
+    paid: false,
+    seal: null,
+    completed: [0, 1, 2, 6],
+    weak: [1],
+    explained: [0],
+    rhythm: {
+      count: 1,
+      best: 1,
+      embers: 2,
+      review: { 0: ['2025-01-02', 3], 1: ['2025-01-01', 1] },
+    },
+  };
+  vi.mocked(fetch).mockImplementation(async (path) => {
+    if (path === '/api/course/me') return Response.json({ account });
+    if (path === '/api/course/explain/2')
+      return Response.json({ quest: 2, question: 'Which tide?', choices: ['Ebb', 'High', 'Low'] });
+    return Response.json({});
+  });
+  render(<Observatory />);
+  await screen.findByText('4 / 8');
+  await click('Quest journal');
+  const journal = within(await screen.findByRole('region', { name: 'Principles' }));
+  const buttons = journal.getAllByRole('button');
+  expect(buttons[0]).toHaveTextContent(/Wax Circle.*Try again/);
+  expect(buttons[1]).toHaveTextContent(/Bell That Lied.*Due for review/);
+  expect(buttons[2]).toHaveTextContent(/Blackwater Ferry.*Unanswered/);
+  expect(journal.getByText('1 more question')).toBeVisible();
+  expect(journal.getAllByText('The Wax Circle')).toHaveLength(1);
+  fireEvent.click(buttons[2]);
+  expect(await screen.findByRole('heading', { name: 'Which tide?' })).toBeVisible();
+  await click('Back to the journal');
+  expect(await expectDialog('Quest journal')).toBeVisible();
 });

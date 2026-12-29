@@ -619,6 +619,52 @@ form {
 .journal small {
   margin-left: auto;
 }
+.journal-chapters > details {
+  border-top: 1px solid #45463e;
+}
+.journal-chapters summary {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+  min-height: 48px;
+  padding: 10px 4px;
+  color: #f5dfb2;
+  font: 18px/1.25 var(--serif);
+  list-style: none;
+}
+.journal-chapters summary::-webkit-details-marker {
+  display: none;
+}
+.journal-chapters summary::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border: solid var(--gold);
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+}
+.journal-chapters details[open] summary::before {
+  transform: rotate(135deg);
+}
+.journal-chapters summary:hover,
+.journal-chapters summary:focus-visible {
+  background: #242829;
+}
+.journal-chapters summary small {
+  margin-left: auto;
+  white-space: nowrap;
+  font:
+    13px/1.4 'Instrument Sans',
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+.journal-chapters .journal {
+  padding-bottom: 12px;
+}
 .journal-completion {
   display: grid;
   flex-shrink: 0;
@@ -868,13 +914,6 @@ input {
     display: block;
     pointer-events: none;
   }
-  .map-chapters span:last-child {
-    position: absolute;
-    top: 200px;
-    left: 0;
-    background: #191d1e;
-    padding-right: 6px;
-  }
   .orb i {
     background: #242827;
   }
@@ -916,7 +955,8 @@ input {
   width: 20%;
 }
 .chart .map {
-  min-height: 330px;
+  /* Leave room for the earned mark above each star and wrapped names below. */
+  min-height: 430px;
   background:
     linear-gradient(180deg, #0d1117b8, #10131788 45%, #101318cf),
     var(--skill-tree-landscape) center / cover no-repeat,
@@ -1203,7 +1243,7 @@ input {
 }
 @media (max-width: 650px) {
   .chart .map {
-    min-height: 455px;
+    min-height: 548px;
   }
   .node {
     width: 32%;
@@ -1776,7 +1816,7 @@ footer a {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .top nav {
-    gap: 18px;
+    gap: clamp(6px, 3vw, 18px);
     flex-wrap: wrap;
   }
   .world-toolbar {
@@ -2970,7 +3010,7 @@ dialog:has(.crossroads) {
   flex: 1;
 }
 .chart .guild-star-chart {
-  min-height: 55rem;
+  min-height: 68rem;
   isolation: isolate;
 }
 .guild-star-chart .sky {

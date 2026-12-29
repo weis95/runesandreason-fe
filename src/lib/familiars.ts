@@ -36,7 +36,7 @@ export interface FamiliarReport {
   why: string;
   flaw?: string;
   sound?: string;
-  rewards: { ember: boolean; points: number; trust: boolean };
+  rewards: { ember: boolean; bank?: number; points: number; trust: boolean };
 }
 
 export const durationLabels: Record<number, string> = {
@@ -46,8 +46,8 @@ export const durationLabels: Record<number, string> = {
 };
 export const durationRewards: Record<number, string> = {
   0.25: 'Trust',
-  3: 'Trust · rekindles an ember',
-  9: 'Trust · ember · 2 leaderboard points',
+  3: 'Trust · restores a spent ember',
+  9: 'Trust · restores a spent ember',
 };
 
 export function remaining(ms: number) {

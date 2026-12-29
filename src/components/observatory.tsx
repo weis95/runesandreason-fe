@@ -17,7 +17,7 @@ import {
 } from '@/lib/atlas';
 import { loadPosition, positionKey, savePosition } from '@/lib/atlas-position';
 import { constellationPages } from '@/lib/constellation-pages';
-import { explanations } from '@/lib/explain';
+import type { ExplainVerdict, ExplainPrompt as Prompt } from '@/lib/explain';
 import {
   blankGuest,
   clearGuestDeaths,
@@ -33,7 +33,7 @@ import {
   saveKey,
   type DeathEvent,
 } from '@/lib/guest-progress';
-import type { Marks } from '@/lib/marks';
+import { markNames, type Marks } from '@/lib/marks';
 import { dayKey } from '@/lib/omen';
 import { leadsTo, questsBefore, unlockedBy } from '@/lib/progression';
 import {
@@ -66,10 +66,12 @@ import { BossWatch } from './boss-watch';
 import { CampaignPlay, RuneReward } from './campaign-play';
 import { Constellation } from './constellation';
 import { DailyOmen } from './daily-omen';
-import { ExplainPrompt } from './explain-prompt';
+import { ExplainPrompt, ReviewQuestion } from './explain-prompt';
 import { FamiliarLantern, FamiliarsPanel } from './familiars';
 import { GatewayDescription } from './gateway-description';
 import { GuildWeek } from './guild-week';
+import { JournalHistory } from './journal-history';
+import { JournalPractice } from './journal-practice';
 import { Leaderboard } from './leaderboard';
 import { MasteryRecord } from './mastery-record';
 import { QuestDebrief } from './quest-briefing';
@@ -96,6 +98,7 @@ import { WorldMap } from './world-map';
 
 type Panel =
   | 'quest'
+  | 'review'
   | 'account'
   | 'invite'
   | 'journal'
@@ -150,13 +153,17 @@ export function Observatory() {
   const [guest, setGuest] = useState(blankGuest),
     [guestFlares, setGuestFlares] = useState<number[]>([]),
     [guestMarks, setGuestMarks] = useState<Marks>({}),
+    [firstClear, setFirstClear] = useState(false),
     [runMark, setRunMark] = useState(1),
     [watch, setWatch] = useState<Watch>(),
     [watchGrew, setWatchGrew] = useState(false),
     [watchNote, setWatchNote] = useState(''),
     [calledIt, setCalledIt] = useState(false),
     // The quest whose "why did that work?" prompt is showing, if any.
-    [explainFor, setExplainFor] = useState<number | null>(null),
+    [explainFor, setExplainFor] = useState<Prompt | 'load' | null>(null),
+    [leaderboard, setLeaderboard] = useState(false),
+    [reviewId, setReviewId] = useState(0),
+    [fromJournal, setFromJournal] = useState(false),
     [guestDates, setGuestDates] = useState<Record<number, string | null>>({}),
     [guestDeaths, setGuestDeaths] = useState<Record<number, DeathEvent[]>>({}),
     [account, setAccount] = useState<Account | null>(null),
@@ -235,11 +242,20 @@ export function Observatory() {
     isBoss && panel === 'quest' ? 'boss' : 'ambient',
     panel === 'quest' || mapView === 'constellation' ? currentChart.root : 0,
   );
-  const [familiarToast, setFamiliarToast] = useState('');
-  const familiars = useFamiliars(account?.id, (message) => {
-    setFamiliarToast(message);
-    audio.play('unlock');
-  });
+  const [toast, setToast] = useState<{ owner?: string; message: string }>();
+  const familiarToast = toast?.owner === account?.id ? toast?.message : undefined;
+  const familiars = useFamiliars(
+    account?.id,
+    (message) => {
+      setToast({ owner: account?.id, message });
+      audio.play('unlock');
+    },
+    (embers) => {
+      setAccount((a) =>
+        a && a.id === account?.id && a.rhythm ? { ...a, rhythm: { ...a.rhythm, embers } } : a,
+      );
+    },
+  );
   const done = account?.completed ?? guest.flatMap((v, i) => (v === -1 ? [] : [questOrder[i]]));
   const masteredCount = nodes.filter((_, id) => done.includes(id)).length;
   const clearedCount = constellations.filter(({ quests }) =>
@@ -425,9 +441,14 @@ export function Observatory() {
       select(nextQuest(guestDone) ?? 0);
       let learner: Account | null = null;
       try {
-        const result = await api<{ account: Account | null; paymentPending?: boolean }>('me');
+        const result = await api<{
+          account: Account | null;
+          paymentPending?: boolean;
+          leaderboard?: boolean;
+        }>('me');
         if (!active) return;
         learner = result.account;
+        setLeaderboard(result.leaderboard === true);
         setAccount(learner);
         setPaymentPending(!!result.paymentPending);
       } catch {
@@ -511,7 +532,6 @@ export function Observatory() {
     // Storage is read after mount so the server and first client render agree.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setWatch(owner ? accountRhythm : loadWatch(watchKey));
-    setWatchGrew(false);
   }, [watchKey, owner, accountRhythm]);
   const streak = liveWatch(watch, dayKey());
   const due = dueReviews(watch, dayKey(), done);
@@ -546,11 +566,10 @@ export function Observatory() {
       saveWatch(watchKey, kept.watch);
       return kept;
     }
-    // The server decides on embers from its own record of gold, so only the quest is sent.
-    const { gold: _gold, ...request } = input as typeof input & { gold?: boolean };
-    void api<{ rhythm: Watch }>('watch', { ...request, day })
+    // Account clears save the watch atomically. Omens still have their own request.
+    if (input.kind === 'quest') return kept;
+    void api<{ rhythm: Watch }>('watch', { ...input, day, owner })
       .then((r) => {
-        setWatch(r.rhythm);
         setAccount((a) => (a && a.id === owner ? { ...a, rhythm: r.rhythm } : a));
       })
       .catch(() => {});
@@ -636,15 +655,9 @@ export function Observatory() {
     else if (!panel && dialog.current?.open) dialog.current.close();
     if (panel && dialog.current) {
       dialog.current.scrollTop = 0;
-      dialog.current.querySelector<HTMLElement>('#dialog-title')?.focus();
-    }
-  }, [panel, selected]);
-  useEffect(() => {
-    if (won && dialog.current) {
-      dialog.current.scrollTop = 0;
       dialog.current.querySelector<HTMLElement>('#dialog-title')?.focus({ preventScroll: true });
     }
-  }, [won, selected]);
+  }, [panel, selected, won]);
   useEffect(() => {
     if (error && panel === 'voyage')
       dialog.current?.querySelector<HTMLElement>('[role="alert"]')?.focus();
@@ -817,6 +830,38 @@ export function Observatory() {
           ),
         );
   }
+  function review(id: number) {
+    if (!done.includes(id) || !accessGuild(id)) return;
+    interacted.current = true;
+    setFromJournal(panel === 'journal');
+    setReviewId(id);
+    open('review');
+  }
+  function recordExplanation(id: number, result: ExplainVerdict) {
+    audio.play(result.correct ? 'gold' : 'miss');
+    if (owner) {
+      // Only merge fields changed by the verdict. Never replace the active save
+      // with a stale account snapshot from another question or another player.
+      setAccount((current) =>
+        current?.id === owner
+          ? {
+              ...current,
+              weak: result.weak ?? current.weak,
+              explained: result.explained ?? current.explained,
+              rhythm: result.rhythm ?? current.rhythm,
+            }
+          : current,
+      );
+    } else {
+      const current = loadWatch(watchKey) ?? watch ?? emptyWatch();
+      const entry = current.review[id];
+      if (!result.correct || !entry || entry[1] === 1 || entry[0] <= dayKey()) {
+        const updated = schedule(current, id, dayKey(), result.correct);
+        saveWatch(watchKey, updated);
+        setWatch(updated);
+      }
+    }
+  }
   async function answer(
     moves: number[],
     miss: (reason: string) => void,
@@ -826,14 +871,17 @@ export function Observatory() {
   ) {
     await run(async () => {
       let correct = false,
-        explanation = '';
+        explanation = '',
+        served: Prompt | undefined;
       const index = questOrder.indexOf(selected);
       if (account || !freeLessons[index]) {
         const result = await api<{
           correct: boolean;
           explanation?: string;
+          explain?: Prompt;
           account: Account | null;
-        }>('quest/' + selected, { moves, owner, revision, flare, mark });
+        }>('quest/' + selected, { moves, owner, revision, flare, mark, day: dayKey() });
+        served = result.explain;
         if (result.account?.id !== owner) throw playerChanged();
         correct = result.correct;
         explanation = result.explanation ?? '';
@@ -886,18 +934,20 @@ export function Observatory() {
       setCalledIt(staked);
       audio.play('win');
       const best = marks[selected] ?? 0;
-      // Ask on a first clear or a review, but not on a Keeper's Vow run or a skill already at gold:
-      // self-explanation helps most before a skill is secure.
-      setExplainFor(
-        explanations[selected] &&
-          mark < 4 &&
-          best < 3 &&
-          (!done.includes(selected) || due.includes(selected))
-          ? selected
-          : null,
-      );
+      const fresh = !done.includes(selected);
+      setFirstClear(fresh);
+      if (fresh && owner && selected < 8) void familiars.reload();
+      // A flawless run can still leave the principle unclear. Reviews and
+      // skipped questions stay available even when the player already has gold.
+      const ask =
+        mark < 4 &&
+        (fresh ||
+          due.includes(selected) ||
+          account?.weak?.includes(selected) ||
+          (owner && account?.explained && !account.explained.includes(selected)));
+      setExplainFor(ask ? (served?.quest === selected ? served : !account ? 'load' : null) : null);
       if (mark >= 3 && mark > best) audio.play('gold');
-      keepToday({ kind: 'quest', quest: selected, gold: mark >= 3 });
+      keepToday({ kind: 'quest', quest: selected, gold: mark >= 3 && best < 3 });
       if (!done.includes(selected)) {
         setEarned((current) => [...current, selected]);
         if (rankFor(done.length + 1).index > rankFor(done.length).index) audio.play('rank');
@@ -951,6 +1001,7 @@ export function Observatory() {
       if (guestWatch?.last && !r.account.rhythm?.last)
         void api<{ rhythm: Watch }>('watch', {
           kind: 'adopt',
+          owner: r.account.id,
           last: guestWatch.last,
           count: Math.max(guestWatch.count, 1),
           best: Math.max(guestWatch.best, guestWatch.count, 1),
@@ -998,6 +1049,104 @@ export function Observatory() {
       }
     });
   }
+  const principleTotal = account?.paid ? nodes.length : questOrder.length;
+  const canEarnEmber = (id: number) =>
+    !!account?.explained &&
+    !account.explained.includes(id) &&
+    !account.weak?.includes(id) &&
+    !!watch &&
+    watch.embers < 2 &&
+    (!watch.kindled || watch.kindled < dayKey());
+  const victory = (won || panel === 'crossroads') && (
+    <div className="victory-layout">
+      <div className="victory-story">
+        <div className="victory-stamp">
+          <Sigil name="star" size={18} />
+          <span>{runMark === 4 ? 'Keeper’s Vow fulfilled' : markNames[runMark] + ' mark'}</span>
+          {account?.explained && (
+            <span>
+              {account.explained.length}{' '}
+              {account.explained.length === 1 ? 'principle' : 'principles'} understood
+            </span>
+          )}
+        </div>
+        {explainFor === 'load' ? (
+          <ReviewQuestion
+            key={selected}
+            quest={selected}
+            onVerdict={(v) => recordExplanation(selected, v)}
+          />
+        ) : (
+          explainFor?.quest === selected && (
+            <ExplainPrompt
+              key={selected}
+              prompt={explainFor}
+              principleTotal={principleTotal}
+              canEarnEmber={canEarnEmber(selected)}
+              owner={owner}
+              onVerdict={(v) => recordExplanation(selected, v)}
+            />
+          )
+        )}
+        {calledIt && (
+          <p className="called-it">
+            <strong>Called it.</strong> You were sure, and you were right.
+          </p>
+        )}
+        {selected === 2 && (
+          <blockquote>
+            “Six names in the book,” Mara whispers. “Then why are there only five sets of
+            footprints?”
+          </blockquote>
+        )}
+        <Resolution id={selected} v={voyage} busy={busy} send={sendOrder} visit={visit} />
+        {!voyage?.records[selected] && (
+          <QuestDebrief objective={node.objective} lesson={feedback} />
+        )}
+      </div>
+      <aside className="victory-loot" aria-label="Quest rewards">
+        {firstClear && <UnlockReveal id={selected} done={done} member={!!account?.paid} />}
+        {firstClear && <RuneReward id={selected} />}
+        <p className="crew-reward">
+          {flares.includes(selected)
+            ? 'Your flare brought the crew back. They’ll miss the next watch.'
+            : selected === currentChart.boss
+              ? 'Lantern saved for the school tower in the final rescue.'
+              : 'Lantern saved. Your scout goes ahead.'}
+        </p>
+        {firstClear && (
+          <RenownBanner
+            before={done.length - 1}
+            after={done.length}
+            watch={liveWatch(watch, dayKey())}
+            grew={watchGrew}
+            embers={watch?.embers ?? 2}
+            note={watchNote}
+          />
+        )}
+        <MarkResult
+          mark={runMark}
+          best={Math.max(runMark, marks[selected] ?? 1)}
+          story={selected >= 8}
+          busy={busy}
+          replay={() => void start(selected)}
+        />
+        <ShareProgress
+          text={
+            'I cleared ' +
+            node.title +
+            ' with ' +
+            (runMark === 4
+              ? 'the Keeper’s Vow'
+              : 'a ' + markNames[runMark].toLowerCase() + ' mark') +
+            ' in Rune & Reason. ' +
+            done.length +
+            ' of 104 stars lit.'
+          }
+        />
+      </aside>
+    </div>
+  );
   const audioControls = (
     <div className="audio-tools" aria-label="Game audio">
       <button data-playing={audio.music} onClick={audio.toggleMusic}>
@@ -1053,7 +1202,7 @@ export function Observatory() {
             <FamiliarLantern
               familiars={familiars}
               onOpen={() => {
-                setFamiliarToast('');
+                setToast(undefined);
                 changeScreen(() => open('familiars'));
               }}
             />
@@ -1260,7 +1409,14 @@ export function Observatory() {
               </div>
             )}
             {mapView === 'constellation' && !restoring && (
-              <BossWatch selected={selected} done={done} flares={flares} marks={marks} />
+              <BossWatch
+                selected={selected}
+                done={done}
+                flares={flares}
+                marks={marks}
+                weak={account?.weak ?? []}
+                onReview={review}
+              />
             )}
             {mapView === 'constellation' && (inGuild || openPaths.length > 0) && (
               <nav className="constellation-gates" aria-label="Open constellation paths">
@@ -1339,6 +1495,18 @@ export function Observatory() {
                       : 'Begin quest'}
                 <Sigil name={previous.length ? 'lock' : 'arrow'} />
               </button>
+              {done.includes(selected) && (!inGuild || account?.paid) && (
+                <button
+                  type="button"
+                  className="secondary review-principle"
+                  onClick={() => review(selected)}
+                >
+                  <Sigil name="book" size={16} />{' '}
+                  {account?.weak?.includes(selected) || due.includes(selected)
+                    ? 'Review this principle'
+                    : 'Practice the question'}
+                </button>
+              )}
             </aside>
           )}
         </div>
@@ -1414,7 +1582,7 @@ export function Observatory() {
             type="button"
             className="secondary"
             onClick={() => {
-              setFamiliarToast('');
+              setToast(undefined);
               open('familiars');
             }}
           >
@@ -1425,7 +1593,7 @@ export function Observatory() {
             aria-label="Dismiss"
             className="secondary"
             onClick={() => {
-              setFamiliarToast('');
+              setToast(undefined);
               // Return focus to the lantern so it does not fall back to the page.
               document.querySelector<HTMLElement>('.familiar-lantern')?.focus();
             }}
@@ -1435,7 +1603,15 @@ export function Observatory() {
         </div>
       )}
       <dialog
-        className={panel === 'voyage' || (panel === 'quest' && !won) ? 'game-window' : undefined}
+        className={
+          won || panel === 'crossroads'
+            ? 'victory-window'
+            : panel === 'review'
+              ? 'review-window'
+              : panel === 'voyage' || panel === 'quest'
+                ? 'game-window'
+                : undefined
+        }
         ref={dialog}
         onCancel={(e) => {
           e.preventDefault();
@@ -1454,6 +1630,31 @@ export function Observatory() {
           </button>
           {panel === 'voyage' && voyage && (
             <VoyagePanel v={voyage} done={done} busy={busy} send={sendOrder} {...chapter} />
+          )}
+          {panel === 'review' && (
+            <>
+              <div className="overline">Review · {nodes[reviewId].skill}</div>
+              <h2 id="dialog-title" tabIndex={-1} className="quest-title">
+                <QuestRune id={reviewId} size={30} />
+                {nodes[reviewId].title}
+              </h2>
+              <ReviewQuestion
+                key={reviewId}
+                quest={reviewId}
+                principleTotal={principleTotal}
+                canEarnEmber={canEarnEmber(reviewId)}
+                owner={owner}
+                onVerdict={(v) => recordExplanation(reviewId, v)}
+              />
+              <p className="review-note">Practice keeps your mark and story choices.</p>
+              <button
+                type="button"
+                className="gold"
+                onClick={() => (fromJournal ? open('journal') : close())}
+              >
+                {fromJournal ? 'Back to the journal' : 'Back to the atlas'} <Sigil name="arrow" />
+              </button>
+            </>
           )}
           {panel === 'quest' && (
             <>
@@ -1488,86 +1689,11 @@ export function Observatory() {
                       play={audio.play}
                       run={run}
                       answer={answer}
+                      onExplain={recordExplanation}
                       fall={recordFall}
                     />
                   )}
-                  {won && (
-                    <>
-                      {selected === 2 && (
-                        <blockquote>
-                          “Six names in the book,” Mara whispers. “Then why are there only five sets
-                          of footprints?”
-                        </blockquote>
-                      )}
-                      {earned.includes(selected) && (
-                        <UnlockReveal id={selected} done={done} member={!!account?.paid} />
-                      )}
-                      {explainFor === selected && (
-                        <ExplainPrompt
-                          key={selected}
-                          explain={explanations[selected]}
-                          onAnswer={(correct) => {
-                            audio.play(correct ? 'gold' : 'miss');
-                            // A wrong reason brings the quest back for review tomorrow.
-                            if (!correct)
-                              keepToday({ kind: 'omen', quest: selected, correct: false });
-                          }}
-                        />
-                      )}
-                      {calledIt && (
-                        <p className="called-it">
-                          <strong>Called it.</strong> You were sure, and you were right.
-                        </p>
-                      )}
-                      <MarkResult
-                        mark={runMark}
-                        best={Math.max(runMark, marks[selected] ?? 1)}
-                        story={selected >= 8}
-                        busy={busy}
-                        replay={() => void start(selected)}
-                      />
-                      {earned.includes(selected) && (
-                        <RenownBanner
-                          before={done.length - 1}
-                          after={done.length}
-                          watch={liveWatch(watch, dayKey())}
-                          grew={watchGrew}
-                          embers={watch?.embers ?? 2}
-                          note={watchNote}
-                        />
-                      )}
-                      <RuneReward id={selected} />
-                      <ShareProgress
-                        text={
-                          'I cleared ' +
-                          node.title +
-                          ' with a ' +
-                          ({ 1: 'bronze', 2: 'silver', 3: 'gold' }[runMark] ?? 'Keeper’s Vow') +
-                          (runMark === 4 ? '' : ' mark') +
-                          ' in Rune & Reason. ' +
-                          done.length +
-                          ' of 104 stars lit.'
-                        }
-                      />
-                      <p className="crew-reward">
-                        {flares.includes(selected)
-                          ? 'Your flare brought the crew back. They’ll miss the next watch.'
-                          : selected === currentChart.boss
-                            ? 'Lantern saved for the school tower in the final rescue.'
-                            : 'Lantern saved. Your scout goes ahead.'}
-                      </p>
-                      <Resolution
-                        id={selected}
-                        v={voyage}
-                        busy={busy}
-                        send={sendOrder}
-                        visit={visit}
-                      />
-                      {!voyage?.records[selected] && (
-                        <QuestDebrief objective={node.objective} lesson={feedback} />
-                      )}
-                    </>
-                  )}
+                  {won && victory}
                   {won &&
                     (selected >= 8 || done.includes(2)) &&
                     destinations.map((c) => (
@@ -1582,30 +1708,32 @@ export function Observatory() {
                       </button>
                     ))}
                   {won && (
-                    <button
-                      className="gold"
-                      onClick={() => {
-                        if (next === undefined) {
-                          if (inGuild) {
-                            open(null);
-                            showMap('world');
-                          } else open('seal');
-                          return;
-                        }
-                        if (invite.current) {
-                          invite.current = false;
-                          select(next);
-                          open('invite');
-                        } else void start(next);
-                      }}
-                    >
-                      {next === undefined
-                        ? inGuild
-                          ? 'Return to world map'
-                          : 'Claim your mastery seal'
-                        : 'Continue to ' + nodes[next].title}
-                      <Sigil name="arrow" />
-                    </button>
+                    <div className="victory-actions">
+                      <button
+                        className="gold"
+                        onClick={() => {
+                          if (next === undefined) {
+                            if (inGuild) {
+                              open(null);
+                              showMap('world');
+                            } else open('seal');
+                            return;
+                          }
+                          if (invite.current) {
+                            invite.current = false;
+                            select(next);
+                            open('invite');
+                          } else void start(next);
+                        }}
+                      >
+                        {next === undefined
+                          ? inGuild
+                            ? 'Return to world map'
+                            : 'Claim your mastery seal'
+                          : 'Continue to ' + nodes[next].title}
+                        <Sigil name="arrow" />
+                      </button>
+                    </div>
                   )}
                 </>
               ) : busy ? (
@@ -1619,13 +1747,6 @@ export function Observatory() {
           )}
           {panel === 'crossroads' && (
             <section className="crossroads">
-              {earned.includes(selected) ? (
-                <UnlockReveal id={selected} done={done} member={!!account?.paid} />
-              ) : (
-                <div className="crossroads-compass" aria-hidden="true">
-                  <Sigil name="atlas" size={72} />
-                </div>
-              )}
               <div className="overline">{currentChart.title} · Constellation mastered</div>
               <h2 id="dialog-title" tabIndex={-1}>
                 {constellations.every((c) => c.quests.every((q) => done.includes(q.id)))
@@ -1634,14 +1755,7 @@ export function Observatory() {
                     : 'All 104 stars are lit'
                   : 'Which stars will you follow?'}
               </h2>
-              {feedback && (
-                <>
-                  <Resolution id={selected} v={voyage} busy={busy} send={sendOrder} visit={visit} />
-                  {!voyage?.records[selected] && (
-                    <QuestDebrief objective={node.objective} lesson={feedback} />
-                  )}
-                </>
-              )}
+              {feedback && victory}
               <p>
                 {constellations.every((c) => c.quests.every((q) => done.includes(q.id)))
                   ? voyage?.ending
@@ -1686,9 +1800,13 @@ export function Observatory() {
                   })}
               </div>
               {done.includes(5) && (
-                <button className="gold" onClick={() => changeScreen(() => open('seal'))}>
-                  Claim your mastery seal
-                </button>
+                <div className="victory-actions">
+                  <button className="gold" onClick={() => changeScreen(() => open('seal'))}>
+                    {account?.seal && selected !== 5
+                      ? 'View your mastery seal'
+                      : 'Claim your mastery seal'}
+                  </button>
+                </div>
               )}
             </section>
           )}
@@ -1990,7 +2108,12 @@ export function Observatory() {
               <h2 id="dialog-title" tabIndex={-1}>
                 Familiars
               </h2>
-              <FamiliarsPanel familiars={familiars} play={audio.play} />
+              <FamiliarsPanel
+                key={owner}
+                leaderboard={leaderboard}
+                familiars={familiars}
+                play={audio.play}
+              />
             </>
           )}
           {panel === 'journal' && (
@@ -1999,14 +2122,22 @@ export function Observatory() {
               <h2 id="dialog-title" tabIndex={-1}>
                 Quest journal
               </h2>
+              <JournalPractice
+                completed={done}
+                missed={account?.weak}
+                principleTotal={principleTotal}
+                explained={account?.explained}
+                due={due}
+                review={review}
+              />
               <GuildWeek refresh={0} />
-              <Leaderboard signedIn={!!account} refresh={0} />
+              {leaderboard && <Leaderboard signedIn={!!account} refresh={0} />}
               {account && (
                 <WatchSettings
+                  owner={owner}
                   watch={watch}
                   onChange={(rhythm) => {
-                    setWatch(rhythm);
-                    setAccount((a) => (a ? { ...a, rhythm } : a));
+                    setAccount((a) => (a && a.id === owner ? { ...a, rhythm } : a));
                   }}
                 />
               )}
@@ -2032,51 +2163,20 @@ export function Observatory() {
                     ))}
                 </details>
               )}
-              <div className="journal">
-                {[
-                  ...questOrder,
-                  ...(account?.paid
-                    ? constellations.slice(1).flatMap((r) => r.quests.map((q) => q.id))
-                    : []),
-                ].map((i) => {
-                  const n = nodes[i];
-                  return (
-                    <button
-                      key={n.title}
-                      onClick={() => {
-                        interacted.current = true;
-                        select(i);
-                        setMapArrival(i);
-                        setMapView(chartFor(i).root === 0 ? 'constellation' : 'world');
-                        open(null);
-                        document.getElementById('atlas')?.scrollIntoView();
-                      }}
-                    >
-                      <QuestRune id={i} />
-                      <span>{n.title}</span>
-                      <small className="journal-completion">
-                        <span>Deaths: {deathCounts[i]}</span>
-                        {done.includes(i) && (
-                          <>
-                            <span>Mastered</span>
-                            {completionDates[i] ? (
-                              <time dateTime={completionDates[i]}>
-                                {new Date(completionDates[i]).toLocaleDateString('en-GB', {
-                                  day: 'numeric',
-                                  month: 'short',
-                                  year: 'numeric',
-                                })}
-                              </time>
-                            ) : (
-                              <span>Date unavailable</span>
-                            )}
-                          </>
-                        )}
-                      </small>
-                    </button>
-                  );
-                })}
-              </div>
+              <JournalHistory
+                paid={!!account?.paid}
+                done={done}
+                deathCounts={deathCounts}
+                completionDates={completionDates}
+                onSelect={(id) => {
+                  interacted.current = true;
+                  select(id);
+                  setMapArrival(id);
+                  setMapView('constellation');
+                  open(null);
+                  document.getElementById('atlas')?.scrollIntoView?.();
+                }}
+              />
             </>
           )}
           {panel === 'seal' && (

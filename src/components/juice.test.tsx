@@ -80,3 +80,27 @@ it('lists chosen names, switches period and lets a player join the board', async
   );
   vi.unstubAllGlobals();
 });
+
+it('shows the boss aiming at the principle the player explained wrongly and offers a review', async () => {
+  const { BossWatch } = await import('./boss-watch');
+  const onReview = vi.fn();
+  render(
+    <BossWatch
+      selected={0}
+      done={[0, 1, 2]}
+      flares={[]}
+      marks={{}}
+      weak={[1, 40]}
+      onReview={onReview}
+    />,
+  );
+  expect(screen.getByText(/has noticed a gap/)).toBeVisible();
+  expect(screen.getByText(/context windows in The Wax Circle/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Review The Wax Circle' }));
+  expect(onReview).toHaveBeenCalledWith(1);
+});
+it('says nothing about weak spots outside this constellation', async () => {
+  const { BossWatch } = await import('./boss-watch');
+  render(<BossWatch selected={0} done={[0]} flares={[]} marks={{}} weak={[40]} />);
+  expect(screen.queryByText(/has noticed a gap/)).toBeNull();
+});

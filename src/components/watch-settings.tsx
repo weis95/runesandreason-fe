@@ -5,9 +5,11 @@ import './engagement.css';
 
 /** Opt-in evening reminder, sent only while a watch is lit and not yet kept. */
 export function WatchSettings({
+  owner,
   watch,
   onChange,
 }: {
+  owner: string | undefined;
   watch?: Watch;
   onChange: (w: Watch) => void;
 }) {
@@ -23,6 +25,7 @@ export function WatchSettings({
     try {
       const r = await api<{ rhythm: Watch }>('watch', {
         kind: 'remind',
+        owner,
         remind: !on,
         // Minutes east of UTC, so 18:00 means the player's evening.
         offset: -new Date().getTimezoneOffset(),

@@ -1,3 +1,4 @@
+import type { ExplainPrompt } from './explain';
 import { guildStars } from './guild-stars';
 import type { Mission } from './incident';
 import type { Voyage } from './voyage';
@@ -184,6 +185,7 @@ export interface Encounter {
   failed?: boolean;
 }
 export interface Lesson {
+  challenge?: ExplainPrompt;
   revision?: number;
   encounter?: Encounter;
   evidence: string;
@@ -325,6 +327,9 @@ export interface Account {
   flares?: number[];
   marks?: Record<number, number>;
   rhythm?: Watch;
+  /** Quests whose principle the player has explained wrongly, most missed first. */
+  weak?: number[];
+  explained?: number[];
   voyage?: Voyage;
   id?: string;
   name: string;

@@ -127,7 +127,7 @@
 }
 .boss-watch ol {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -184,6 +184,7 @@
 @media (max-width: 650px) {
   .boss-watch ol {
     grid-template-columns: 1fr;
+    gap: 5px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -488,46 +489,6 @@
   margin: 0;
 }
 
-.explain-prompt {
-  margin: 14px 0;
-  padding: 14px 16px;
-  border: 1px solid #6b5b45;
-  background: #1a1e20;
-}
-.explain-prompt h3 {
-  margin: 4px 0 10px;
-  font: 19px/1.35 var(--serif);
-  color: #fff1cd;
-}
-.explain-choices {
-  display: grid;
-  gap: 6px;
-}
-.explain-choices button {
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid #55564f;
-  background: #20272a;
-  color: #ece4d2;
-  font-size: 14px;
-  line-height: 1.5;
-  text-align: left;
-}
-.explain-choices button:not(:disabled):hover {
-  border-color: #f1cd86;
-}
-.explain-choices [data-result='right'] {
-  border-color: #9fce9f;
-  background: #1e2a20;
-}
-.explain-choices [data-result='wrong'] {
-  border-color: #d59082;
-  background: #2a1f1d;
-}
-.explain-verdict {
-  margin: 10px 0 0;
-  font-size: 14px;
-}
 .explain-verdict[data-right] strong {
   color: #c7ebc7;
 }
@@ -545,9 +506,396 @@
   color: #cfc7b3;
   cursor: default;
 }
-.explain-choices button[data-result='right']:disabled {
-  color: #e3f5e3;
+.explain-reward {
+  display: block;
+  margin-top: 6px;
+  color: #ffd67d;
 }
-.explain-choices button[data-result='wrong']:disabled {
+.boss-weak-spot {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid #d59082;
+  background: #241c1a;
+  font-size: 13px;
+}
+.boss-weak-spot strong {
+  color: #f0bdb2;
+}
+.boss-review {
+  display: block;
+  font-size: 14px;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 6px 12px;
+  border: 1px solid #8a5a4c;
+  background: none;
   color: #f6d6cf;
+}
+
+/* Quest results keep the learning step and the next destination in view. */
+dialog.victory-window {
+  width: min(940px, calc(100vw - 32px));
+  max-height: 92dvh;
+  scroll-padding-bottom: 86px;
+  background:
+    linear-gradient(105deg, #151b1cfa 20%, #151b1ce8 65%, #151b1cc9) top / 100% 185px no-repeat,
+    url('/art/observatory.jpg') center 36% / cover no-repeat,
+    #151b1c;
+}
+.victory-window > .dialog-inner {
+  padding: 28px 30px 0;
+  background: linear-gradient(transparent, #151b1c 164px);
+}
+.victory-window .quest-title {
+  margin: 8px 0 2px;
+  padding-right: 20px;
+}
+.victory-window .overline {
+  color: #e2c58d;
+}
+.victory-layout {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr);
+  text-align: left;
+}
+.victory-story,
+.victory-loot {
+  min-width: 0;
+}
+.victory-loot {
+  padding: 12px 0;
+}
+.victory-stamp,
+.reason-label,
+.guard-earned,
+.challenge-intro,
+.journal-principles button,
+.review-principle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.victory-stamp {
+  min-height: 35px;
+  flex-wrap: wrap;
+  color: #efd39a;
+  font-size: 13px;
+  font-weight: 600;
+}
+.victory-stamp span + span {
+  color: #b7cbc2;
+  font-size: 12px;
+  font-weight: 400;
+  margin-left: auto;
+}
+.victory-loot .unlock-reveal {
+  margin-top: 0;
+  background: radial-gradient(ellipse at 32% 26%, #25363b, #12191c 74%);
+}
+.unlock-reveal details > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: #efd39a;
+  font-size: 14px;
+  cursor: pointer;
+}
+.unlock-reveal summary::before {
+  content: '+';
+  font-size: 20px;
+}
+.unlock-reveal details[open] summary::before {
+  content: '−';
+}
+.victory-loot .mark-result,
+.victory-loot .renown {
+  padding: 12px 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid #44483e;
+  margin: 10px 0 0;
+}
+.victory-loot .renown-next {
+  min-width: 0;
+}
+.victory-loot .rune-reward {
+  margin: 8px 0;
+}
+.victory-loot .crew-reward {
+  font-size: 14px;
+}
+.victory-window .victory-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  justify-content: flex-end;
+  padding: 13px 0 16px;
+  margin-top: 8px;
+  background: #151b1c;
+  box-shadow: 0 -12px 18px #151b1cee;
+  border-top: 1px solid #63583e;
+}
+.victory-actions .gold {
+  width: min(100%, 380px);
+  min-height: 48px;
+}
+.victory-window .crossroads {
+  padding-bottom: 24px;
+}
+.victory-window .crossroads .victory-layout {
+  margin-bottom: 24px;
+}
+.victory-window .close {
+  background: #151b1c;
+}
+.victory-window .quest-debrief {
+  margin: 18px 0;
+}
+.victory-window .quest-debrief h4 {
+  margin: 10px 0;
+  color: #dfc798;
+}
+.victory-story .quest-debrief p,
+.victory-story .voyage-result p {
+  line-height: 1.55;
+}
+.journal-principles {
+  border-inline-start: 2px solid #bba06c;
+  padding: 12px 14px;
+  margin: 16px 0;
+  background: #152021;
+}
+.journal-principles strong {
+  color: #e8cf9d;
+}
+.journal-principles button,
+.detail .review-principle {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+}
+.journal-principles p {
+  margin: 6px 0;
+  color: #c4d2cb;
+  font-size: 14px;
+}
+.journal-principles button {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 10px 12px;
+}
+.journal-principles button small {
+  display: block;
+  color: #bcd8ca;
+  font-size: 13px;
+  font-weight: 400;
+  margin-top: 3px;
+  line-height: 1.35;
+}
+.journal-principles button small[data-retry] {
+  color: #f0b9a2;
+}
+.journal-principles summary {
+  cursor: pointer;
+  padding: 14px 0 8px;
+  color: #f3d9a1;
+  font-size: 14px;
+}
+.journal-principles details[open] {
+  margin-top: 8px;
+  border-top: 1px solid #495653;
+}
+.explain-prompt .explain-stakes {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: #f0d195;
+}
+.challenge-intro {
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  gap: 14px;
+  color: #e4b587;
+  background: linear-gradient(100deg, #412723, #251e1c);
+  border-left: 2px solid #d59082;
+}
+.challenge-intro p {
+  margin: 3px 0 0;
+}
+.boss-challenge > button {
+  width: 100%;
+  min-height: 46px;
+}
+.campaign .guard-earned {
+  color: #b9e5d0;
+}
+
+.dialog-inner .explain-prompt {
+  margin: 10px 0 16px;
+  padding: 18px;
+  border: 1px solid #7a694b;
+  background: linear-gradient(150deg, #2c302c, #1b2425 51%, #172022);
+  box-shadow: inset 0 1px 0 #fbd38326;
+}
+.explain-prompt[data-battle] {
+  border-color: #a66a50;
+}
+.reason-label {
+  color: #eac887;
+  font: 600 11px/1.35 var(--sans, system-ui);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+.reason-label span {
+  margin-left: auto;
+  color: #b6c1bd;
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 400;
+}
+.dialog-inner .explain-prompt h3 {
+  color: #fff1cd;
+  font: normal 22px/1.25 var(--serif);
+  text-wrap: pretty;
+  margin: 9px 0 15px;
+}
+.explain-choices {
+  display: grid;
+  gap: 8px;
+}
+.explain-choices button {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 26px 1fr;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 14px;
+  text-align: left;
+  border: 1px solid #505851;
+  background: #172022;
+  color: #e6e5db;
+  padding: 12px;
+  line-height: 1.44;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.explain-choices button:not(:disabled):hover,
+.explain-choices button:focus-visible {
+  border-color: #f1cd86;
+  background: #2f342e;
+}
+.choice-letter {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: #f1d294;
+  border: 1px solid #867550;
+  border-radius: 50%;
+  font-family: var(--serif);
+}
+.explain-choices [data-result='right']:disabled {
+  color: #e3f5e3;
+  background: #203930;
+  border-color: #82bfa0;
+}
+.explain-choices [data-result='wrong']:disabled {
+  color: #f6d6cf;
+  background: #3a2522;
+  border-color: #d59082;
+}
+[data-result='right'] .choice-letter,
+[data-result='wrong'] .choice-letter {
+  border-color: currentColor;
+  color: inherit;
+  font: bold 18px/1 system-ui;
+}
+.explain-verdict {
+  font-size: 14px;
+  scroll-margin-block: 20px;
+}
+.explain-verdict:focus {
+  outline: none;
+}
+.explain-prompt p.explain-verdict {
+  color: #f4efe4;
+  margin: 15px 0 0;
+  line-height: 1.55;
+}
+.explain-progress {
+  display: block;
+  margin-top: 6px;
+  color: #a5ddc1;
+  font-weight: 600;
+}
+.explain-verdict:not([data-right]) .explain-progress {
+  color: #eed6af;
+}
+@media (max-width: 760px) {
+  dialog.victory-window {
+    width: calc(100% - 16px);
+    max-height: 96dvh;
+  }
+  .victory-window > .dialog-inner {
+    padding: 22px 14px 0;
+  }
+  .victory-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .victory-story .explain-prompt,
+  .dialog-inner .explain-prompt {
+    padding: 13px;
+  }
+  .dialog-inner .explain-prompt h3 {
+    font-size: 20px;
+  }
+  .explain-choices button {
+    grid-template-columns: 22px 1fr;
+    gap: 9px;
+    padding: 10px;
+  }
+  .choice-letter {
+    width: 22px;
+    height: 22px;
+    font-size: 13px;
+  }
+  .victory-window .victory-actions {
+    padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+  }
+  .victory-actions .gold {
+    width: 100%;
+  }
+  .victory-stamp span + span {
+    margin: 0;
+  }
+}
+
+.review-window .review-note {
+  font-size: 13px;
+  color: #c4c6bc;
+  margin: 0 0 14px;
+}
+.review-window .gold {
+  width: 100%;
+  min-height: 46px;
+}
+@media (max-width: 650px) {
+  dialog.review-window {
+    max-height: 96dvh;
+  }
+  .review-window .dialog-inner {
+    padding: 22px 14px 14px;
+  }
+  .review-window .quest-title {
+    margin: 8px 0;
+  }
 }

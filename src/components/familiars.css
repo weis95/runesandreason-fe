@@ -3,7 +3,12 @@
 }
 .familiar-slots {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+}
+.familiar-slot,
+.familiar-slot fieldset {
+  min-width: 0;
 }
 .familiar-slot {
   padding: 14px 16px;
@@ -59,15 +64,23 @@
   border-color: #d7ad64;
   background: #262418;
 }
-.familiar-option input,
-.familiar-hours input {
-  flex: none;
-  margin-top: 4px;
+.familiar-option span,
+.familiar-hours label span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.familiar-slot input[type='radio'] {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  align-self: flex-start;
+  margin: 2px 0 0;
   accent-color: #d7ad64;
 }
 .familiar-hours {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 .familiar-hours legend {
@@ -199,6 +212,9 @@
   flex: 1;
 }
 @media (max-width: 650px) {
+  .familiar-slot {
+    padding: 10px;
+  }
   .familiar-hours {
     grid-template-columns: 1fr;
   }

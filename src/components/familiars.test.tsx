@@ -11,7 +11,7 @@ afterEach(() => {
 
 const base = (over: Partial<FamiliarView> = {}): FamiliarView => ({
   now: new Date().toISOString(),
-  trust: 1,
+  trust: 0,
   total: 6,
   log: [],
   slots: [
@@ -29,8 +29,8 @@ const base = (over: Partial<FamiliarView> = {}): FamiliarView => ({
         retry: false,
       },
     },
-    { slot: 1, name: 'Ash', awake: false, wakesAt: 3 },
-    { slot: 2, name: 'Tallow', awake: false, wakesAt: 8 },
+    { slot: 1, name: 'Ash', awake: false, wakesAt: 1 },
+    { slot: 2, name: 'Tallow', awake: false, wakesAt: 3 },
   ],
   ...over,
 });
@@ -86,6 +86,7 @@ it('sends the chosen instruction and duration with the player id', async () => {
   );
   render(<Harness />);
   fireEvent.click(await screen.findByLabelText('Summarize for the ferry master.'));
+  expect(screen.queryByText(/leaderboard/i)).toBeNull();
   fireEvent.click(screen.getByLabelText(/Overnight/));
   fireEvent.click(screen.getByRole('button', { name: 'Send Wick' }));
   expect(await screen.findByText(/Returns in/)).toBeVisible();
@@ -93,8 +94,8 @@ it('sends the chosen instruction and duration with the player id', async () => {
     path: '/api/course/familiars/send',
     body: { slot: 0, errand: 'flood-summary', choice: 1, hours: 9, owner: 'owner-1' },
   });
-  expect(screen.getByText('Asleep. Wakes at 3 trust.')).toBeVisible();
-  expect(screen.getByRole('button', { name: /1 familiars out/ })).toBeVisible();
+  expect(screen.getByText('Asleep. Wakes at 1 trust.')).toBeVisible();
+  expect(screen.getByRole('button', { name: /1 familiar out/ })).toBeVisible();
 });
 
 it('announces a return once, marks the tab title and shows the report', async () => {
@@ -157,4 +158,73 @@ it('announces a return once, marks the tab title and shows the report', async ()
   expect(document.title).not.toMatch(/^\(\d+\) /);
   expect(screen.getByText('The flood is a serious natural event.')).toBeVisible();
   expect(screen.getByText('The instruction that would have worked')).toBeVisible();
+});
+
+it('hides the former player’s errands immediately when changing accounts', async () => {
+  let finish!: (r: Response) => void;
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(base()))
+      .mockImplementationOnce(
+        () =>
+          new Promise<Response>((resolve) => {
+            finish = resolve;
+          }),
+      ),
+  );
+  const ui = render(<Harness />);
+  expect(await screen.findByText('Wick')).toBeVisible();
+  ui.rerender(<Harness owner="owner-2" />);
+  expect(screen.queryByText('Wick')).toBeNull();
+  await act(async () => finish(Response.json(base({ slots: [] }))));
+  expect(screen.queryByText('Wick')).toBeNull();
+});
+
+it('keeps an instruction selected if the send fails and allows a retry', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(base()))
+      .mockRejectedValueOnce(new Error('Offline')),
+  );
+  render(<Harness />);
+  const choice = await screen.findByLabelText('Summarize for the ferry master.');
+  fireEvent.click(choice);
+  const send = screen.getByRole('button', { name: 'Send Wick' });
+  fireEvent.click(send);
+  expect(await screen.findByRole('alert')).toBeVisible();
+  expect(choice).toBeChecked();
+  expect(send).toBeEnabled();
+});
+
+it('shows past reports and explains why an awake familiar has no more work', async () => {
+  const view = base({
+    trust: 5,
+    log: [
+      {
+        title: 'A warning',
+        success: true,
+        at: '2026-12-29T03:00:00Z',
+        result: 'The water is rising.',
+      },
+    ],
+  });
+  view.slots.forEach((s) => {
+    s.awake = true;
+  });
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json(view)));
+  render(<Harness />);
+  expect(await screen.findAllByText(/All remaining errands/)).toHaveLength(2);
+  fireEvent.click(screen.getByText('Recent reports'));
+  expect(screen.getByText('The water is rising.')).toBeVisible();
+});
+
+it('acknowledges the final errand without promising more tasks', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json(base({ trust: 6 }))));
+  render(<Harness />);
+  expect(await screen.findByText(/Every errand is complete/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Send Wick' })).toBeNull();
 });

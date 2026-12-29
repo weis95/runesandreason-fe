@@ -2,7 +2,7 @@ import { chartFor, constellations, missingRequirements, nodes } from '@/lib/atla
 import { chartLayout, leadsTo, pathState, starState, unlockedBy } from '@/lib/progression';
 import { runes } from '@/lib/runes';
 import { regions } from '@/lib/world-tree';
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { type CSSProperties } from 'react';
 import './progression.css';
 import { QuestRune } from './quest-rune';
 import { Sigil } from './sigil';
@@ -17,14 +17,6 @@ export function UnlockReveal({
   done: number[];
   member?: boolean;
 }) {
-  const section = useRef<HTMLElement>(null);
-  useEffect(() => {
-    // The result heading takes focus for screen readers and scrolls past the reveal.
-    const frame = requestAnimationFrame(() =>
-      section.current?.scrollIntoView?.({ block: 'start' }),
-    );
-    return () => cancelAnimationFrame(frame);
-  }, []);
   const chart = chartFor(id);
   const { stars, paths } = chartLayout(chart);
   const opened = unlockedBy([id], done);
@@ -34,7 +26,6 @@ export function UnlockReveal({
   const tone = regions.find((region) => region.chart.id === chart.id)?.tone;
   return (
     <section
-      ref={section}
       className={'unlock-reveal' + (mastered ? ' mastered' : '')}
       style={{ '--realm-tone': tone } as CSSProperties}
       aria-label="Constellation progress"
@@ -97,28 +88,34 @@ export function UnlockReveal({
         </span>
       </p>
       {opened.length > 0 && (
-        <ul>
-          {opened.map((quest, index) => {
-            const rune = runes.find((r) => r.id === quest);
-            const realm = constellations.find((c) => c.root === quest && c.root !== 0);
-            return (
-              <li key={quest} style={{ '--order': index } as CSSProperties}>
-                <QuestRune id={quest} size={22} />
-                <span>
-                  <strong>{realm ? realm.title : nodes[quest].title}</strong>
-                  <small>
-                    {realm
-                      ? 'Constellation gateway' + (member ? '' : ' · Lantern Guild')
-                      : quest === chart.boss
-                        ? 'Boss quest'
-                        : nodes[quest].skill + (rune ? ' · Earns the ' + rune.name + ' rune' : '')}
-                  </small>
-                </span>
-                <Sigil name={realm && !member ? 'lock' : 'unlock'} size={17} />
-              </li>
-            );
-          })}
-        </ul>
+        <details>
+          <summary>
+            See {opened.length} new {opened.length === 1 ? 'path' : 'paths'}
+          </summary>
+          <ul>
+            {opened.map((quest, index) => {
+              const rune = runes.find((r) => r.id === quest);
+              const realm = constellations.find((c) => c.root === quest && c.root !== 0);
+              return (
+                <li key={quest} style={{ '--order': index } as CSSProperties}>
+                  <QuestRune id={quest} size={22} />
+                  <span>
+                    <strong>{realm ? realm.title : nodes[quest].title}</strong>
+                    <small>
+                      {realm
+                        ? 'Constellation gateway' + (member ? '' : ' · Lantern Guild')
+                        : quest === chart.boss
+                          ? 'Boss quest'
+                          : nodes[quest].skill +
+                            (rune ? ' · Earns the ' + rune.name + ' rune' : '')}
+                    </small>
+                  </span>
+                  <Sigil name={realm && !member ? 'lock' : 'unlock'} size={17} />
+                </li>
+              );
+            })}
+          </ul>
+        </details>
       )}
       {waiting !== undefined && (
         <p className="reveal-waiting">

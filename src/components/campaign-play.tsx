@@ -1,5 +1,6 @@
 import { api, chartFor, nodes, type Encounter, type Lesson } from '@/lib/atlas';
 import { bossWatch } from '@/lib/boss-watch';
+import type { ExplainVerdict } from '@/lib/explain';
 import { saveKey } from '@/lib/guest-progress';
 import { markFor, markNames } from '@/lib/marks';
 import { runes } from '@/lib/runes';
@@ -7,6 +8,7 @@ import { stageHelp } from '@/lib/stage-help';
 import { useEffect, useId, useRef, useState } from 'react';
 import './campaign.css';
 import { DeathView } from './death-view';
+import { ExplainPrompt } from './explain-prompt';
 import { Pressure } from './fieldwork';
 import { IncidentBoard } from './incident-board';
 import './progression.css';
@@ -56,6 +58,7 @@ type Props = {
     mark?: number,
     staked?: boolean,
   ) => Promise<void>;
+  onExplain?: (quest: number, verdict: ExplainVerdict) => void;
   fall: () => void;
 };
 export function CampaignPlay({
@@ -69,6 +72,7 @@ export function CampaignPlay({
   run,
   answer,
   fall,
+  onExplain,
   previewStep,
 }: Props) {
   const key = saveKey + '.runes.' + (owner ?? 'guest');
@@ -100,6 +104,16 @@ export function CampaignPlay({
   const called = flare !== 'ready';
   const [looked, readScout] = useState(false);
   const [usedReserve, spendReserve] = useState(false);
+  const [opening, setOpening] = useState<'offer' | 'answered' | 'fight'>('offer');
+  const [guard, setGuard] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (opening !== 'fight') return;
+    const dialog = bar.current?.closest('dialog');
+    if (dialog) dialog.scrollTop = 0;
+    bar.current?.focus({ preventScroll: true });
+  }, [opening]);
   const notice = useRef<HTMLParagraphElement>(null);
   const phase = frame?.phase ?? 0;
   const previous = history.at(-1);
@@ -149,6 +163,12 @@ export function CampaignPlay({
     if (practice) {
       notify(reason);
       play('miss');
+      return;
+    }
+    if (guard && !vow) {
+      setGuard(false);
+      notify('Your answer blocked the strike. No life lost. ' + reason);
+      play('shield');
       return;
     }
     if (shield) {
@@ -345,11 +365,54 @@ export function CampaignPlay({
       </div>
     );
   }
+  const challenge = lesson.challenge;
+  if (challenge && owner && id === realm.boss && opening !== 'fight') {
+    return (
+      <section className="boss-challenge" aria-label="Opening challenge">
+        {opening === 'offer' && (
+          <div className="challenge-intro">
+            <QuestRune id={challenge.quest} size={36} />
+            <div>
+              <strong>{nodes[challenge.quest].skill}</strong>
+              <p>
+                {nodes[id].title} challenges your answer from {nodes[challenge.quest].title}. A
+                correct answer blocks one strike. A miss costs no lives.
+              </p>
+            </div>
+          </div>
+        )}
+        <ExplainPrompt
+          prompt={challenge}
+          owner={owner}
+          boss={id}
+          onPending={setChecking}
+          onVerdict={(result) => {
+            setGuard(!!result.guard);
+            setOpening('answered');
+            onExplain?.(challenge.quest, result);
+          }}
+        />
+        <button
+          className={opening === 'answered' ? 'gold' : 'secondary'}
+          disabled={checking}
+          onClick={() => setOpening('fight')}
+        >
+          {opening === 'answered' ? 'Enter the fight' : 'Fight without a shield bonus'}{' '}
+          <Sigil name="arrow" />
+        </button>
+      </section>
+    );
+  }
   const unlocked = runes.filter((r) => done.includes(r.id));
   const selected = runes.filter((r) => belt.includes(r.id));
   return (
     <div className="campaign" data-realm={boss ? 'prior' : realm.root || id}>
-      <div className="encounter-bar" data-hit={hit % 2 ? 'a' : hit ? 'b' : undefined}>
+      <div
+        ref={bar}
+        tabIndex={-1}
+        className="encounter-bar"
+        data-hit={hit % 2 ? 'a' : hit ? 'b' : undefined}
+      >
         {practice ? (
           <span className="vital">Rehearsal · Free retries</span>
         ) : (
@@ -418,6 +481,11 @@ export function CampaignPlay({
           <span>First reward · Foresight</span>
         )}
       </div>
+      {guard && !vow && !lost && (
+        <p className="guard-earned">
+          <Sigil name="lock" size={16} /> Shield ready · Your answer blocks the next strike.
+        </p>
+      )}
       {(canSwear || (vow && !touched)) && (
         <div className="vow-offer">
           <p>
@@ -439,7 +507,7 @@ export function CampaignPlay({
           </button>
         </div>
       )}
-      {!practice && !lost && (
+      {!practice && !lost && done.length > 0 && (
         <div className="stake" data-staked={staked || undefined}>
           <button
             type="button"

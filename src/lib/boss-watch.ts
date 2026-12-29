@@ -39,7 +39,7 @@ const tactics: Record<number, [string, string, string]> = {
   ],
 };
 
-export function bossWatch(id: number, done: number[], flares: number[]) {
+export function bossWatch(id: number, done: number[], flares: number[], weak: number[] = []) {
   const chart = chartFor(id);
   const quests = chart.quests.map((q) => q.id).filter((quest) => quest !== chart.boss);
   const finished = quests.filter((quest) => done.includes(quest));
@@ -58,5 +58,8 @@ export function bossWatch(id: number, done: number[], flares: number[]) {
     tactics: tactics[chart.boss],
     known,
     toNext,
+    // The principle in this constellation the player has explained wrongly most often.
+    // The boss aims there, so it doubles as a targeted review before the fight.
+    weakSpot: weak.find((quest) => quests.includes(quest)),
   };
 }
