@@ -526,6 +526,10 @@ describe('next quest navigation', () => {
     expect(screen.getByRole('heading', { name: 'What you learned' })).toBeVisible();
     const reveal = within(screen.getByRole('region', { name: 'Constellation progress' }));
     expect(reveal.getByText('New paths opened')).toBeVisible();
+    // A first clear asks why the fix worked, and the focus stays on the result heading.
+    expect(screen.getByRole('heading', { name: /Why did changing the rule fix it/ })).toBeVisible();
+    await click(/followed the rule it read perfectly/);
+    expect(screen.getByText('Exactly.')).toBeVisible();
     expect(tree.getByRole('button', { name: 'The Wax Circle' })).not.toHaveClass('just-opened');
     await click('Close');
     expect(tree.getByRole('button', { name: 'The Wax Circle' })).toHaveClass('just-opened', 'next');

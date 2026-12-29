@@ -17,6 +17,7 @@ import {
 } from '@/lib/atlas';
 import { loadPosition, positionKey, savePosition } from '@/lib/atlas-position';
 import { constellationPages } from '@/lib/constellation-pages';
+import { explanations } from '@/lib/explain';
 import {
   blankGuest,
   clearGuestDeaths,
@@ -65,6 +66,7 @@ import { BossWatch } from './boss-watch';
 import { CampaignPlay, RuneReward } from './campaign-play';
 import { Constellation } from './constellation';
 import { DailyOmen } from './daily-omen';
+import { ExplainPrompt } from './explain-prompt';
 import { FamiliarLantern, FamiliarsPanel } from './familiars';
 import { GatewayDescription } from './gateway-description';
 import { GuildWeek } from './guild-week';
@@ -153,6 +155,8 @@ export function Observatory() {
     [watchGrew, setWatchGrew] = useState(false),
     [watchNote, setWatchNote] = useState(''),
     [calledIt, setCalledIt] = useState(false),
+    // The quest whose "why did that work?" prompt is showing, if any.
+    [explainFor, setExplainFor] = useState<number | null>(null),
     [guestDates, setGuestDates] = useState<Record<number, string | null>>({}),
     [guestDeaths, setGuestDeaths] = useState<Record<number, DeathEvent[]>>({}),
     [account, setAccount] = useState<Account | null>(null),
@@ -882,6 +886,16 @@ export function Observatory() {
       setCalledIt(staked);
       audio.play('win');
       const best = marks[selected] ?? 0;
+      // Ask on a first clear or a review, but not on a Keeper's Vow run or a skill already at gold:
+      // self-explanation helps most before a skill is secure.
+      setExplainFor(
+        explanations[selected] &&
+          mark < 4 &&
+          best < 3 &&
+          (!done.includes(selected) || due.includes(selected))
+          ? selected
+          : null,
+      );
       if (mark >= 3 && mark > best) audio.play('gold');
       keepToday({ kind: 'quest', quest: selected, gold: mark >= 3 });
       if (!done.includes(selected)) {
@@ -1487,6 +1501,18 @@ export function Observatory() {
                       )}
                       {earned.includes(selected) && (
                         <UnlockReveal id={selected} done={done} member={!!account?.paid} />
+                      )}
+                      {explainFor === selected && (
+                        <ExplainPrompt
+                          key={selected}
+                          explain={explanations[selected]}
+                          onAnswer={(correct) => {
+                            audio.play(correct ? 'gold' : 'miss');
+                            // A wrong reason brings the quest back for review tomorrow.
+                            if (!correct)
+                              keepToday({ kind: 'omen', quest: selected, correct: false });
+                          }}
+                        />
                       )}
                       {calledIt && (
                         <p className="called-it">

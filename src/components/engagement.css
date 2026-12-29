@@ -487,3 +487,67 @@
   width: auto;
   margin: 0;
 }
+
+.explain-prompt {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border: 1px solid #6b5b45;
+  background: #1a1e20;
+}
+.explain-prompt h3 {
+  margin: 4px 0 10px;
+  font: 19px/1.35 var(--serif);
+  color: #fff1cd;
+}
+.explain-choices {
+  display: grid;
+  gap: 6px;
+}
+.explain-choices button {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #55564f;
+  background: #20272a;
+  color: #ece4d2;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+}
+.explain-choices button:not(:disabled):hover {
+  border-color: #f1cd86;
+}
+.explain-choices [data-result='right'] {
+  border-color: #9fce9f;
+  background: #1e2a20;
+}
+.explain-choices [data-result='wrong'] {
+  border-color: #d59082;
+  background: #2a1f1d;
+}
+.explain-verdict {
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+.explain-verdict[data-right] strong {
+  color: #c7ebc7;
+}
+.explain-verdict:not([data-right]) strong {
+  color: #f0bdb2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .explain-verdict {
+    animation: reveal-rise 0.3s ease-out;
+  }
+}
+/* Answered choices stay readable; the browser's disabled grey hid the right answer. */
+.explain-choices button:disabled {
+  opacity: 1;
+  color: #cfc7b3;
+  cursor: default;
+}
+.explain-choices button[data-result='right']:disabled {
+  color: #e3f5e3;
+}
+.explain-choices button[data-result='wrong']:disabled {
+  color: #f6d6cf;
+}
