@@ -1,5 +1,5 @@
 import type { ExplainPrompt as Prompt } from '@/lib/explain';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ExplainPrompt } from './explain-prompt';
 
@@ -44,7 +44,7 @@ it('sends the chosen position to the server and shows its verdict and reward', a
     body: { choice: 1, day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), owner: 'owner-1' },
   });
   expect(screen.getByText(/rekindled an ember/)).toBeVisible();
-  expect(screen.getByText('Exactly.').closest('p')).toHaveFocus();
+  await waitFor(() => expect(screen.getByText('Exactly.').closest('p')).toHaveFocus());
   expect(onVerdict).toHaveBeenCalledWith(expect.objectContaining({ correct: true }));
   for (const b of group.getAllByRole('button')) expect(b).toBeDisabled();
 });

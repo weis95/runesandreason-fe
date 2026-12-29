@@ -1,5 +1,5 @@
 import type { FamiliarView } from '@/lib/familiars';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { FamiliarLantern, FamiliarsPanel } from './familiars';
 import { useFamiliars } from './use-familiars';
@@ -154,7 +154,7 @@ it('announces a return once, marks the tab title and shows the report', async ()
   fireEvent.click(screen.getByRole('button', { name: 'Read Wick’s report' }));
   expect(await screen.findByText('No clear goal.')).toBeVisible();
   // Focus lands on the report, and collecting clears the count from the tab title.
-  expect(screen.getByRole('heading', { name: 'Flood reports' })).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Flood reports' })).toHaveFocus());
   expect(document.title).not.toMatch(/^\(\d+\) /);
   expect(screen.getByText('The flood is a serious natural event.')).toBeVisible();
   expect(screen.getByText('The instruction that would have worked')).toBeVisible();

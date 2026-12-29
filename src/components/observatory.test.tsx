@@ -1,6 +1,6 @@
 import { nodes } from '@/lib/atlas';
 import { dayKey } from '@/lib/omen';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Observatory } from './observatory';
 import { useObservatoryAudio } from './use-observatory-audio';
@@ -575,7 +575,9 @@ describe('next quest navigation', () => {
     await click('Test the bell');
     await click('Test the bell');
     expect(await screen.findByRole('heading', { name: 'Quest completed' })).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'The Bell That Lied', level: 2 })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'The Bell That Lied', level: 2 })).toHaveFocus(),
+    );
     expect(screen.getByText('AI learning goal')).toBeVisible();
     expect(screen.getByRole('heading', { name: 'What you learned' })).toBeVisible();
     const reveal = within(screen.getByRole('region', { name: 'Constellation progress' }));
