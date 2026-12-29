@@ -60,8 +60,9 @@ export function keepWatch(watch: Watch, today: string, gold = false) {
   }
   if (!watch.last || watch.last < today) out.last = today;
   let earned = false;
-  if (gold && out.embers < maxEmbers) {
+  if (gold && out.embers < maxEmbers && watch.kindled !== today) {
     out.embers += 1;
+    out.kindled = today;
     earned = true;
   }
   out.best = Math.max(out.best, out.count);
@@ -103,6 +104,8 @@ export function loadWatch(key: string): Watch | undefined {
       if (Array.isArray(entry) && day.test(String(entry[0])) && Number.isInteger(entry[1]))
         review[id] = [String(entry[0]), Number(entry[1])];
     return {
+      kindled:
+        typeof saved.kindled === 'string' && day.test(saved.kindled) ? saved.kindled : undefined,
       last: saved.last,
       count: saved.count!,
       best: saved.best!,

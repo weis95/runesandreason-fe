@@ -1,6 +1,6 @@
 import { api } from '@/lib/atlas';
 import type { FamiliarReport, FamiliarView } from '@/lib/familiars';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /**
  * Loads a player's familiars, ticks their timers against the server clock and
@@ -45,16 +45,26 @@ export function useFamiliars(owner: string | undefined, onReturn: (title: string
 
   // A signed-out page shows nothing, even if the last player's view is still in state.
   const current = owner ? view : undefined;
-  const running = current?.slots.filter((s) => s.running) ?? [];
-  const live = running.length > 0;
-  useEffect(() => {
-    if (!live) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [live]);
-
+  const running = useMemo(() => current?.slots.filter((s) => s.running) ?? [], [current]);
   const serverNow = now + skew;
-  const returned = running.filter((s) => Date.parse(s.running!.endsAt) <= serverNow);
+  // The page wakes only when the next familiar is due, not every second.
+  // Countdown text ticks inside its own small component (useClock).
+  const nextEnd = running
+    .map((s) => Date.parse(s.running!.endsAt))
+    .filter((end) => end > serverNow)
+    .sort((a, b) => a - b)[0];
+  useEffect(() => {
+    if (nextEnd === undefined) return;
+    const id = setTimeout(
+      () => setNow(Date.now()),
+      Math.max(nextEnd - (Date.now() + skew), 0) + 50,
+    );
+    return () => clearTimeout(id);
+  }, [nextEnd, skew]);
+  const returned = useMemo(
+    () => running.filter((s) => Date.parse(s.running!.endsAt) <= serverNow),
+    [running, serverNow],
+  );
   useEffect(() => {
     for (const s of returned) {
       const key = s.slot + s.running!.endsAt;
@@ -66,8 +76,12 @@ export function useFamiliars(owner: string | undefined, onReturn: (title: string
   }, [returned]);
 
   useEffect(() => {
-    const base = document.title.replace(/^\(\d+\) /, '');
-    document.title = (returned.length ? '(' + returned.length + ') ' : '') + base;
+    const strip = () => document.title.replace(/^\(\d+\) /, '');
+    document.title = (returned.length ? '(' + returned.length + ') ' : '') + strip();
+    // Signing out, leaving the page or collecting removes the count from the tab title.
+    return () => {
+      document.title = strip();
+    };
   }, [returned.length]);
 
   async function send(slot: number, errand: string, choice: number, hours: number) {
@@ -83,5 +97,16 @@ export function useFamiliars(owner: string | undefined, onReturn: (title: string
     setView(r.view);
     return r.report;
   }
-  return { view: current, serverNow, returned: returned.length, send, collect, reload: load };
+  return { view: current, skew, serverNow, returned: returned.length, send, collect, reload: load };
+}
+
+/** A one-second clock for countdown text, kept local so only that text re-renders. */
+export function useClock(skew: number, active: boolean) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [active]);
+  return now + skew;
 }

@@ -3269,3 +3269,22 @@ dialog:has(.crossroads) {
     justify-self: stretch;
   }
 }
+
+/* Keyframes shared by several components; defined once so load order never matters. */
+@keyframes flow-pop {
+  from {
+    transform: scale(1.8);
+  }
+}
+@keyframes reveal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+@keyframes star-ignite {
+  from {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+}

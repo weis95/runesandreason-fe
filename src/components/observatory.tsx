@@ -542,7 +542,9 @@ export function Observatory() {
       saveWatch(watchKey, kept.watch);
       return kept;
     }
-    void api<{ rhythm: Watch }>('watch', { ...input, day })
+    // The server decides on embers from its own record of gold, so only the quest is sent.
+    const { gold: _gold, ...request } = input as typeof input & { gold?: boolean };
+    void api<{ rhythm: Watch }>('watch', { ...request, day })
       .then((r) => {
         setWatch(r.rhythm);
         setAccount((a) => (a && a.id === owner ? { ...a, rhythm: r.rhythm } : a));
@@ -938,6 +940,7 @@ export function Observatory() {
           last: guestWatch.last,
           count: Math.max(guestWatch.count, 1),
           best: Math.max(guestWatch.best, guestWatch.count, 1),
+          embers: guestWatch.embers,
         })
           .then((w) =>
             setAccount((a) => (a && a.id === r.account.id ? { ...a, rhythm: w.rhythm } : a)),
@@ -1386,8 +1389,12 @@ export function Observatory() {
           </nav>
         </footer>
       </main>
+      {/* The live region holds only the message; the actions sit beside it. */}
+      <p className="sr-only" role="status">
+        {familiarToast ? familiarToast + '. Open Familiars in the header to read the report.' : ''}
+      </p>
       {familiarToast && (
-        <div className="familiar-toast" role="status">
+        <div className="familiar-toast">
           <span>{familiarToast}</span>
           <button
             type="button"
@@ -1403,9 +1410,13 @@ export function Observatory() {
             type="button"
             aria-label="Dismiss"
             className="secondary"
-            onClick={() => setFamiliarToast('')}
+            onClick={() => {
+              setFamiliarToast('');
+              // Return focus to the lantern so it does not fall back to the page.
+              document.querySelector<HTMLElement>('.familiar-lantern')?.focus();
+            }}
           >
-            ×
+            <span aria-hidden="true">×</span>
           </button>
         </div>
       )}
@@ -1962,8 +1973,8 @@ export function Observatory() {
               <h2 id="dialog-title" tabIndex={-1}>
                 Quest journal
               </h2>
-              <GuildWeek refresh={done.length} />
-              <Leaderboard signedIn={!!account} refresh={done.length} />
+              <GuildWeek refresh={0} />
+              <Leaderboard signedIn={!!account} refresh={0} />
               {account && (
                 <WatchSettings
                   watch={watch}

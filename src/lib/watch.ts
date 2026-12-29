@@ -7,4 +7,6 @@ export interface Watch {
   review: Record<string, [string, number]>;
   remind?: boolean;
   offset?: number;
+  /** The last day a gold mark rekindled an ember. */
+  kindled?: string;
 }

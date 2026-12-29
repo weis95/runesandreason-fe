@@ -5,9 +5,9 @@ import {
   type FamiliarReport,
   type FamiliarSlot,
 } from '@/lib/familiars';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './familiars.css';
-import type { useFamiliars } from './use-familiars';
+import { useClock, type useFamiliars } from './use-familiars';
 
 type Familiars = ReturnType<typeof useFamiliars>;
 
@@ -19,7 +19,9 @@ export function FamiliarsPanel({
   familiars: Familiars;
   play: (cue: 'seal' | 'gold' | 'miss') => void;
 }) {
-  const { view, serverNow } = familiars;
+  const { view, skew } = familiars;
+  // The panel is open while a familiar is out, so its countdowns tick here, not across the page.
+  const serverNow = useClock(skew, !!view?.slots.some((s) => s.running));
   const [report, setReport] = useState<FamiliarReport>();
   const [error, setError] = useState('');
   if (!view) return <p>Your familiars are waking.</p>;
@@ -192,15 +194,19 @@ function Slot({
 }
 
 function Report({ report, onClose }: { report: FamiliarReport; onClose: () => void }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Keyboard and screen-reader users land on the report instead of hunting for it.
+  useEffect(() => heading.current?.focus(), []);
   return (
     <section
       className="familiar-report"
       data-success={report.success}
-      role="status"
       aria-labelledby="familiar-report-title"
     >
       <div className="overline">{report.success ? 'Errand done well' : 'Errand went astray'}</div>
-      <h3 id="familiar-report-title">{report.title}</h3>
+      <h3 id="familiar-report-title" tabIndex={-1} ref={heading}>
+        {report.title}
+      </h3>
       <blockquote>{report.result}</blockquote>
       {report.flaw && (
         <p>
@@ -236,7 +242,8 @@ export function FamiliarLantern({
   familiars: Familiars;
   onOpen: () => void;
 }) {
-  const { view, serverNow, returned } = familiars;
+  const { view, skew, returned } = familiars;
+  const serverNow = useClock(skew, !!view?.slots.some((s) => s.running));
   const out = view?.slots.filter((s) => s.running) ?? [];
   if (!view) return null;
   const next = out

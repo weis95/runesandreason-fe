@@ -365,8 +365,9 @@ export function CampaignPlay({
         <span className="run-mark" data-mark={mark}>
           {markNames[mark]} run
           {flow >= 2 && (
-            <b key={flow} className="flow" aria-label={flow + ' steps in a row'}>
-              ×{flow}
+            <b key={flow} className="flow">
+              <span aria-hidden="true">×{flow}</span>
+              <span className="sr-only">{flow} steps in a row</span>
             </b>
           )}
         </span>

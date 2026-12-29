@@ -268,12 +268,6 @@
     transform: scale(1.45);
   }
 }
-@keyframes star-ignite {
-  from {
-    opacity: 0;
-    transform: scale(0.35);
-  }
-}
 @keyframes path-extend {
   from {
     transform: scale(0);
@@ -287,11 +281,5 @@
   to {
     opacity: 0;
     transform: scale(3);
-  }
-}
-@keyframes reveal-rise {
-  from {
-    opacity: 0;
-    transform: translateY(7px);
   }
 }

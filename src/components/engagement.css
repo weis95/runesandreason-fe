@@ -288,11 +288,6 @@
     width: 0;
   }
 }
-@keyframes flow-pop {
-  from {
-    transform: scale(1.8);
-  }
-}
 .renown-watch .embers {
   display: inline-flex;
   gap: 4px;
@@ -409,7 +404,8 @@
   gap: 4px;
 }
 .leaderboard-head button {
-  min-height: 36px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 4px 12px;
   border: 1px solid #55564f;
   background: none;

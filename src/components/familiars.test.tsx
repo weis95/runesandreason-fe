@@ -5,7 +5,6 @@ import { FamiliarLantern, FamiliarsPanel } from './familiars';
 import { useFamiliars } from './use-familiars';
 
 afterEach(() => {
-  vi.useRealTimers();
   vi.unstubAllGlobals();
   document.title = 'Rune & Reason';
 });
@@ -36,8 +35,14 @@ const base = (over: Partial<FamiliarView> = {}): FamiliarView => ({
   ...over,
 });
 
-function Harness({ onReturn = vi.fn() }: { onReturn?: (t: string) => void }) {
-  const familiars = useFamiliars('owner-1', onReturn);
+function Harness({
+  onReturn = vi.fn(),
+  owner = 'owner-1',
+}: {
+  onReturn?: (t: string) => void;
+  owner?: string;
+}) {
+  const familiars = useFamiliars(owner, onReturn);
   return (
     <>
       <FamiliarLantern familiars={familiars} onOpen={vi.fn()} />
@@ -93,11 +98,9 @@ it('sends the chosen instruction and duration with the player id', async () => {
 });
 
 it('announces a return once, marks the tab title and shows the report', async () => {
-  // Time moves only when the test advances it, so a slow run cannot pass the finish early.
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
-  const start = Date.now();
+  // Real timers with a short errand: the page should wake once, right when it is due.
   const onReturn = vi.fn();
-  const ends = new Date(start + 60000).toISOString();
+  const ends = new Date(Date.now() + 1500).toISOString();
   const view = base({
     slots: [
       {
@@ -140,18 +143,18 @@ it('announces a return once, marks the tab title and shows the report', async ()
   render(<Harness onReturn={onReturn} />);
   await screen.findByText(/Returns in/);
   expect(onReturn).not.toHaveBeenCalled();
-  await act(async () => {
-    vi.advanceTimersByTime(61000);
-  });
-  expect(onReturn).toHaveBeenCalledOnce();
+  await vi.waitFor(() => expect(onReturn).toHaveBeenCalledOnce(), { timeout: 4000 });
   expect(onReturn).toHaveBeenCalledWith('Wick is back: Flood reports');
   expect(document.title).toMatch(/^\(1\) /);
   await act(async () => {
-    vi.advanceTimersByTime(3000);
+    await new Promise((resolve) => setTimeout(resolve, 1200));
   });
   expect(onReturn).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole('button', { name: 'Read Wick’s report' }));
   expect(await screen.findByText('No clear goal.')).toBeVisible();
+  // Focus lands on the report, and collecting clears the count from the tab title.
+  expect(screen.getByRole('heading', { name: 'Flood reports' })).toHaveFocus();
+  expect(document.title).not.toMatch(/^\(\d+\) /);
   expect(screen.getByText('The flood is a serious natural event.')).toBeVisible();
   expect(screen.getByText('The instruction that would have worked')).toBeVisible();
 });

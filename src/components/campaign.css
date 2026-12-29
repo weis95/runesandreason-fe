@@ -677,11 +677,6 @@ dialog.game-window {
     animation: star-ignite 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) 0.9s backwards;
   }
 }
-@keyframes flow-pop {
-  from {
-    transform: scale(1.8);
-  }
-}
 @keyframes hit-a {
   20%,
   60% {
