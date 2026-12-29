@@ -47,3 +47,36 @@ it('shows banked embers and an ember note in the renown banner', () => {
   expect(screen.getByLabelText('1 of 2 embers banked')).toBeVisible();
   expect(screen.getByText(/banked ember kept your watch/)).toBeVisible();
 });
+
+it('lists chosen names, switches period and lets a player join the board', async () => {
+  const { Leaderboard } = await import('./leaderboard');
+  const calls: string[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string, init?: RequestInit) => {
+      calls.push(String(path) + (init?.body ? ' ' + String(init.body) : ''));
+      if (String(path).includes('board/name')) return Response.json({ name: 'Nova' });
+      return Response.json({
+        period: String(path).includes('week') ? 'week' : 'all',
+        top: [
+          { place: 1, name: 'Starling', points: 9, you: false },
+          { place: 2, name: 'Wren', points: 4, you: false },
+        ],
+        you: { name: null, points: 2, place: null },
+      });
+    }),
+  );
+  render(<Leaderboard signedIn refresh={0} />);
+  expect(await screen.findByText('Starling')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'This week' }));
+  await screen.findByText('Wren');
+  expect(calls.some((c) => c.includes('board?period=week'))).toBe(true);
+  fireEvent.change(screen.getByLabelText('Choose a public name to join'), {
+    target: { value: 'Nova' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Join the board' }));
+  await vi.waitFor(() =>
+    expect(calls.some((c) => c.includes('board/name {"name":"Nova"}'))).toBe(true),
+  );
+  vi.unstubAllGlobals();
+});

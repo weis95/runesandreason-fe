@@ -67,6 +67,7 @@ import { Constellation } from './constellation';
 import { DailyOmen } from './daily-omen';
 import { GatewayDescription } from './gateway-description';
 import { GuildWeek } from './guild-week';
+import { Leaderboard } from './leaderboard';
 import { MasteryRecord } from './mastery-record';
 import { QuestDebrief } from './quest-briefing';
 import { MarkResult } from './quest-mark';
@@ -1913,6 +1914,7 @@ export function Observatory() {
                 Quest journal
               </h2>
               <GuildWeek refresh={done.length} />
+              <Leaderboard signedIn={!!account} refresh={done.length} />
               {account && (
                 <WatchSettings
                   watch={watch}
