@@ -93,9 +93,11 @@ it('sends the chosen instruction and duration with the player id', async () => {
 });
 
 it('announces a return once, marks the tab title and shows the report', async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
+  // Time moves only when the test advances it, so a slow run cannot pass the finish early.
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+  const start = Date.now();
   const onReturn = vi.fn();
-  const ends = new Date(Date.now() + 2000).toISOString();
+  const ends = new Date(start + 60000).toISOString();
   const view = base({
     slots: [
       {
@@ -137,8 +139,9 @@ it('announces a return once, marks the tab title and shows the report', async ()
   );
   render(<Harness onReturn={onReturn} />);
   await screen.findByText(/Returns in/);
+  expect(onReturn).not.toHaveBeenCalled();
   await act(async () => {
-    vi.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(61000);
   });
   expect(onReturn).toHaveBeenCalledOnce();
   expect(onReturn).toHaveBeenCalledWith('Wick is back: Flood reports');
