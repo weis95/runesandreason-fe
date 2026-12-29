@@ -65,6 +65,7 @@ import { BossWatch } from './boss-watch';
 import { CampaignPlay, RuneReward } from './campaign-play';
 import { Constellation } from './constellation';
 import { DailyOmen } from './daily-omen';
+import { FamiliarLantern, FamiliarsPanel } from './familiars';
 import { GatewayDescription } from './gateway-description';
 import { GuildWeek } from './guild-week';
 import { Leaderboard } from './leaderboard';
@@ -77,6 +78,7 @@ import { Skiff, Valley } from './river-art';
 import { ShareProgress } from './share-progress';
 import { Sigil } from './sigil';
 import { UnlockReveal } from './unlock-reveal';
+import { useFamiliars } from './use-familiars';
 import { useObservatoryAudio } from './use-observatory-audio';
 import {
   blackwater,
@@ -98,6 +100,7 @@ type Panel =
   | 'seal'
   | 'billing'
   | 'crossroads'
+  | 'familiars'
   | 'voyage'
   | 'bug'
   | null;
@@ -228,6 +231,11 @@ export function Observatory() {
     isBoss && panel === 'quest' ? 'boss' : 'ambient',
     panel === 'quest' || mapView === 'constellation' ? currentChart.root : 0,
   );
+  const [familiarToast, setFamiliarToast] = useState('');
+  const familiars = useFamiliars(account?.id, (message) => {
+    setFamiliarToast(message);
+    audio.play('unlock');
+  });
   const done = account?.completed ?? guest.flatMap((v, i) => (v === -1 ? [] : [questOrder[i]]));
   const masteredCount = nodes.filter((_, id) => done.includes(id)).length;
   const clearedCount = constellations.filter(({ quests }) =>
@@ -1024,6 +1032,15 @@ export function Observatory() {
               Quest journal
             </button>
           </nav>
+          {account && (
+            <FamiliarLantern
+              familiars={familiars}
+              onOpen={() => {
+                setFamiliarToast('');
+                changeScreen(() => open('familiars'));
+              }}
+            />
+          )}
           <button
             className={account?.paid ? 'profile profile-member' : 'profile'}
             onClick={() => changeScreen(() => open('account'))}
@@ -1369,6 +1386,29 @@ export function Observatory() {
           </nav>
         </footer>
       </main>
+      {familiarToast && (
+        <div className="familiar-toast" role="status">
+          <span>{familiarToast}</span>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              setFamiliarToast('');
+              open('familiars');
+            }}
+          >
+            Read report
+          </button>
+          <button
+            type="button"
+            aria-label="Dismiss"
+            className="secondary"
+            onClick={() => setFamiliarToast('')}
+          >
+            ×
+          </button>
+        </div>
+      )}
       <dialog
         className={panel === 'voyage' || (panel === 'quest' && !won) ? 'game-window' : undefined}
         ref={dialog}
@@ -1905,6 +1945,15 @@ export function Observatory() {
                   </button>
                 </form>
               )}
+            </>
+          )}
+          {panel === 'familiars' && (
+            <>
+              <div className="overline">The lantern loft</div>
+              <h2 id="dialog-title" tabIndex={-1}>
+                Familiars
+              </h2>
+              <FamiliarsPanel familiars={familiars} play={audio.play} />
             </>
           )}
           {panel === 'journal' && (

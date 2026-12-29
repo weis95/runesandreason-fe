@@ -32,10 +32,18 @@ function button(name: string | RegExp) {
 
 it('opens one campaign for a member and restores the named boat after an order', async () => {
   const v = { ...empty, decisions: [signal] };
-  const api = vi
-    .fn()
-    .mockResolvedValueOnce(
-      Response.json({
+  // Answer by path so background requests (familiars, board) cannot take a queued response.
+  const api = vi.fn(async (path: string) => {
+    if (path.endsWith('/voyage'))
+      return Response.json({
+        ...v,
+        owner: 'local',
+        revision: 1,
+        boat: 'Dawn',
+        choices: { tide0: 0 },
+      });
+    if (path.endsWith('/me'))
+      return Response.json({
         account: {
           id: 'local',
           name: 'Keeper',
@@ -46,11 +54,9 @@ it('opens one campaign for a member and restores the named boat after an order',
           respawnAt: {},
           voyage: v,
         },
-      }),
-    )
-    .mockResolvedValueOnce(
-      Response.json({ ...v, owner: 'local', revision: 1, boat: 'Dawn', choices: { tide0: 0 } }),
-    );
+      });
+    return Response.json({});
+  });
   vi.stubGlobal('fetch', api);
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
     configurable: true,
