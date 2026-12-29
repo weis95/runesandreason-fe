@@ -1,5 +1,8 @@
 import { api, chartFor, nodes, type Encounter, type Lesson } from '@/lib/atlas';
+import { bossWatch } from '@/lib/boss-watch';
 import { saveKey } from '@/lib/guest-progress';
+import { markFor, markNames } from '@/lib/marks';
+import { runes } from '@/lib/runes';
 import { stageHelp } from '@/lib/stage-help';
 import { useEffect, useId, useRef, useState } from 'react';
 import './campaign.css';
@@ -11,17 +14,6 @@ import { QuestGame } from './quest-game';
 import { QuestRune } from './quest-rune';
 import { Sigil } from './sigil';
 
-const runes = [
-  { id: 0, name: 'Foresight', power: 'Reveal a clue before committing.' },
-  {
-    id: 1,
-    name: 'Memory',
-    power: 'Pin a reading for comparison. Carry two extra words of wax.',
-  },
-  { id: 2, name: 'Echo', power: 'Undo a move. Rewind one committed guild boss stage.' },
-  { id: 6, name: 'Binding', power: 'Protect a choice or block one strike per attempt.' },
-  { id: 4, name: 'Doubt', power: 'Test a plan for trouble before committing.' },
-];
 export function RuneReward({ id }: { id: number }) {
   const rune = runes.find((r) => r.id === id);
   if (!rune) return null;
@@ -55,7 +47,12 @@ type Props = {
   play: (cue: 'touch' | 'seal' | 'miss') => void;
   run: (action: () => Promise<void>) => Promise<void>;
   previewStep?: (moves: number[]) => Promise<Encounter>;
-  answer: (moves: number[], miss: (reason: string) => void, flare?: boolean) => Promise<void>;
+  answer: (
+    moves: number[],
+    miss: (reason: string) => void,
+    flare?: boolean,
+    mark?: number,
+  ) => Promise<void>;
   fall: () => void;
 };
 export function CampaignPlay({
@@ -72,7 +69,12 @@ export function CampaignPlay({
   previewStep,
 }: Props) {
   const key = saveKey + '.runes.' + (owner ?? 'guest');
-  const [belt, equip] = useState(() => loadBelt(key, done));
+  const [worn, equip] = useState(() => loadBelt(key, done));
+  // Mistakes survive a retry after death. Only a fresh replay can earn a better mark.
+  const [mistakes, countMistake] = useState(0);
+  const [touched, touch] = useState(false);
+  const [vow, swear] = useState(false);
+  const belt = vow ? [] : worn;
   const [volatile, setVolatile] = useState(false);
   const [other, changeMethod] = useState(false);
   const [frame, setFrame] = useState(lesson.encounter);
@@ -97,12 +99,15 @@ export function CampaignPlay({
   const boss = id === 5;
   const realm = chartFor(id);
   const last = frame?.actions.at(-1);
-  const crew = realm.quests.filter(
-    (q) => q.id !== realm.boss && done.includes(q.id) && !flares.includes(q.id),
-  ).length;
-  const target = Math.ceil((realm.quests.length - 1) / 2);
-  const backup = id === realm.boss && crew >= target && !usedReserve;
-  const scout = nodes[id].requires.find((q) => done.includes(q) && !flares.includes(q));
+  const { scouts, target } = bossWatch(id, done, flares);
+  const crew = scouts.length;
+  const backup = !vow && id === realm.boss && crew >= target && !usedReserve;
+  const scout = vow
+    ? undefined
+    : nodes[id].requires.find((q) => done.includes(q) && !flares.includes(q));
+  const helped = called || usedReserve;
+  const mark = markFor(mistakes, helped, vow);
+  const canSwear = done.includes(id) && !previewStep && !touched && !mistakes && !helped;
   const alternate = other ? frame?.mission?.alternative : undefined;
   const editable = frame?.workshop || frame?.actions.some((a) => a.active !== undefined);
   useEffect(() => {
@@ -121,7 +126,10 @@ export function CampaignPlay({
     play('touch');
   }
   const practice = frame?.mission?.total === 1;
-  function miss(reason: string) {
+  function miss(cause: string) {
+    const reason = vow ? 'The vow is broken. ' + cause : cause;
+    countMistake((n) => n + 1);
+    swear(false);
     if (practice) {
       notify(reason);
       play('miss');
@@ -148,8 +156,9 @@ export function CampaignPlay({
   function act(action: Encounter['actions'][number]) {
     if (busy || action.disabled || !frame || lost) return;
     notify('');
+    touch(true);
     if (action.submit) {
-      void answer(action.moves, miss, called || usedReserve);
+      void answer(action.moves, miss, helped, mark);
       return;
     }
     void run(async () => {
@@ -175,7 +184,7 @@ export function CampaignPlay({
   function renderHelp(part: number) {
     const guide = stageHelp(id, part, frame, other);
     const hint = guide?.clue,
-      help = guide?.lead,
+      help = vow ? undefined : guide?.lead,
       extra = guide?.scout;
     return (
       <div className="quest-help">
@@ -185,7 +194,10 @@ export function CampaignPlay({
             <button
               className="encounter-utility"
               aria-pressed={clue}
-              onClick={() => showClue(!clue)}
+              onClick={() => {
+                touch(true);
+                showClue(!clue);
+              }}
             >
               <Sigil name="eye" size={16} />
               {clue ? 'Hide clue' : 'Foresight'}
@@ -213,7 +225,10 @@ export function CampaignPlay({
               className="encounter-utility"
               disabled={busy}
               aria-pressed={looked}
-              onClick={() => readScout(!looked)}
+              onClick={() => {
+                touch(true);
+                readScout(!looked);
+              }}
             >
               <Sigil name="book" size={16} />
               {looked ? 'Hide note' : 'Scout’s note'}
@@ -315,7 +330,10 @@ export function CampaignPlay({
             {shield && <Sigil name="lock" size={15} />} {3 - strikes} / 3
           </span>
         )}
-        {unlocked.length > 0 ? (
+        <span className="run-mark">{markNames[mark]} run</span>
+        {vow ? (
+          <span>Runes set aside</span>
+        ) : unlocked.length > 0 ? (
           <details className="belt">
             <summary>
               <span>Runes · {belt.length}/3</span>{' '}
@@ -360,6 +378,27 @@ export function CampaignPlay({
           <span>First reward · Foresight</span>
         )}
       </div>
+      {(canSwear || (vow && !touched)) && (
+        <div className="vow-offer">
+          <p>
+            <strong>Keeper’s Vow</strong> ·{' '}
+            {vow
+              ? 'No runes, scout’s notes, help or mistakes.'
+              : 'Finish without runes, scout’s notes, help or mistakes. A mistake ends the vow, not the quest.'}
+          </p>
+          <button
+            type="button"
+            className="encounter-utility"
+            aria-pressed={vow}
+            onClick={() => {
+              swear(!vow);
+              play('seal');
+            }}
+          >
+            {vow ? 'Set the vow aside' : 'Take the vow'}
+          </button>
+        </div>
+      )}
       {feedback && (
         <p className="notice" role="status" tabIndex={-1} ref={notice}>
           {feedback}
@@ -415,7 +454,11 @@ export function CampaignPlay({
               onMethod={changeMethod}
               busy={busy}
               runes={belt}
-              onEdit={() => notify('')}
+              shuffled={done.includes(id) && !previewStep}
+              onEdit={() => {
+                touch(true);
+                notify('');
+              }}
               onSound={() => play('touch')}
               examine={
                 previewStep
@@ -491,9 +534,12 @@ export function CampaignPlay({
               onSound={play}
               runes={belt}
               renderHelp={renderHelp}
-              onInteract={() => notify('')}
+              onInteract={() => {
+                touch(true);
+                notify('');
+              }}
               onMistake={miss}
-              finish={(moves) => void answer(moves, miss, called)}
+              finish={(moves) => void answer(moves, miss, called, mark)}
             />
           )}
         </>

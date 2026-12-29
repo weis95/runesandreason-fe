@@ -1,3 +1,4 @@
+import { shuffle } from '@/lib/atlas';
 import { hearing, schedule, type Incident, type Mission } from '@/lib/incident';
 import { recordWork } from '@/lib/puzzle';
 import { remainingStep, rulesFor } from '@/lib/quest-guidance';
@@ -261,6 +262,8 @@ interface Props {
   scene: Mission;
   busy: boolean;
   runes?: number[];
+  /** Move the choices on a replay. Answers keep their original indices. */
+  shuffled?: boolean;
   onEdit?: () => void;
   onMethod?: (other: boolean) => void;
   onSound?: () => void;
@@ -318,7 +321,16 @@ export function IncidentBoard(props: Props) {
   );
 }
 
-function Workbench({ scene, busy, runes = [], onEdit, onSound, examine, commit }: Props) {
+function Workbench({
+  scene,
+  busy,
+  runes = [],
+  shuffled = false,
+  onEdit,
+  onSound,
+  examine,
+  commit,
+}: Props) {
   const b = scene.board;
   const empty = b.kind === 'sort' ? b.items.map(() => -1) : b.kind === 'experiment' ? [-1, -1] : [];
   const [draft, setDraft] = useState<number[]>(empty);
@@ -352,8 +364,15 @@ function Workbench({ scene, busy, runes = [], onEdit, onSound, examine, commit }
         };
   const [warning, sense] = useState('');
   if (warning && (warning.startsWith('Release') ? !bound : !runes.includes(4))) sense('');
-  const [open, inspect] = useState(0);
-  const [seen, mark] = useState([0]);
+  const [order] = useState(() => {
+    if (b.kind !== 'evidence' && b.kind !== 'sequence' && b.kind !== 'carve' && b.kind !== 'ward')
+      return [];
+    const indices = b.items.map((_, i) => i);
+    return shuffled ? shuffle(indices) : indices;
+  });
+  const first = b.kind === 'evidence' ? order[0] : 0;
+  const [open, inspect] = useState(first);
+  const [seen, mark] = useState([first]);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (scene.index) title.current?.focus();
@@ -591,15 +610,15 @@ function Workbench({ scene, busy, runes = [], onEdit, onSound, examine, commit }
               </div>
               <p>Tap in order. Select a filled slot to lift it out.</p>
               <div className="order-rack">
-                {b.items.map((item, i) => (
+                {order.map((i) => (
                   <button
-                    key={item}
+                    key={i}
                     disabled={ready && !draft.includes(i)}
                     aria-pressed={draft.includes(i)}
                     onClick={() => pick(i)}
                   >
                     <b>{stamp(i)}</b>
-                    {item}
+                    {b.items[i]}
                   </button>
                 ))}
               </div>
@@ -656,9 +675,9 @@ function Workbench({ scene, busy, runes = [], onEdit, onSound, examine, commit }
             <>
               <div className="evidence-deck">
                 <div>
-                  {b.items.map((item, i) => (
+                  {order.map((i) => (
                     <button
-                      key={item}
+                      key={i}
                       aria-pressed={open === i}
                       onClick={() => {
                         inspect(i);
@@ -666,13 +685,13 @@ function Workbench({ scene, busy, runes = [], onEdit, onSound, examine, commit }
                       }}
                     >
                       {draft.includes(i) ? '✦ ' : seen.includes(i) ? '◦ ' : '• '}
-                      {item}
+                      {b.items[i]}
                     </button>
                   ))}
                 </div>
                 <article>
                   <small>
-                    Record {open + 1} / {b.items.length}
+                    Record {order.indexOf(open) + 1} / {b.items.length}
                   </small>
                   <strong>{b.items[open]}</strong>
                   <p>{b.notes[open]}</p>
@@ -738,15 +757,15 @@ function Workbench({ scene, busy, runes = [], onEdit, onSound, examine, commit }
                 Combine two conditions. A request must pass both. Test the rule against every case.
               </p>
               <div className="order-rack">
-                {b.items.map((item, i) => (
+                {order.map((i) => (
                   <button
-                    key={item}
+                    key={i}
                     disabled={ready && !draft.includes(i)}
                     aria-pressed={draft.includes(i)}
                     onClick={() => pick(i)}
                   >
                     <Sigil name={draft.includes(i) ? 'lock' : 'unlock'} />
-                    {item}
+                    {b.items[i]}
                   </button>
                 ))}
               </div>
@@ -826,7 +845,7 @@ function Workbench({ scene, busy, runes = [], onEdit, onSound, examine, commit }
                   const clear = [...empty];
                   if (bound) clear[bound.index] = bound.value;
                   edit(clear);
-                  inspect(0);
+                  inspect(first);
                 }}
               >
                 Clear

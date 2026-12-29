@@ -482,9 +482,6 @@ footer button:hover {
 }
 .detail p,
 .dialog-inner p,
-.certificate p {
-  line-height: 1.6;
-}
 .detail p {
   font-size: 13px;
 }
@@ -668,29 +665,6 @@ input {
   color: var(--gold);
   margin: 12px auto 28px;
 }
-.certificate {
-  margin: 8vh auto;
-  text-align: center;
-  width: min(85%, 760px);
-  padding: 50px 6%;
-  border: 4px double var(--gold);
-  background: #202422;
-}
-.certificate h1 {
-  font-size: clamp(36px, 6vw, 72px);
-  margin: 20px 0;
-}
-.certificate h2 {
-  font-size: 36px;
-  margin: 15px 0;
-}
-.certificate small {
-  overflow-wrap: anywhere;
-}
-.certificate .gold {
-  display: flex;
-  margin: 24px auto;
-}
 @media (max-width: 850px) {
   .atlas-layout {
     grid-template-columns: minmax(0, 1.8fr) minmax(210px, 1fr);
@@ -865,10 +839,6 @@ input {
   .detail .gold {
     min-height: 46px;
   }
-  .certificate {
-    width: 94%;
-    padding: 32px 16px;
-  }
   .hero-meta svg {
     width: 15px;
   }
@@ -880,16 +850,6 @@ input {
   body {
     background: white;
     color: #211d16;
-  }
-  .certificate {
-    background: white;
-    color: #211d16;
-    width: 92%;
-    margin: 1cm auto;
-  }
-  .certificate p,
-  .certificate small {
-    color: #373229;
   }
   .print-button {
     display: none !important;
@@ -2685,8 +2645,7 @@ dialog:has(.crossroads) {
       visibility 180ms;
   }
   .dialog-inner,
-  .ritual h4,
-  .certificate {
+  .ritual h4 {
     animation: page-arrival 220ms ease-out;
   }
   @keyframes page-arrival {

@@ -106,7 +106,7 @@ const realmScores: Record<number, RealmScore> = {
     ],
   },
 };
-type Cue = 'touch' | 'seal' | 'win' | 'miss' | 'death';
+type Cue = 'touch' | 'seal' | 'win' | 'unlock' | 'miss' | 'death';
 type StopNote = (fade?: number) => void;
 function note(
   ctx: AudioContext,
@@ -335,10 +335,12 @@ export function useObservatoryAudio(theme: 'ambient' | 'boss' = 'ambient', realm
       touch: [392],
       seal: [147, 294, 440],
       win: [294, 370, 440, 587],
+      unlock: [587, 740, 880, 1175],
       miss: [174, 147],
     }[cue];
     tones.forEach((f, i) => {
-      const t = ctx.currentTime + i * 0.13;
+      // The unlock answers the victory chime as the new star appears.
+      const t = ctx.currentTime + i * 0.13 + (cue === 'unlock' ? 1.1 : 0);
       note(ctx, fxNotes.current, f, t, cue === 'touch' ? 0.18 : 1.15, 0.048);
       note(ctx, fxNotes.current, f * 2.71, t, 0.28, 0.009);
     });

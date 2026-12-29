@@ -322,6 +322,7 @@ export function nextStar(chart: (typeof constellations)[number], done: number[])
 export interface Account {
   revision?: number;
   flares?: number[];
+  marks?: Record<number, number>;
   voyage?: Voyage;
   id?: string;
   name: string;

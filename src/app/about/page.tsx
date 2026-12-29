@@ -72,6 +72,11 @@ export default function AboutPage() {
           undoes a move, Binding absorbs a strike and Doubt warns of a flawed plan.
         </p>
         <p>
+          Every quest earns a mark. Finish without mistakes or a call for help for gold. One mistake
+          still earns silver. Replay a finished quest to improve its mark or take the Keeper’s Vow
+          and finish it without runes, notes, help or mistakes.
+        </p>
+        <p>
           The Hollow Prior attacks in three waves. Your first defense sets the size of the siege.
           The fires you light to hold him back change the evidence you can use at the gate.
         </p>

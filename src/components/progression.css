@@ -1,0 +1,297 @@
+/* Star states: mastered stars are filled, open stars are outlined, locked stars recede. */
+.node.complete .orb {
+  --tone: var(--realm-tone, #d7ad64);
+  background: radial-gradient(
+    circle at 45% 28%,
+    color-mix(in srgb, var(--tone) 70%, #fff),
+    var(--tone) 75%
+  );
+  border-color: var(--tone);
+  color: #17191a;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--tone) 38%, transparent);
+}
+.node.complete.selected .orb {
+  box-shadow:
+    0 0 0 3px #17191a,
+    0 0 0 5px #fff1cd,
+    0 0 22px var(--tone);
+}
+.node.complete .orb i {
+  background: #17191a;
+  border-color: var(--tone);
+  color: #fff1cd;
+}
+.node.locked .orb {
+  border-color: #55564f;
+  outline-color: #41423d;
+  color: #85857d;
+}
+.node.locked .gateway-triangle {
+  color: #69624f;
+}
+.node.locked:not(.selected) .node-name {
+  color: #a5a49b;
+}
+.node .next-mark {
+  position: absolute;
+  z-index: 2;
+  top: calc(50% - 43px);
+  padding: 1px 7px;
+  background: #f1cd86;
+  color: #1a1711;
+  border-radius: 9px;
+  font:
+    700 10px/1.5 system-ui,
+    sans-serif;
+}
+.node.next .orb::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border: 2px solid #f1cd86;
+  border-radius: 50%;
+  transform: none;
+  pointer-events: none;
+}
+
+.star-path {
+  stroke: #68675f;
+  stroke-width: 1.2px;
+  stroke-dasharray: 3 5;
+  vector-effect: non-scaling-stroke;
+}
+.star-path.open {
+  stroke: var(--realm-tone, #d7ad64);
+  stroke-width: 1.8px;
+  stroke-dasharray: 6 5;
+}
+.star-path.traveled {
+  stroke: var(--realm-tone, #d7ad64);
+  stroke-width: 2.6px;
+  stroke-dasharray: none;
+}
+
+.chart .legend i {
+  width: 9px;
+  height: 9px;
+  background: none;
+  border: 1px solid #d7ad64;
+}
+.chart .legend .key-complete {
+  background: #d7ad64;
+}
+.chart .legend .key-next {
+  border-color: #f1cd86;
+  box-shadow:
+    0 0 0 2px #1a1d1e,
+    0 0 0 3px #f1cd86;
+}
+.chart .legend .key-locked {
+  border-color: #696a63;
+}
+.boss-distance {
+  margin-inline-start: auto;
+  color: #e4cfa6;
+}
+.detail .leads-to {
+  color: #cfc7b3;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.sky-star.complete .rune-setting {
+  background: var(--tone);
+  color: #14181c;
+}
+.sky-star.complete .rune-mark {
+  color: #fff1cd;
+}
+.sky-star.locked:not(.picked) .rune-setting {
+  opacity: 0.62;
+}
+.sky-star.next .rune-setting {
+  outline: 2px solid #f1cd86;
+  outline-offset: 3px;
+}
+.sky-overview-runes .locked {
+  opacity: 0.6;
+}
+.sky-overview-runes .next-ring {
+  fill: none;
+  stroke: #fff1cd;
+  stroke-width: 1.8;
+}
+
+/* Victory reveal */
+.unlock-reveal {
+  --reveal: var(--realm-tone, #d7ad64);
+  margin: 14px 0;
+  scroll-margin-top: 14px;
+  padding: 10px 14px 14px;
+  border: 1px solid color-mix(in srgb, var(--reveal) 45%, #393934);
+  background: #12171a;
+  text-align: left;
+}
+.unlock-reveal > svg {
+  display: block;
+  width: 100%;
+  max-height: 210px;
+  overflow: visible;
+}
+.unlock-reveal line {
+  stroke: #4c4e4a;
+  stroke-width: 0.7;
+  stroke-dasharray: 1.6 2.4;
+}
+.unlock-reveal line:is(.open, .traveled) {
+  stroke: var(--reveal);
+  stroke-width: 1.1;
+  stroke-dasharray: none;
+}
+.reveal-star {
+  color: #777970;
+}
+.reveal-star > circle {
+  fill: #1b2024;
+  stroke: currentColor;
+  stroke-width: 0.8;
+}
+.reveal-star.available {
+  color: var(--reveal);
+}
+.reveal-star.complete {
+  color: #17191a;
+}
+.reveal-star.complete > circle {
+  fill: var(--reveal);
+  stroke: var(--reveal);
+}
+.burst {
+  fill: none;
+  stroke: var(--reveal);
+  stroke-width: 1;
+  opacity: 0;
+}
+.unlock-reveal .reveal-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 14px;
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+.reveal-count strong {
+  color: #f5dfb2;
+  font: 21px/1.3 var(--serif);
+}
+.unlock-reveal ul {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.unlock-reveal li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 11px;
+  background: #20272a;
+  color: #f0d59f;
+}
+.unlock-reveal li > span {
+  flex: 1;
+}
+.unlock-reveal li svg {
+  flex-shrink: 0;
+}
+.unlock-reveal li small {
+  display: block;
+  color: #bebdb2;
+}
+.unlock-reveal .reveal-waiting {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+/* Everything above is the finished state, so reduced motion shows it at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .meter i {
+    transition: width 0.7s ease-out;
+  }
+  .node.next .orb::after,
+  .sky-overview-runes .next-ring {
+    animation: next-beacon 2.2s ease-out infinite;
+  }
+  .sky-overview-runes .next-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .node.just-earned .orb,
+  .reveal-star.earned {
+    animation: star-ignite 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) 0.2s backwards;
+  }
+  .star-path.drawing,
+  .unlock-reveal line.drawing {
+    animation: path-extend 0.5s ease-in-out 0.65s backwards;
+  }
+  .node.just-opened .orb,
+  .reveal-star.fresh {
+    animation: star-ignite 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) 1.1s backwards;
+  }
+  .node.just-opened .node-name,
+  .node.just-opened .next-mark {
+    animation: reveal-rise 0.35s ease-out 1.35s backwards;
+  }
+  .burst {
+    animation: star-burst 0.85s ease-out 0.35s;
+  }
+  .burst.fresh {
+    animation-delay: 1.2s;
+  }
+  .unlock-reveal li {
+    animation: reveal-rise 0.35s ease-out calc(1.25s + var(--order) * 0.12s) backwards;
+  }
+  .unlock-reveal.mastered line {
+    animation: path-extend 0.7s ease-out 0.5s backwards;
+  }
+}
+@keyframes next-beacon {
+  from {
+    opacity: 0.95;
+    transform: scale(0.95);
+  }
+  70%,
+  to {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+@keyframes star-ignite {
+  from {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+}
+@keyframes path-extend {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes star-burst {
+  from {
+    opacity: 1;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+@keyframes reveal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}

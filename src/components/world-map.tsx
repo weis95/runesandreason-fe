@@ -5,9 +5,11 @@ import {
   missingRequirements,
   nodes,
 } from '@/lib/atlas';
+import { pathState, starState } from '@/lib/progression';
 import { regions, topicBridges } from '@/lib/world-tree';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { GatewayDescription } from './gateway-description';
+import './progression.css';
 import { QuestRune } from './quest-rune';
 import { Sigil } from './sigil';
 import { useSkyCamera } from './sky-camera';
@@ -29,7 +31,9 @@ export function WorldMap({
   arrival,
   cameraKey,
   sharedCase,
+  next,
 }: {
+  next?: number;
   sharedCase?: React.ReactNode;
   selected: number;
   done: number[];
@@ -238,8 +242,11 @@ export function WorldMap({
                       y1={positions[id].y * 1000}
                       x2={s.x * 1000}
                       y2={s.y * 1000}
-                      strokeWidth={(done.includes(id) ? 2.8 : 1.9) / camera.zoom}
-                      opacity={done.includes(id) ? 1 : 0.68}
+                      strokeWidth={
+                        { traveled: 3.2, open: 2.2, closed: 1.4 }[pathState(id, s.id, done)] /
+                        camera.zoom
+                      }
+                      opacity={{ traveled: 1, open: 0.8, closed: 0.38 }[pathState(id, s.id, done)]}
                       vectorEffect="non-scaling-stroke"
                     />
                   )),
@@ -257,7 +264,7 @@ export function WorldMap({
                         role="button"
                         aria-label={nodes[s.id].title}
                         tabIndex={detail || !visible(s.x, s.y) ? -1 : 0}
-                        className={detail ? undefined : 'rune-target'}
+                        className={(detail ? '' : 'rune-target ') + starState(s.id, done)}
                         onClick={() => focusQuest(s.id)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
@@ -265,7 +272,7 @@ export function WorldMap({
                             focusQuest(s.id);
                           }
                         }}
-                        color={tone}
+                        color={done.includes(s.id) ? '#14181c' : tone}
                         transform={`translate(${s.x * 1000} ${s.y * 1000})`}
                       >
                         <g transform={`scale(${1 / Math.sqrt(aspect)} ${Math.sqrt(aspect)})`}>
@@ -276,9 +283,10 @@ export function WorldMap({
                               strokeWidth="1.5"
                             />
                           )}
+                          {next === s.id && <circle r={radius * 1.5} className="next-ring" />}
                           <circle
                             r={radius}
-                            fill="#141a20"
+                            fill={done.includes(s.id) ? tone : '#141a20'}
                             strokeWidth={junction || boss ? 2 : 1.35}
                           />
                           {(junction || boss) && (
@@ -327,7 +335,9 @@ export function WorldMap({
                 .map((s) => (
                   <button
                     className={
-                      'sky-star' +
+                      'sky-star ' +
+                      starState(s.id, done) +
+                      (next === s.id ? ' next' : '') +
                       (selected === s.id ? ' picked' : '') +
                       (s.id === chart.boss ? ' final-star' : '')
                     }

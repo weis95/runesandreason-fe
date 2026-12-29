@@ -524,7 +524,11 @@ describe('next quest navigation', () => {
     expect(screen.getByRole('heading', { name: 'The Bell That Lied', level: 2 })).toHaveFocus();
     expect(screen.getByText('AI learning goal')).toBeVisible();
     expect(screen.getByRole('heading', { name: 'What you learned' })).toBeVisible();
+    const reveal = within(screen.getByRole('region', { name: 'Constellation progress' }));
+    expect(reveal.getByText('New paths opened')).toBeVisible();
+    expect(tree.getByRole('button', { name: 'The Wax Circle' })).not.toHaveClass('just-opened');
     await click('Close');
+    expect(tree.getByRole('button', { name: 'The Wax Circle' })).toHaveClass('just-opened', 'next');
     fireEvent.click(gateway);
     expect(gateway).toHaveAttribute('title', '🔓 Path opened to The Iron Spire');
     expect(gateway).toHaveAccessibleDescription(/Mastered.*Path opened to The Iron Spire/);
@@ -670,7 +674,13 @@ it('carries a flare through the opening and refuses a response from a changed ac
   expect(fetch).toHaveBeenLastCalledWith(
     '/api/course/quest/0',
     expect.objectContaining({
-      body: JSON.stringify({ moves: [1, 2, 0, 1], owner: 'player', revision: 7, flare: true }),
+      body: JSON.stringify({
+        moves: [1, 2, 0, 1],
+        owner: 'player',
+        revision: 7,
+        flare: true,
+        mark: 2,
+      }),
     }),
   );
   expect(screen.queryByText('Quest completed')).toBeNull();

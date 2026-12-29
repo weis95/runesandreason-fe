@@ -26,11 +26,15 @@ import {
   loadGuest,
   loadGuestDates,
   loadGuestDeaths,
+  loadMarks,
   saveGuestDeath,
   saveGuestQuest,
   saveKey,
   type DeathEvent,
 } from '@/lib/guest-progress';
+import type { Marks } from '@/lib/marks';
+import { leadsTo, questsBefore, unlockedBy } from '@/lib/progression';
+import { rewardsFor } from '@/lib/rewards';
 import type { Order, Voyage } from '@/lib/voyage';
 import { regions } from '@/lib/world-tree';
 import Image from 'next/image';
@@ -44,14 +48,18 @@ import {
   type FormEvent,
 } from 'react';
 import { flushSync } from 'react-dom';
+import { BossWatch } from './boss-watch';
 import { CampaignPlay, RuneReward } from './campaign-play';
 import { Constellation } from './constellation';
+import { DailyOmen } from './daily-omen';
 import { GatewayDescription } from './gateway-description';
 import { MasteryRecord } from './mastery-record';
 import { QuestDebrief } from './quest-briefing';
+import { MarkResult } from './quest-mark';
 import { QuestRune } from './quest-rune';
 import { Skiff, Valley } from './river-art';
 import { Sigil } from './sigil';
+import { UnlockReveal } from './unlock-reveal';
 import { useObservatoryAudio } from './use-observatory-audio';
 import {
   blackwater,
@@ -118,6 +126,8 @@ function GuildEmblem() {
 export function Observatory() {
   const [guest, setGuest] = useState(blankGuest),
     [guestFlares, setGuestFlares] = useState<number[]>([]),
+    [guestMarks, setGuestMarks] = useState<Marks>({}),
+    [runMark, setRunMark] = useState(1),
     [guestDates, setGuestDates] = useState<Record<number, string | null>>({}),
     [guestDeaths, setGuestDeaths] = useState<Record<number, DeathEvent[]>>({}),
     [account, setAccount] = useState<Account | null>(null),
@@ -128,6 +138,7 @@ export function Observatory() {
     [lesson, setLesson] = useState<Lesson | null>(null),
     [feedback, setFeedback] = useState(''),
     [won, setWon] = useState(false),
+    [earned, setEarned] = useState<number[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [login, setLogin] = useState(false),
@@ -225,10 +236,13 @@ export function Observatory() {
     interacted.current = true;
     if (!accessGuild(destination)) return;
     focusChart.current = true;
+    if (panel === null) setEarned([]);
     select(destination);
     setMapView('constellation');
     open(null);
   }
+  const bossDistance = questsBefore(currentChart.boss, done);
+  const following = leadsTo(selected);
   const next = inGuild ? nextStar(currentChart, done) : nextQuest(done);
 
   const [reportSent, setReportSent] = useState(false);
@@ -349,6 +363,7 @@ export function Observatory() {
       if (event.key === null || event.key.startsWith(saveKey)) {
         setGuest(loadGuest());
         setGuestFlares(loadFlares());
+        setGuestMarks(loadMarks());
         setGuestDates(loadGuestDates());
         const deaths = loadGuestDeaths();
         setGuestDeaths(deaths);
@@ -368,6 +383,7 @@ export function Observatory() {
       const local = loadGuest();
       setGuest(local);
       setGuestFlares(loadFlares());
+      setGuestMarks(loadMarks());
       setGuestDates(loadGuestDates());
       const deaths = loadGuestDeaths();
       setGuestDeaths(deaths);
@@ -453,6 +469,7 @@ export function Observatory() {
   }, []);
   const owner = account?.id;
   const flares = account ? (account.flares ?? []) : guestFlares;
+  const marks = account ? (account.marks ?? {}) : guestMarks;
   const revision = account?.revision ?? 0;
   const saving = useRef(false);
   useEffect(() => {
@@ -571,6 +588,7 @@ export function Observatory() {
   }
   function showMap(view: 'constellation' | 'world', arrival: number | null = null) {
     interacted.current = true;
+    setEarned([]);
     setMapArrival(arrival);
     setMapView(view);
     if (view === 'world') return;
@@ -605,6 +623,8 @@ export function Observatory() {
     resumeAfterAuth.current = false;
     setGuildTarget(null);
     if (panel === 'quest' && won && next !== undefined) select(next);
+    if (won && earned.includes(selected) && mapView === 'constellation')
+      document.getElementById('atlas')?.scrollIntoView?.({ block: 'start' });
     if (invite.current) {
       invite.current = false;
       open('invite');
@@ -650,6 +670,8 @@ export function Observatory() {
     if (!learner?.paid && !accessGuild(id)) return;
     select(id);
     if (missingRequirements(id, learner?.completed ?? done).length > 0) return;
+    // Keep unseen unlocks when continuing straight from a victory.
+    if (panel === null) setEarned([]);
     const localLesson = freeLessons[questOrder.indexOf(id)];
     setLesson(localLesson ?? null);
     open('quest');
@@ -709,7 +731,7 @@ export function Observatory() {
           ),
         );
   }
-  async function answer(moves: number[], miss: (reason: string) => void, flare = false) {
+  async function answer(moves: number[], miss: (reason: string) => void, flare = false, mark = 1) {
     await run(async () => {
       let correct = false,
         explanation = '';
@@ -719,7 +741,7 @@ export function Observatory() {
           correct: boolean;
           explanation?: string;
           account: Account | null;
-        }>('quest/' + selected, { moves, owner, revision, flare });
+        }>('quest/' + selected, { moves, owner, revision, flare, mark });
         if (result.account?.id !== owner) throw playerChanged();
         correct = result.correct;
         explanation = result.explanation ?? '';
@@ -744,11 +766,18 @@ export function Observatory() {
         setGuestFlares((old) =>
           flare ? [...new Set([...old, selected])] : old.filter((q) => q !== selected),
         );
+        setGuestMarks((old) => ({ ...old, [selected]: Math.max(old[selected] ?? 1, mark) }));
         setGuest(updated);
         if (!done.includes(selected))
           setGuestDates((current) => ({ ...current, [selected]: completedAt }));
         try {
-          const saved = saveGuestQuest(index, completedAt, flare, moves.slice(3, 5).includes(4));
+          const saved = saveGuestQuest(
+            index,
+            completedAt,
+            flare,
+            moves.slice(3, 5).includes(4),
+            mark,
+          );
           setGuest(saved);
           setGuestDates(loadGuestDates());
           if (selected === 2 && !done.includes(2) && !localStorage.getItem(saveKey + '.invited')) {
@@ -761,17 +790,21 @@ export function Observatory() {
           );
         }
       }
+      setRunMark(mark);
+      audio.play('win');
+      if (!done.includes(selected)) {
+        setEarned((current) => [...current, selected]);
+        if (unlockedBy([selected], [...done, selected]).length) audio.play('unlock');
+      }
       if (
         selected === currentChart.boss &&
         !done.includes(selected) &&
         currentChart.quests.every((q) => q.id === selected || done.includes(q.id))
       ) {
-        audio.play('win');
         open('crossroads');
         setFeedback(explanation || lesson?.lesson || node.objective);
         return;
       }
-      audio.play('win');
       setWon(true);
       setFeedback(explanation || lesson?.lesson || node.objective);
     });
@@ -799,6 +832,7 @@ export function Observatory() {
           name: login ? undefined : form.get('name'),
           answers: submitted,
           flares: guestFlares,
+          marks: guestMarks,
           ash: loadAsh(),
           completionDates: questOrder.map((id) => guestDates[id] ?? persistedDates[id] ?? null),
           deaths,
@@ -811,6 +845,7 @@ export function Observatory() {
       } catch {}
       setGuest(loadGuest());
       setGuestFlares(loadFlares());
+      setGuestMarks(loadMarks());
       setGuestDates(loadGuestDates());
       setGuestDeaths(loadGuestDeaths());
       setPaymentPending(!!r.paymentPending);
@@ -1027,6 +1062,7 @@ export function Observatory() {
                   )
                 }
                 arrival={mapArrival}
+                next={next}
                 begin={() => void start(selected)}
                 member={!!account?.paid}
                 selected={selected}
@@ -1034,17 +1070,32 @@ export function Observatory() {
                 select={exploreQuest}
               />
             ) : (
-              <Constellation selected={selected} done={done} select={selectQuest} />
+              <Constellation
+                selected={selected}
+                done={done}
+                next={next}
+                earned={panel === null ? earned : undefined}
+                marks={marks}
+                select={selectQuest}
+              />
             )}
             {mapView === 'constellation' && (
               <div className="legend">
+                <span>
+                  <i className="key-complete" />
+                  Mastered
+                </span>
+                <span>
+                  <i className="key-next" />
+                  Next
+                </span>
                 <span>
                   <i />
                   Available
                 </span>
                 <span>
-                  <i />
-                  Prerequisite
+                  <i className="key-locked" />
+                  Locked
                 </span>
                 {!inGuild && (
                   <span>
@@ -1054,7 +1105,20 @@ export function Observatory() {
                     Constellation gateway
                   </span>
                 )}
+                <strong className="boss-distance">
+                  {done.includes(currentChart.boss)
+                    ? nodes[currentChart.boss].title + ' defeated'
+                    : bossDistance
+                      ? bossDistance +
+                        (bossDistance === 1 ? ' quest' : ' quests') +
+                        ' until ' +
+                        nodes[currentChart.boss].title
+                      : nodes[currentChart.boss].title + ' awaits'}
+                </strong>
               </div>
+            )}
+            {mapView === 'constellation' && !restoring && (
+              <BossWatch selected={selected} done={done} flares={flares} marks={marks} />
             )}
             {mapView === 'constellation' && (inGuild || openPaths.length > 0) && (
               <nav className="constellation-gates" aria-label="Open constellation paths">
@@ -1102,6 +1166,20 @@ export function Observatory() {
                 </span>
                 <span>Deaths: {deathCounts[selected]}</span>
               </div>
+              {following.length > 0 && !done.includes(selected) && (
+                <p className="leads-to">
+                  Leads to {following.map((id) => nodes[id].title).join(' and ')}.
+                </p>
+              )}
+              {!done.includes(selected) && (
+                <ul className="quest-rewards" aria-label="Quest rewards">
+                  {rewardsFor(selected).map((reward) => (
+                    <li key={reward.label}>
+                      <strong>{reward.label}</strong> · {reward.detail}
+                    </li>
+                  ))}
+                </ul>
+              )}
               {previous.length > 0 && (
                 <small>Requires {previous.map((i) => nodes[i].title).join(' and ')}.</small>
               )}
@@ -1122,6 +1200,20 @@ export function Observatory() {
             </aside>
           )}
         </div>
+        {!restoring && (
+          <DailyOmen
+            key={owner ?? 'guest'}
+            storageKey={'rune-and-reason.omen.' + (owner ?? 'guest')}
+            done={done}
+            visit={(id) => {
+              interacted.current = true;
+              if (!accessGuild(id)) return;
+              select(id);
+              setMapView('constellation');
+              document.getElementById('atlas')?.scrollIntoView?.({ block: 'start' });
+            }}
+          />
+        )}
         {storageNotice && <p role="status">{storageNotice}</p>}
         {paymentPending && (
           <button className="secondary" onClick={() => setPaymentRetry((i) => i + 1)}>
@@ -1229,6 +1321,16 @@ export function Observatory() {
                           of footprints?”
                         </blockquote>
                       )}
+                      {earned.includes(selected) && (
+                        <UnlockReveal id={selected} done={done} member={!!account?.paid} />
+                      )}
+                      <MarkResult
+                        mark={runMark}
+                        best={Math.max(runMark, marks[selected] ?? 1)}
+                        story={selected >= 8}
+                        busy={busy}
+                        replay={() => void start(selected)}
+                      />
                       <RuneReward id={selected} />
                       <p className="crew-reward">
                         {flares.includes(selected)
@@ -1300,9 +1402,13 @@ export function Observatory() {
           )}
           {panel === 'crossroads' && (
             <section className="crossroads">
-              <div className="crossroads-compass" aria-hidden="true">
-                <Sigil name="atlas" size={72} />
-              </div>
+              {earned.includes(selected) ? (
+                <UnlockReveal id={selected} done={done} member={!!account?.paid} />
+              ) : (
+                <div className="crossroads-compass" aria-hidden="true">
+                  <Sigil name="atlas" size={72} />
+                </div>
+              )}
               <div className="overline">{currentChart.title} · Constellation mastered</div>
               <h2 id="dialog-title" tabIndex={-1}>
                 {constellations.every((c) => c.quests.every((q) => done.includes(q.id)))
@@ -1454,6 +1560,7 @@ export function Observatory() {
                         await api('logout', {});
                         setPaymentPending(false);
                         setAccount(null);
+                        setEarned([]);
                         const saved = loadPosition();
                         select(saved?.quest ?? 0);
                         setMapView(saved?.view ?? 'constellation');

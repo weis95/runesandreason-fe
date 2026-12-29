@@ -57,15 +57,29 @@ export function loadFlares() {
     return [];
   }
 }
+export function loadMarks(): Record<number, number> {
+  const marks: Record<number, number> = {};
+  try {
+    loadGuest().forEach((marker, i) => {
+      if (marker < 0) return;
+      const mark = Number(localStorage.getItem(keyFor(i) + '.mark'));
+      marks[questOrder[i]] = [2, 3, 4].includes(mark) ? mark : 1;
+    });
+  } catch {}
+  return marks;
+}
 export function saveGuestQuest(
   i: number,
   completedAt = new Date().toISOString(),
   flare = false,
   ash = false,
+  mark = 1,
 ) {
   if (questOrder[i] === 5) localStorage.setItem(saveKey + '.ash', ash ? '1' : '0');
   if (loadGuest()[i] < 0) localStorage.setItem(keyFor(i) + '.completedAt', completedAt);
   localStorage.setItem(keyFor(i) + '.flare', flare ? '1' : '0');
+  const best = Math.max(mark, Number(localStorage.getItem(keyFor(i) + '.mark')) || 1);
+  localStorage.setItem(keyFor(i) + '.mark', String(best));
   localStorage.setItem(keyFor(i), '1');
   return loadGuest();
 }
@@ -75,6 +89,7 @@ export function clearMergedGuest(submitted: number[]) {
       if (questOrder[i] === 5) localStorage.removeItem(saveKey + '.ash');
       localStorage.removeItem(keyFor(i));
       localStorage.removeItem(keyFor(i) + '.flare');
+      localStorage.removeItem(keyFor(i) + '.mark');
       localStorage.removeItem(keyFor(i) + '.completedAt');
     }
   });

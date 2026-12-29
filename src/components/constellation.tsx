@@ -1,34 +1,76 @@
 import { chartFor, missingRequirements, nodes, pathsOpenedBy } from '@/lib/atlas';
+import { markNames, type Marks } from '@/lib/marks';
+import { chartLayout, pathState, unlockedBy } from '@/lib/progression';
 import type { CSSProperties } from 'react';
+import './progression.css';
+import { MarkPips } from './quest-mark';
 import { QuestRune } from './quest-rune';
 import { Sigil } from './sigil';
+
+interface ChartProps {
+  selected: number;
+  done: number[];
+  next?: number;
+  /** Quests completed since the player last saw the map. */
+  earned?: number[];
+  marks?: Marks;
+  select: (id: number) => void;
+}
+
 export function Constellation({
   selected,
   done,
+  next,
+  earned = [],
+  marks = {},
   select,
-}: {
-  selected: number;
-  done: number[];
-  select: (id: number) => void;
-}) {
+}: ChartProps) {
   const chart = chartFor(selected);
+  const { stars, paths } = chartLayout(chart);
+  const opened = unlockedBy(earned, done);
+  const lit = stars.filter((star) => done.includes(star.id)).length / stars.length;
+  const glow = { '--lit': lit } as CSSProperties;
+  const links = (layout: 'wide' | 'narrow') =>
+    paths.map(({ from, to }) => (
+      <line
+        key={from.id + '-' + to.id}
+        x1={from[layout][0]}
+        y1={from[layout][1]}
+        x2={to[layout][0]}
+        y2={to[layout][1]}
+        style={{ transformOrigin: `${from[layout][0]}px ${from[layout][1]}px` }}
+        className={
+          'star-path ' +
+          pathState(from.id, to.id, done) +
+          (earned.includes(from.id) && opened.includes(to.id) ? ' drawing' : '')
+        }
+      />
+    ));
+  const node = (id: number, className: string, style?: CSSProperties) => (
+    <ChartNode
+      key={id}
+      id={id}
+      done={done}
+      selected={selected}
+      select={select}
+      next={next === id}
+      mark={marks[id]}
+      className={[
+        className,
+        earned.includes(id) && done.includes(id) && 'just-earned',
+        opened.includes(id) && 'just-opened',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      style={style}
+    />
+  );
   if (chart.root !== 0) {
-    const stars = chart.quests.map(({ id }, index) => {
-      const tier = Math.ceil(index / 2);
-      const end = id === chart.root || id === chart.boss;
-      const side = index % 2 ? -1 : 1;
-      const spread = tier % 2 ? 17 : 35;
-      return {
-        id,
-        wide: [6 + tier * 11, end ? 48 : 48 + side * spread],
-        narrow: [end ? 50 : 50 + side * (tier % 2 ? 25 : 19), 4 + tier * 11.25],
-      };
-    });
     return (
       <div className="realm-chart-shell">
-        <div className="map guild-star-chart">
+        <div className="map guild-star-chart" style={glow}>
           <span className="departing-tree" aria-hidden="true" />
-          <ChartSky seed={chart.root} />
+          <ChartSky seed={chart.root} lit={lit} />
           <div className="realm-stars">
             {(['wide', 'narrow'] as const).map((layout) => (
               <svg
@@ -38,65 +80,26 @@ export function Constellation({
                 viewBox="0 0 100 100"
                 preserveAspectRatio="none"
               >
-                {stars.flatMap((star) =>
-                  nodes[star.id].requires.flatMap((id) => {
-                    const parent = stars.find((s) => s.id === id);
-                    return parent
-                      ? [
-                          <line
-                            key={id + '-' + star.id}
-                            x1={parent[layout][0]}
-                            y1={parent[layout][1]}
-                            x2={star[layout][0]}
-                            y2={star[layout][1]}
-                            className={done.includes(id) ? 'lit' : ''}
-                          />,
-                        ]
-                      : [];
-                  }),
-                )}
+                {links(layout)}
               </svg>
             ))}
-            {stars.map((star) => (
-              <ChartNode
-                key={star.id}
-                id={star.id}
-                done={done}
-                selected={selected}
-                select={select}
-                className={'guild-star' + (star.id === chart.boss ? ' boss-star' : '')}
-                style={
-                  {
-                    '--wide-x': star.wide[0] + '%',
-                    '--wide-y': star.wide[1] + '%',
-                    '--narrow-x': star.narrow[0] + '%',
-                    '--narrow-y': star.narrow[1] + '%',
-                  } as CSSProperties
-                }
-              />
-            ))}
+            {stars.map((star) =>
+              node(star.id, 'guild-star' + (star.id === chart.boss ? ' boss-star' : ''), {
+                '--wide-x': star.wide[0] + '%',
+                '--wide-y': star.wide[1] + '%',
+                '--narrow-x': star.narrow[0] + '%',
+                '--narrow-y': star.narrow[1] + '%',
+              } as CSSProperties),
+            )}
           </div>
         </div>
       </div>
     );
   }
-  const paths = [
-    'M80 144L260 48',
-    'M80 144L260 144',
-    'M80 144L260 240',
-    'M260 48L525 48',
-    'M260 144L525 48',
-    'M260 48L525 144',
-    'M260 144L525 144',
-    'M260 240L525 240',
-    'M525 48L720 144',
-    'M525 144L720 144',
-    'M525 240L720 144',
-  ];
   return (
-    <div className="map">
+    <div className="map" style={glow}>
       <span className="departing-tree" aria-hidden="true" />
-      <ChartSky />
+      <ChartSky lit={lit} />
       <div className="map-chapters">
         <span>I · Foundations</span>
         <span>II · Inner Archive</span>
@@ -107,42 +110,13 @@ export function Constellation({
           aria-hidden="true"
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
-          fill="none"
         >
-          <path
-            d="M50 9L17 34 M50 9V34 M50 9L83 34"
-            stroke="#97815a"
-            vectorEffect="non-scaling-stroke"
-          />
-          <path
-            d="M17 34V61 M50 34V61 M17 34L50 61 M50 34L17 61 M83 34V61 M17 61L50 87 M50 61V87 M83 61L50 87"
-            stroke="#77776b"
-            strokeDasharray="3 4"
-            vectorEffect="non-scaling-stroke"
-          />
+          {links('narrow')}
         </svg>
-        <svg className="links" aria-hidden="true" viewBox="0 0 800 288" preserveAspectRatio="none">
-          {paths.map((d, i) => (
-            <path
-              key={d}
-              d={d}
-              fill="none"
-              stroke={i < 3 ? '#8f774b' : '#505351'}
-              strokeWidth="1.2"
-              strokeDasharray={i < 3 ? '' : '4 5'}
-            />
-          ))}
+        <svg className="links" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+          {links('wide')}
         </svg>
-        {nodes.slice(0, 8).map((_, id) => (
-          <ChartNode
-            key={id}
-            id={id}
-            done={done}
-            selected={selected}
-            select={select}
-            className={'n' + id}
-          />
-        ))}
+        {nodes.slice(0, 8).map((_, id) => node(id, 'n' + id))}
       </div>
     </div>
   );
@@ -153,13 +127,14 @@ function ChartNode({
   selected,
   done,
   select,
+  next,
+  mark,
   className,
   style,
-}: {
+}: Omit<ChartProps, 'next' | 'earned' | 'marks'> & {
+  mark?: number;
   id: number;
-  selected: number;
-  done: number[];
-  select: (id: number) => void;
+  next: boolean;
   className: string;
   style?: CSSProperties;
 }) {
@@ -183,7 +158,8 @@ function ChartNode({
         className,
         selected === id && 'selected',
         available && 'available',
-        complete && 'complete',
+        complete ? 'complete' : !available && 'locked',
+        next && 'next',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -207,16 +183,28 @@ function ChartNode({
           )
         )}
       </span>
+      {next && (
+        <span className="next-mark" aria-hidden="true">
+          Next
+        </span>
+      )}
+      {complete && mark && <MarkPips mark={mark} />}
       <span className="node-name">{nodes[id].title}</span>
       <span id={'chart-state-' + id} className="sr-only">
-        {complete ? 'Mastered' : available ? 'Available' : 'Prerequisite needed'}
+        {complete
+          ? 'Mastered' + (mark ? '. ' + markNames[mark] + ' mark' : '')
+          : next
+            ? 'Next quest'
+            : available
+              ? 'Available'
+              : 'Prerequisite needed'}
         {gateway && '. ' + gateway}
       </span>
     </button>
   );
 }
 
-function ChartSky({ seed = 0 }: { seed?: number }) {
+function ChartSky({ seed = 0, lit }: { seed?: number; lit: number }) {
   return (
     <svg
       className="sky"
@@ -238,7 +226,7 @@ function ChartSky({ seed = 0 }: { seed?: number }) {
           cy={(seed * 13 + i * 47 + i * i * 7) % 299}
           r={i % 7 === 0 ? 1.4 : 0.7}
           fill={i % 3 === 0 ? '#ceac74' : '#9ba4ac'}
-          opacity={0.35 + (i % 5) * 0.1}
+          opacity={i < lit * 115 ? 1 : 0.3 + (i % 5) * 0.08}
         />
       ))}
     </svg>
