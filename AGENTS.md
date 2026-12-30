@@ -11,6 +11,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Project conventions
 
 - Code lives in `src/` (`@/*` → `src/*`): routes in `src/app`, reusable UI in `src/components`, plumbing in `src/lib`.
-- GraphQL: write operations with `graphql()` from `@/lib/graphql/generated`, then run `pnpm codegen`. Never edit generated files.
-- Tests: Vitest + Testing Library, colocated `*.test.tsx`; mock GraphQL with `MockedProvider`.
+- API calls use the same-origin rewrites in `next.config.ts`.
+- Tests: Vitest + Testing Library, colocated `*.test.tsx`; mock API calls with `vi.stubGlobal('fetch', ...)`.
 - Before finishing: `pnpm check` must pass.

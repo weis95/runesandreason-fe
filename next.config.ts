@@ -16,10 +16,12 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
+    const backend = process.env.BE_URL ?? 'http://127.0.0.1:3001';
     return [
+      { source: '/api/health', destination: backend + '/health' },
       {
         source: '/api/course/:path*',
-        destination: (process.env.BE_URL ?? 'http://127.0.0.1:3001') + '/course/:path*',
+        destination: backend + '/course/:path*',
       },
     ];
   },

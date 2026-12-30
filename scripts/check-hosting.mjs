@@ -9,5 +9,3 @@ for (const key of ['SITE_URL', 'BE_URL']) {
   )
     throw new Error(key + ' must be a public HTTPS origin without a trailing slash.');
 }
-if (process.env.NEXT_PUBLIC_GRAPHQL_URL !== process.env.BE_URL + '/graphql')
-  throw new Error('NEXT_PUBLIC_GRAPHQL_URL must match the backend GraphQL endpoint.');

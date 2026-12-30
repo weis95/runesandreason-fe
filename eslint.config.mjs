@@ -30,6 +30,5 @@ export default defineConfig([
     'build/**',
     'coverage/**',
     'next-env.d.ts',
-    'src/lib/graphql/generated/**',
   ]),
 ]);

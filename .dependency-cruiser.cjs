@@ -14,7 +14,7 @@ module.exports = {
         'Modules nothing imports are probably dead code (Next.js route files are entry points).',
       from: {
         orphan: true,
-        pathNot: ['[.]d[.]ts$', '^src/app/', '[.]test[.]tsx?$', '^src/lib/graphql/generated/'],
+        pathNot: ['[.]d[.]ts$', '^src/app/', '[.]test[.]tsx?$'],
       },
       to: {},
     },

@@ -2,5 +2,5 @@
   "$schema": "https://raw.githubusercontent.com/raineorshine/npm-check-updates/main/src/types/RunOptions.json",
   "upgrade": false,
   "target": "latest",
-  "reject": ["typescript", "@types/node", "graphql", "eslint"]
+  "reject": ["typescript", "@types/node", "eslint"]
 }

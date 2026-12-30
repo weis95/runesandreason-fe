@@ -4,7 +4,6 @@ commitlint
 depcruise
 syncpack
 knip
-codegen
 tsbuildinfo
 lintstagedrc
 markdownlint
@@ -13,7 +12,6 @@ nvmrc
 vitest
 tseslint
 unplugin
-apollographql
 graphiql
 gql
 dotenv
@@ -23,7 +21,6 @@ Anson
 bradlc
 katex
 turbopack
-graphqlrc
 nosniff
 Lærred
 Baskervville

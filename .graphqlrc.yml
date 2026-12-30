@@ -1,2 +1,0 @@
-schema: ../laerred-be/schema.gql
-documents: src/**/*.{ts,tsx}

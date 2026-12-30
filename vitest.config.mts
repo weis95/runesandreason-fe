@@ -12,7 +12,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['**/*.test.{ts,tsx}', 'src/lib/graphql/generated/**'],
+      exclude: ['**/*.test.{ts,tsx}'],
     },
   },
 });

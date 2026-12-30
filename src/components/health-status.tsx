@@ -1,27 +1,54 @@
 'use client';
 
-import { graphql } from '@/lib/graphql/generated';
-import { useQuery } from '@apollo/client/react';
-
-export const HealthQuery = graphql(`
-  query Health {
-    health {
-      status
-      service
-      timestamp
-    }
-  }
-`);
+import { useEffect, useState } from 'react';
 
 export function HealthStatus() {
-  const { data, loading, error } = useQuery(HealthQuery);
-
-  if (loading) return <p className="text-zinc-500">Checking API…</p>;
-  if (error) return <p className="text-red-600">API unreachable: {error.message}</p>;
-
+  const [service, setService] = useState<string | null>();
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    let active = true;
+    async function check() {
+      try {
+        const response = await fetch('/api/health', {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (active)
+          setService(
+            data?.status === 'ok' && typeof data.service === 'string' ? data.service : null,
+          );
+      } catch {
+        if (active) setService(null);
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    void check();
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, []);
   return (
-    <p className="text-green-700 dark:text-green-400">
-      {data?.health.service}: {data?.health.status}
+    <p
+      role="status"
+      className={
+        service
+          ? 'text-green-700 dark:text-green-400'
+          : service === null
+            ? 'text-red-600'
+            : 'text-zinc-500'
+      }
+    >
+      {service === undefined
+        ? 'Checking API…'
+        : service
+          ? service + ': ok'
+          : 'API unreachable. Reload to try again.'}
     </p>
   );
 }

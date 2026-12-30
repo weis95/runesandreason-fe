@@ -22,5 +22,4 @@ ignorePaths:
   - .git
   - .husky/_
   - '*.tsbuildinfo'
-  - src/lib/graphql/generated
   - next-env.d.ts

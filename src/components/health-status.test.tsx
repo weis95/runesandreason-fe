@@ -1,33 +1,26 @@
-import { MockedProvider } from '@apollo/client/testing/react';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { HealthQuery, HealthStatus } from './health-status';
+import { afterEach, expect, it, vi } from 'vitest';
+import { HealthStatus } from './health-status';
 
-describe('HealthStatus', () => {
-  it('renders the API health returned by the BE', async () => {
-    const mocks = [
-      {
-        request: { query: HealthQuery },
-        result: {
-          data: {
-            health: {
-              __typename: 'Health' as const,
-              status: 'ok',
-              service: 'rune-and-reason-be',
-              timestamp: '2026-01-01T00:00:00.000Z',
-            },
-          },
-        },
-      },
-    ];
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
-    render(
-      <MockedProvider mocks={mocks}>
-        <HealthStatus />
-      </MockedProvider>,
-    );
+it('checks the API through the same origin and reports the service name', async () => {
+  const fetch = vi.fn(async () => Response.json({ status: 'ok', service: 'rune-and-reason-be' }));
+  vi.stubGlobal('fetch', fetch);
+  render(<HealthStatus />);
+  expect(screen.getByText('Checking API…')).toBeInTheDocument();
+  expect(await screen.findByText('rune-and-reason-be: ok')).toBeInTheDocument();
+  expect(fetch).toHaveBeenCalledWith('/api/health', expect.objectContaining({ cache: 'no-store' }));
+});
 
-    expect(screen.getByText('Checking API…')).toBeInTheDocument();
-    expect(await screen.findByText('rune-and-reason-be: ok')).toBeInTheDocument();
-  });
+it.each([
+  () => Response.json({ status: 'offline' }),
+  () => new Response(null, { status: 503 }),
+  () => Promise.reject(new Error('Offline')),
+])('reports failed or unhealthy responses', async (response) => {
+  vi.stubGlobal('fetch', response);
+  render(<HealthStatus />);
+  expect(await screen.findByText(/API unreachable/)).toBeInTheDocument();
 });
