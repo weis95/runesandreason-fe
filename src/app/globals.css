@@ -566,8 +566,10 @@ dialog::backdrop {
   top: 6px;
   right: 8px;
   font-size: 25px;
-  width: 42px;
-  height: 42px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   color: #b8ac95;
 }
 .dialog-inner h2 {
@@ -1141,6 +1143,9 @@ input {
   gap: 4px;
 }
 .trace-actions button {
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
   min-width: 44px;
   min-height: 44px;
   padding: 4px 9px;

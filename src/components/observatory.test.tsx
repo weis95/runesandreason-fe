@@ -1,4 +1,4 @@
-import { nodes } from '@/lib/atlas';
+import { nextObjective, nodes } from '@/lib/atlas';
 import { dayKey } from '@/lib/omen';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -486,6 +486,7 @@ describe('next quest navigation', () => {
       }),
     ).toBeEnabled();
     expect(screen.getByRole('heading', { name: 'How did you stop the Prior?' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Explore the Guild · €29 once' })).toBeVisible();
     await click('Claim your mastery seal');
     expect(
       (await screen.findByRole('link', { name: 'Open your certificate' })).getAttribute('href'),
@@ -719,6 +720,7 @@ it('carries a flare through the opening and refuses a response from a changed ac
     );
   render(<Observatory />);
   await click('Begin quest');
+  await click('Need help?');
   await click('Call for help');
   expect(await screen.findByText(/Flare sent/)).toBeVisible();
   await click('Hide help');
@@ -758,8 +760,13 @@ it('reviews a gold quest directly and updates the journal without loading the le
     weak: [1],
     explained: [0],
   };
+  let release!: () => void;
+  const saving = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   vi.mocked(fetch).mockImplementation(async (path, options) => {
     if (path === '/api/course/me') return Response.json({ account });
+    if (options?.method === 'POST') await saving;
     if (path === '/api/course/explain/1')
       return Response.json(
         options?.method === 'POST'
@@ -783,6 +790,9 @@ it('reviews a gold quest directly and updates the journal without loading the le
   render(<Observatory />);
   await click('Review The Wax Circle');
   await click('Water level');
+  expect(screen.getByRole('button', { name: 'Back to the atlas' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
+  release();
   expect(await screen.findByText(/2 of 8/)).toBeVisible();
   await click('Back to the atlas');
   expect(screen.queryByText(/has noticed a gap/)).toBeNull();
@@ -830,4 +840,39 @@ it('orders missed, due and skipped questions once and returns practice to the jo
   expect(await screen.findByRole('heading', { name: 'Which tide?' })).toBeVisible();
   await click('Back to the journal');
   expect(await expectDialog('Quest journal')).toBeVisible();
+});
+
+it('finds an unfinished objective without replaying a cleared quest or skipping a gateway', () => {
+  const free = [0, 1, 2, 6, 3, 4, 7, 5];
+  expect(nextObjective([], 8)).toBe(0);
+  expect(nextObjective(free, 5)).toBe(8);
+  expect(nextObjective([...free, 8], 8)).toBe(14);
+  expect(nextObjective([...free, 9])).toBe(29);
+  expect(nextObjective(nodes.map((_, i) => i))).toBeUndefined();
+});
+
+it('takes a returning member straight to a new paid quest', async () => {
+  const account = {
+    id: 'returning',
+    paid: true,
+    name: 'Mara',
+    completed: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    seal: null,
+  };
+  vi.mocked(fetch).mockImplementation(async (path) => {
+    if (path === '/api/course/me') return Response.json({ account });
+    if (path === '/api/course/quest/14')
+      return Response.json({
+        instruction: 'Train the reader.',
+        encounter: { title: 'The workshop', actions: [] },
+      });
+    return Response.json({});
+  });
+  render(<Observatory />);
+  const resume = await screen.findByRole('button', { name: /Up next · The Ember Forge/ });
+  expect(resume).toHaveTextContent(nodes[14].title);
+  fireEvent.click(resume);
+  expect(await expectDialog(nodes[14].title)).toBeVisible();
+  expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toContain('/api/course/quest/14');
+  expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).not.toContain('/api/course/quest/8');
 });

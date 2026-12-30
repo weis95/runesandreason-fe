@@ -322,6 +322,24 @@ export function nextStar(chart: (typeof constellations)[number], done: number[])
     ({ id }) => !done.includes(id) && missingRequirements(id, done).length === 0,
   )?.id;
 }
+/** Prefer the current playable quest, then a started constellation. Never recommend a replay. */
+export function nextObjective(done: number[], preferred?: number) {
+  const current = preferred === undefined ? undefined : chartFor(preferred);
+  if (
+    current &&
+    preferred !== undefined &&
+    !done.includes(preferred) &&
+    !missingRequirements(preferred, done).length
+  )
+    return preferred;
+  const started = constellations.slice(1).filter((chart) => done.includes(chart.root));
+  const order = new Set([...(current ? [current] : []), ...started, ...constellations]);
+  for (const chart of order) {
+    const pending = nextStar(chart, done);
+    if (pending !== undefined) return pending;
+  }
+  return undefined;
+}
 export interface Account {
   revision?: number;
   flares?: number[];

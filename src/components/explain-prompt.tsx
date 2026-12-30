@@ -8,6 +8,7 @@ import { Sigil } from './sigil';
 type Props = {
   owner?: string;
   principleTotal?: number;
+  embers?: number;
   canEarnEmber?: boolean;
   boss?: number;
   onPending?: (pending: boolean) => void;
@@ -57,6 +58,7 @@ export function ExplainPrompt({
   owner,
   canEarnEmber,
   principleTotal,
+  embers,
   boss,
   onVerdict,
   onPending,
@@ -161,12 +163,20 @@ export function ExplainPrompt({
             {verdict.principle}
             {verdict.guard && (
               <span className="explain-reward">
-                Shield earned. It will block one strike in this fight.
+                Shield earned for this fight. It saves one life. A blocked mistake still costs gold.
               </span>
             )}
             {verdict.ember && (
               <span className="explain-reward">Your reasoning rekindled an ember.</span>
             )}
+            {!verdict.ember &&
+              verdict.correct &&
+              boss === undefined &&
+              (verdict.rhythm?.embers ?? embers) === 2 && (
+                <span className="explain-progress">
+                  Ember bank full · 2 of 2. Each ember covers one missed day.
+                </span>
+              )}
             {verdict.learned && verdict.explained && (
               <span className="explain-progress">
                 +1 principle understood
@@ -184,6 +194,49 @@ export function ExplainPrompt({
           </p>
         )}
       </div>
+      {verdict?.reflection && <Reflection example={verdict.reflection} />}
     </section>
+  );
+}
+
+/** Deliberately keep the player's draft out of state, storage and requests. */
+function Reflection({ example }: { example: NonNullable<ExplainVerdict['reflection']> }) {
+  const [shown, show] = useState(false);
+  const title = useId();
+  const result = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (shown) result.current?.scrollIntoView?.({ block: 'center' });
+  }, [shown]);
+  return (
+    <details className="reflection">
+      <summary>Try it in your own words</summary>
+      <p id={title}>{example.question}</p>
+      <textarea
+        aria-labelledby={title}
+        aria-describedby={title + '-note'}
+        autoComplete="off"
+        spellCheck={false}
+        rows={3}
+        maxLength={500}
+        placeholder="I would… because…"
+      />
+      <small id={title + '-note'}>
+        Think it through or write a note. It stays here until you leave. No points or penalties.
+      </small>
+      <button
+        type="button"
+        className="secondary"
+        aria-expanded={shown}
+        onClick={() => show(!shown)}
+      >
+        {shown ? 'Hide example' : 'Compare with an example'}
+      </button>
+      {shown && (
+        <div role="status" className="reflection-example" ref={result}>
+          <strong>{example.answer}</strong>
+          <p>{example.why}</p>
+        </div>
+      )}
+    </details>
   );
 }

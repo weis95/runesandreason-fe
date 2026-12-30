@@ -128,9 +128,9 @@ it('offers the vow only on a replay', () => {
 });
 it('sets runes and help aside for the vow and reports the vow mark', () => {
   const answer = play([0, 2, 14, 16]);
-  expect(screen.getByRole('button', { name: 'Foresight' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Hint · Foresight' })).toBeVisible();
   click('Take the vow');
-  for (const name of ['Foresight', 'Call for help', 'Scout’s note', 'Echo · Undo'])
+  for (const name of ['Hint · Foresight', 'Flare', 'Scout’s note', 'Echo · Undo'])
     expect(screen.queryByRole('button', { name })).toBeNull();
   submit();
   expect(answer).toHaveBeenCalledWith([0, 1], expect.any(Function), false, 4, false);

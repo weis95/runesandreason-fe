@@ -221,7 +221,7 @@ function Trace({ renderHelp, finish, busy, onSound, attempt = 0, onMistake }: Tr
                     disabled={i === 0}
                     onClick={() => move(i, -1)}
                   >
-                    ↑
+                    <Sigil name="up" />
                   </button>
                   <button
                     type="button"
@@ -229,10 +229,11 @@ function Trace({ renderHelp, finish, busy, onSound, attempt = 0, onMistake }: Tr
                     disabled={i === 2}
                     onClick={() => move(i, 1)}
                   >
-                    ↓
+                    <Sigil name="down" />
                   </button>
                   <button
                     type="button"
+                    title="Remove card"
                     aria-label={'Remove card from slot ' + (i + 1)}
                     onClick={() =>
                       setChain((current) =>
@@ -240,7 +241,7 @@ function Trace({ renderHelp, finish, busy, onSound, attempt = 0, onMistake }: Tr
                       )
                     }
                   >
-                    Remove
+                    <Sigil name="close" />
                   </button>
                 </div>
               )}

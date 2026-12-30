@@ -9,6 +9,7 @@ export function RenownBanner({
   watch,
   grew,
   embers = 2,
+  signedIn = false,
   note = '',
 }: {
   before: number;
@@ -16,6 +17,7 @@ export function RenownBanner({
   watch: number;
   grew: boolean;
   embers?: number;
+  signedIn?: boolean;
   note?: string;
 }) {
   const was = rankFor(before);
@@ -57,10 +59,20 @@ export function RenownBanner({
         </div>
       )}
       {note && <p className="renown-note">{note}</p>}
-      {watch === 1 && (
-        <p className="renown-note">
-          Two banked embers cover two missed days. A new gold mark restores a spent ember.
-        </p>
+      {watch > 0 && (
+        <details className="ember-guide">
+          <summary>
+            {embers === 2 ? 'Ember bank full' : 'Ember bank'} · {embers} of 2
+          </summary>
+          <p>
+            Two banked embers cover two missed days, one per day. The bank holds two. Extra embers
+            don’t carry over.
+          </p>
+          <p>
+            A new gold mark{signedIn ? ' or a correct first answer' : ''} can restore one spent
+            ember per day{signedIn ? ' in total' : ''}.
+          </p>
+        </details>
       )}
     </section>
   );

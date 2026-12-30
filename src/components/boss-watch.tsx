@@ -47,8 +47,8 @@ export function BossWatch({
         <p>
           {watch.scouts.length} {watch.scouts.length === 1 ? 'scout' : 'scouts'} ahead ·{' '}
           {watch.shield
-            ? 'Boss shield ready'
-            : missing + ' more for a shield that absorbs one mistake'}
+            ? 'Boss shield ready · protects one life. Gold still requires a flawless run.'
+            : missing + ' more for a shield that saves one life'}
         </p>
       </div>
       <ol>

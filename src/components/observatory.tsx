@@ -8,6 +8,7 @@ import {
   guestMarkers,
   guestSolutions,
   missingRequirements,
+  nextObjective,
   nextStar,
   nodes,
   pathsOpenedBy,
@@ -118,11 +119,7 @@ function changeScreen(update: () => void) {
     document.startViewTransition(() => flushSync(update));
   } else update();
 }
-function nextQuest(completed: number[]) {
-  return questOrder.find(
-    (id) => !completed.includes(id) && nodes[id].requires.every((p) => completed.includes(p)),
-  );
-}
+const nextQuest = (completed: number[]) => nextStar(constellations[0], completed);
 type RavenRiddle = { id: string; question: string; expires: number };
 const reportCooldown = 'rune-and-reason.report.cooldown';
 const reportSeal = 'rune-and-reason.report.seal';
@@ -176,6 +173,7 @@ export function Observatory() {
     [won, setWon] = useState(false),
     [earned, setEarned] = useState<number[]>([]),
     [busy, setBusy] = useState(false),
+    [checkingAnswer, setCheckingAnswer] = useState(false),
     [error, setError] = useState(''),
     [login, setLogin] = useState(false),
     [restoring, setRestoring] = useState(true),
@@ -294,6 +292,16 @@ export function Observatory() {
   const bossDistance = questsBefore(currentChart.boss, done);
   const following = leadsTo(selected);
   const next = inGuild ? nextStar(currentChart, done) : nextQuest(done);
+  const objective = account?.paid ? nextObjective(done, selected) : nextQuest(done);
+  const bossPlan = voyage?.decisions.find(
+    (d) => d.boss === selected && voyage.choices[d.key] === undefined,
+  );
+  const allLit = clearedCount === constellations.length;
+  const jumpTo = (id: string) => {
+    const target = document.getElementById(id);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView?.({ block: 'start' });
+  };
 
   const [reportSent, setReportSent] = useState(false);
   const [blockedUntil, setBlockedUntil] = useState(0);
@@ -492,7 +500,7 @@ export function Observatory() {
         const saved = loadPosition(learner?.id);
         const completed = learner?.completed ?? guestDone;
         if (!saved) {
-          select(nextQuest(completed) ?? 5);
+          select((learner?.paid ? nextObjective(completed, 0) : nextQuest(completed)) ?? 5);
           return;
         }
         select(saved.quest);
@@ -718,7 +726,7 @@ export function Observatory() {
       document.getElementById('selected-quest')?.scrollIntoView({ block: 'center' });
   }
   function close() {
-    if (busy) return;
+    if (busy || checkingAnswer) return;
     resumeAfterAuth.current = false;
     setGuildTarget(null);
     if (panel === 'quest' && won && next !== undefined) select(next);
@@ -773,6 +781,7 @@ export function Observatory() {
     if (panel === null) setEarned([]);
     const localLesson = freeLessons[questOrder.indexOf(id)];
     setLesson(localLesson ?? null);
+    setMapView('constellation');
     open('quest');
     if (!localLesson) {
       const load = async () => {
@@ -1042,7 +1051,11 @@ export function Observatory() {
         else await start(destination, r.account);
       } else {
         const saved = loadPosition(r.account.id);
-        select(saved?.quest ?? destination ?? 5);
+        select(
+          saved?.quest ??
+            (r.account.paid ? nextObjective(r.account.completed, 0) : destination) ??
+            5,
+        );
         setMapView(saved?.view ?? 'constellation');
         setMapArrival(null);
         open(null);
@@ -1060,6 +1073,19 @@ export function Observatory() {
   const victory = (won || panel === 'crossroads') && (
     <div className="victory-layout">
       <div className="victory-story">
+        <nav className="victory-jumps" aria-label="Jump to">
+          <button type="button" onClick={() => jumpTo('victory-lesson')}>
+            Lesson
+          </button>
+          <button type="button" onClick={() => jumpTo('victory-rewards')}>
+            Rewards
+          </button>
+          {panel === 'crossroads' && (
+            <button type="button" onClick={() => jumpTo('victory-paths')}>
+              Next paths
+            </button>
+          )}
+        </nav>
         <div className="victory-stamp">
           <Sigil name="star" size={18} />
           <span>{runMark === 4 ? 'Keeper’s Vow fulfilled' : markNames[runMark] + ' mark'}</span>
@@ -1074,6 +1100,8 @@ export function Observatory() {
           <ReviewQuestion
             key={selected}
             quest={selected}
+            onPending={setCheckingAnswer}
+            embers={watch?.embers}
             onVerdict={(v) => recordExplanation(selected, v)}
           />
         ) : (
@@ -1081,7 +1109,9 @@ export function Observatory() {
             <ExplainPrompt
               key={selected}
               prompt={explainFor}
+              onPending={setCheckingAnswer}
               principleTotal={principleTotal}
+              embers={watch?.embers}
               canEarnEmber={canEarnEmber(selected)}
               owner={owner}
               onVerdict={(v) => recordExplanation(selected, v)}
@@ -1099,12 +1129,14 @@ export function Observatory() {
             footprints?”
           </blockquote>
         )}
-        <Resolution id={selected} v={voyage} busy={busy} send={sendOrder} visit={visit} />
-        {!voyage?.records[selected] && (
-          <QuestDebrief objective={node.objective} lesson={feedback} />
-        )}
+        <div id="victory-lesson" tabIndex={-1}>
+          <Resolution id={selected} v={voyage} busy={busy} send={sendOrder} visit={visit} />
+          {!voyage?.records[selected] && (
+            <QuestDebrief objective={node.objective} lesson={feedback} />
+          )}
+        </div>
       </div>
-      <aside className="victory-loot" aria-label="Quest rewards">
+      <aside id="victory-rewards" tabIndex={-1} className="victory-loot" aria-label="Quest rewards">
         {firstClear && <UnlockReveal id={selected} done={done} member={!!account?.paid} />}
         {firstClear && <RuneReward id={selected} />}
         <p className="crew-reward">
@@ -1120,6 +1152,7 @@ export function Observatory() {
             after={done.length}
             watch={liveWatch(watch, dayKey())}
             grew={watchGrew}
+            signedIn={!!owner}
             embers={watch?.embers ?? 2}
             note={watchNote}
           />
@@ -1128,7 +1161,7 @@ export function Observatory() {
           mark={runMark}
           best={Math.max(runMark, marks[selected] ?? 1)}
           story={selected >= 8}
-          busy={busy}
+          busy={busy || checkingAnswer}
           replay={() => void start(selected)}
         />
         <ShareProgress
@@ -1287,6 +1320,17 @@ export function Observatory() {
               </div>
             </div>
           </section>
+        )}
+        {account?.paid && !restoring && objective !== undefined && (
+          <button className="next-objective" disabled={busy} onClick={() => void start(objective)}>
+            <QuestRune id={objective} size={28} />
+            <span>
+              <small>Up next · {chartFor(objective).title}</small>
+              <strong>{nodes[objective].title}</strong>
+            </span>
+            <span>{nodes[objective].minutes} min</span>
+            <Sigil name="arrow" size={18} />
+          </button>
         )}
         {voyage && <VoyageBanner v={voyage} done={done} visit={visit} />}
         <div className="section-title" id="atlas">
@@ -1623,10 +1667,10 @@ export function Observatory() {
           <button
             aria-label="Close"
             className="close"
-            disabled={busy}
+            disabled={busy || checkingAnswer}
             onClick={() => changeScreen(close)}
           >
-            ×
+            <Sigil name="close" size={24} />
           </button>
           {panel === 'voyage' && voyage && (
             <VoyagePanel v={voyage} done={done} busy={busy} send={sendOrder} {...chapter} />
@@ -1641,7 +1685,9 @@ export function Observatory() {
               <ReviewQuestion
                 key={reviewId}
                 quest={reviewId}
+                onPending={setCheckingAnswer}
                 principleTotal={principleTotal}
+                embers={watch?.embers}
                 canEarnEmber={canEarnEmber(reviewId)}
                 owner={owner}
                 onVerdict={(v) => recordExplanation(reviewId, v)}
@@ -1650,6 +1696,7 @@ export function Observatory() {
               <button
                 type="button"
                 className="gold"
+                disabled={checkingAnswer}
                 onClick={() => (fromJournal ? open('journal') : close())}
               >
                 {fromJournal ? 'Back to the journal' : 'Back to the atlas'} <Sigil name="arrow" />
@@ -1669,17 +1716,17 @@ export function Observatory() {
               </h2>
               {lesson ? (
                 <>
-                  {!won &&
-                    selected >= 8 &&
-                    voyage &&
-                    (introduction ? (
-                      <DecisionCard d={introduction} v={voyage} busy={busy} send={sendOrder} />
-                    ) : (
-                      <DispatchNote v={voyage} id={selected} done={done} />
-                    ))}
+                  {!won && selected >= 8 && voyage && introduction && (
+                    <DecisionCard d={introduction} v={voyage} busy={busy} send={sendOrder} />
+                  )}
                   {!won && (selected < 8 || !introduction) && (
                     <CampaignPlay
                       key={selected + '-' + (owner ?? 'guest')}
+                      dispatch={
+                        selected >= 8 && voyage ? (
+                          <DispatchNote v={voyage} id={selected} done={done} />
+                        ) : undefined
+                      }
                       id={selected}
                       owner={owner}
                       flares={flares}
@@ -1690,19 +1737,19 @@ export function Observatory() {
                       run={run}
                       answer={answer}
                       onExplain={recordExplanation}
+                      onPending={setCheckingAnswer}
                       fall={recordFall}
                     />
                   )}
                   {won && victory}
                   {won &&
-                    (selected >= 8 || done.includes(2)) &&
+                    done.includes(2) &&
                     destinations.map((c) => (
                       <button
                         key={c.id}
                         className="secondary"
-                        onClick={() => {
-                          enterChart(c);
-                        }}
+                        disabled={checkingAnswer || busy}
+                        onClick={() => enterChart(c)}
                       >
                         Explore {c.title} <Sigil name="arrow" />
                       </button>
@@ -1711,6 +1758,7 @@ export function Observatory() {
                     <div className="victory-actions">
                       <button
                         className="gold"
+                        disabled={busy || checkingAnswer}
                         onClick={() => {
                           if (next === undefined) {
                             if (inGuild) {
@@ -1726,11 +1774,13 @@ export function Observatory() {
                           } else void start(next);
                         }}
                       >
-                        {next === undefined
-                          ? inGuild
-                            ? 'Return to world map'
-                            : 'Claim your mastery seal'
-                          : 'Continue to ' + nodes[next].title}
+                        {checkingAnswer
+                          ? 'Checking your answer…'
+                          : next === undefined
+                            ? inGuild
+                              ? 'Return to world map'
+                              : 'Claim your mastery seal'
+                            : 'Continue to ' + nodes[next].title}
                         <Sigil name="arrow" />
                       </button>
                     </div>
@@ -1749,7 +1799,7 @@ export function Observatory() {
             <section className="crossroads">
               <div className="overline">{currentChart.title} · Constellation mastered</div>
               <h2 id="dialog-title" tabIndex={-1}>
-                {constellations.every((c) => c.quests.every((q) => done.includes(q.id)))
+                {allLit
                   ? voyage?.ending
                     ? 'The rescue is in the logbook'
                     : 'All 104 stars are lit'
@@ -1757,7 +1807,7 @@ export function Observatory() {
               </h2>
               {feedback && victory}
               <p>
-                {constellations.every((c) => c.quests.every((q) => done.includes(q.id)))
+                {allLit
                   ? voyage?.ending
                     ? 'Your last ending was “' +
                       voyage.ending +
@@ -1769,7 +1819,7 @@ export function Observatory() {
                     ? 'Another bell rings across the valley. Choose a constellation to follow the next call.'
                     : 'The Hollow Prior has fallen. Join the Lantern Guild for 96 more quests across six constellations. The people you help there can change the final rescue.'}
               </p>
-              <div className="crossroads-paths">
+              <div id="victory-paths" tabIndex={-1} className="crossroads-paths">
                 {constellations
                   .filter((c) => c.id !== currentChart.id)
                   .map((c) => {
@@ -1778,13 +1828,8 @@ export function Observatory() {
                       <button
                         key={c.id}
                         className="secondary"
-                        onClick={() => {
-                          const destination = chartDestination(c, done);
-                          if (!accessGuild(destination)) return;
-                          select(destination);
-                          open(null);
-                          showMap('world', destination);
-                        }}
+                        disabled={checkingAnswer || busy}
+                        onClick={() => enterChart(c)}
                       >
                         <QuestRune id={c.root} />
                         <strong>{c.title}</strong>
@@ -1799,15 +1844,56 @@ export function Observatory() {
                     );
                   })}
               </div>
-              {done.includes(5) && (
-                <div className="victory-actions">
-                  <button className="gold" onClick={() => changeScreen(() => open('seal'))}>
-                    {account?.seal && selected !== 5
-                      ? 'View your mastery seal'
-                      : 'Claim your mastery seal'}
-                  </button>
-                </div>
-              )}
+              <fieldset
+                disabled={busy || checkingAnswer}
+                className="victory-actions crossroads-actions"
+              >
+                {!account?.paid ? (
+                  <>
+                    <button className="secondary" onClick={() => accessGuild(8)}>
+                      Explore the Guild · €29 once
+                    </button>
+                    <button className="gold" onClick={() => changeScreen(() => open('seal'))}>
+                      Claim your mastery seal
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    {done.includes(5) && (
+                      <button className="secondary" onClick={() => open('seal')}>
+                        {account.seal ? 'View your mastery seal' : 'Claim your mastery seal'}
+                      </button>
+                    )}
+                    {bossPlan ? (
+                      <button className="gold" onClick={() => visit('plans')}>
+                        Choose a guild plan <Sigil name="arrow" />
+                      </button>
+                    ) : allLit && voyage ? (
+                      <button
+                        className="gold"
+                        onClick={() => visit(voyage.finale ? 'rescue' : undefined)}
+                      >
+                        {voyage.finale
+                          ? voyage.ending
+                            ? 'Revisit the rescue'
+                            : 'Start the final rescue'
+                          : 'Open the ship’s log'}{' '}
+                        <Sigil name="arrow" />
+                      </button>
+                    ) : (
+                      objective !== undefined && (
+                        <button
+                          className="gold"
+                          disabled={busy}
+                          onClick={() => void start(objective)}
+                        >
+                          Continue to {nodes[objective].title} <Sigil name="arrow" />
+                        </button>
+                      )
+                    )}
+                  </>
+                )}
+              </fieldset>
             </section>
           )}
           {panel === 'invite' && (
@@ -1973,7 +2059,11 @@ export function Observatory() {
               </h2>
               <p>
                 {account.paid
-                  ? 'Membership active. Clear a gateway marked △ in the Inference Atlas to enter its constellation.'
+                  ? objective !== undefined
+                    ? 'Membership active. Your next open quest is in ' +
+                      chartFor(objective).title +
+                      '.'
+                    : 'Membership active. You’ve cleared all seven constellations.'
                   : 'Pay €29 once for 96 more quests across six constellations, including six boss fights. No subscription.'}
               </p>
               {!account.paid && (
@@ -2015,6 +2105,18 @@ export function Observatory() {
                   }
                 >
                   {paymentPending ? 'Continue checkout' : 'Join Lantern Guild · €29'}
+                </button>
+              )}
+              {account.paid && objective !== undefined && (
+                <button
+                  className="gold"
+                  disabled={busy}
+                  onClick={() => {
+                    setGuildTarget(null);
+                    void start(objective);
+                  }}
+                >
+                  Continue to {nodes[objective].title} <Sigil name="arrow" />
                 </button>
               )}
               {paymentPending && (

@@ -12,6 +12,7 @@ export interface ExplainVerdict {
   /** Position of the right reason among the choices shown. */
   right: number;
   contrast?: string;
+  reflection?: { question: string; answer: string; why: string };
   principle: string;
   ember: boolean;
   guard?: boolean;

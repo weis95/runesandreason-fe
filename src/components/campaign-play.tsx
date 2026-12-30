@@ -15,6 +15,7 @@ import './progression.css';
 import { EncounterActions, EncounterBriefing } from './quest-briefing';
 import { QuestGame } from './quest-game';
 import { QuestRune } from './quest-rune';
+import { QuestTool } from './quest-tool';
 import { Sigil } from './sigil';
 import type { Cue } from './use-observatory-audio';
 
@@ -47,6 +48,7 @@ type Props = {
   owner?: string;
   flares?: number[];
   lesson: Lesson;
+  dispatch?: React.ReactNode;
   busy: boolean;
   play: (cue: Cue, step?: number) => void;
   run: (action: () => Promise<void>) => Promise<void>;
@@ -59,6 +61,7 @@ type Props = {
     staked?: boolean,
   ) => Promise<void>;
   onExplain?: (quest: number, verdict: ExplainVerdict) => void;
+  onPending?: (pending: boolean) => void;
   fall: () => void;
 };
 export function CampaignPlay({
@@ -67,12 +70,14 @@ export function CampaignPlay({
   owner,
   flares = [],
   lesson,
+  dispatch,
   busy,
   play,
   run,
   answer,
   fall,
   onExplain,
+  onPending,
   previewStep,
 }: Props) {
   const key = saveKey + '.runes.' + (owner ?? 'guest');
@@ -98,10 +103,12 @@ export function CampaignPlay({
   const [feedback, notify] = useState('');
   const [attempt, restart] = useState(0);
   const [clue, showClue] = useState(false);
+  const [story, readStory] = useState(false);
+  const flareButton = useRef<HTMLButtonElement>(null);
   const flareNote = useId();
   // Hiding the lead must never refund a flare or spend it again.
-  const [flare, signal] = useState<'ready' | 'open' | 'hidden'>('ready');
-  const called = flare !== 'ready';
+  const [flare, signal] = useState<'ready' | 'preview' | 'open' | 'hidden'>('ready');
+  const called = flare === 'open' || flare === 'hidden';
   const [looked, readScout] = useState(false);
   const [usedReserve, spendReserve] = useState(false);
   const [opening, setOpening] = useState<'offer' | 'answered' | 'fight'>('offer');
@@ -167,19 +174,23 @@ export function CampaignPlay({
     }
     if (guard && !vow) {
       setGuard(false);
-      notify('Your answer blocked the strike. No life lost. ' + reason);
+      notify(
+        'Your answer blocked the strike. No life lost. The mistake still counts toward your mark. ' +
+          reason,
+      );
       play('shield');
       return;
     }
     if (shield) {
       setSpent(true);
-      notify('Binding broke the strike. ' + reason);
+      notify('Binding broke the strike. The mistake still counts toward your mark. ' + reason);
       play('shield');
       return;
     } else if (backup) {
       spendReserve(true);
       notify(
-        'Your scouts held the line. No life lost. They will miss the final tower watch. ' + reason,
+        'Your scouts held the line. No life lost. The mistake still counts toward your mark. They will miss the final tower watch. ' +
+          reason,
       );
       play('shield');
       return;
@@ -233,62 +244,55 @@ export function CampaignPlay({
     });
   }
   const mission = frame?.mission;
+  const hasBrief = !!dispatch || (!!mission?.crisis && !phase);
   function renderHelp(part: number) {
     const guide = stageHelp(id, part, frame, other);
+    const flareLabel = id === 0 && !done.length ? 'Need help?' : 'Flare';
     const hint = guide?.clue,
       help = vow ? undefined : guide?.lead,
       extra = guide?.scout;
     return (
       <div className="quest-help">
-        {' '}
-        <div className="rune-tools">
+        <div className="rune-tools" role="group" aria-label="Quest tools">
+          {hasBrief && (
+            <QuestTool
+              icon="scroll"
+              label="Story"
+              caption="Story"
+              aria-expanded={story}
+              onClick={() => readStory(!story)}
+            />
+          )}
           {belt.includes(0) && hint && (
-            <button
-              className="encounter-utility"
+            <QuestTool
+              icon="eye"
+              caption="Hint"
+              label={clue ? 'Hide hint' : 'Hint · Foresight'}
               aria-pressed={clue}
               onClick={() => {
                 touch(true);
                 showClue(!clue);
               }}
-            >
-              <Sigil name="eye" size={16} />
-              {clue ? 'Hide clue' : 'Foresight'}
-            </button>
-          )}
-          {help && (
-            <button
-              type="button"
-              className="encounter-utility"
-              disabled={busy}
-              aria-pressed={flare === 'open'}
-              aria-describedby={flareNote}
-              onClick={() => {
-                signal(flare === 'open' ? 'hidden' : 'open');
-                play(called ? 'touch' : 'seal');
-              }}
-            >
-              <Sigil name="star" size={16} />
-              {flare === 'open' ? 'Hide help' : called ? 'Show help' : 'Call for help'}
-            </button>
+            />
           )}
           {scout !== undefined && extra && (
-            <button
-              type="button"
-              className="encounter-utility"
+            <QuestTool
+              icon="book"
+              caption="Scout"
+              label={looked ? 'Hide scout’s note' : 'Scout’s note'}
               disabled={busy}
               aria-pressed={looked}
               onClick={() => {
                 touch(true);
                 readScout(!looked);
               }}
-            >
-              <Sigil name="book" size={16} />
-              {looked ? 'Hide note' : 'Scout’s note'}
-            </button>
+            />
           )}
           {belt.includes(2) && previous?.mission && mission && !echoed && (
-            <button
-              className="encounter-utility"
+            <QuestTool
+              icon="rewind"
+              label="Echo · Rewind stage"
+              caption="Rewind"
               disabled={busy}
               onClick={() => {
                 setEchoed(true);
@@ -300,13 +304,13 @@ export function CampaignPlay({
                 showClue(false);
                 play('touch');
               }}
-            >
-              <Sigil name="undo" size={16} /> Echo · Rewind stage
-            </button>
+            />
           )}
           {belt.includes(2) && frame && editable && (
-            <button
-              className="encounter-utility"
+            <QuestTool
+              icon="undo"
+              label="Echo · Undo"
+              caption="Undo"
               disabled={!previous || busy}
               onClick={() => {
                 changeMethod(false);
@@ -315,37 +319,87 @@ export function CampaignPlay({
                 notify('');
                 play('touch');
               }}
-            >
-              <Sigil name="undo" size={16} />
-              Echo · Undo
-            </button>
+            />
+          )}
+          {help && (
+            <QuestTool
+              ref={flareButton}
+              icon="flare"
+              caption={called ? 'Help' : flareLabel}
+              label={called ? (flare === 'open' ? 'Hide help' : 'Show help') : flareLabel}
+              disabled={busy}
+              aria-expanded={flare === 'preview' || flare === 'open'}
+              onClick={() => {
+                signal(
+                  called
+                    ? flare === 'open'
+                      ? 'hidden'
+                      : 'open'
+                    : flare === 'preview'
+                      ? 'ready'
+                      : 'preview',
+                );
+                play('touch');
+              }}
+            />
           )}
         </div>
-        {help && (
-          <small id={flareNote} className="flare-note">
-            {id === realm.boss ? (
-              <>
-                {backup && 'Your scouts can absorb one strike. '}
-                {called
-                  ? 'Crew recalled for this battle.'
-                  : 'Calling for help spends the lantern that can relight the school tower in the final rescue.'}
-              </>
-            ) : (
-              <>
-                {called
-                  ? 'Crew recalled for this quest.'
-                  : 'Spend a flare for help or save it to send a scout.'}{' '}
-                {crew >= target
-                  ? 'Boss shield ready.'
-                  : target - crew === 1
-                    ? 'One more scout earns a boss shield.'
-                    : target - crew + ' more scouts earn a boss shield.'}
-                {id >= 8 &&
-                  nodes[realm.boss].requires.includes(id) &&
-                  ' Calling the crew changes the second wave.'}
-              </>
-            )}
-          </small>
+        {hasBrief && story && (
+          <>
+            {dispatch}
+            {mission?.crisis && !phase && <Pressure scene={mission} />}
+          </>
+        )}
+        {help && flare === 'preview' && (
+          <div className="flare-confirm">
+            <p id={flareNote}>
+              {id === realm.boss ? (
+                <>
+                  {backup && 'Your scouts can absorb one strike. '}
+                  Calling for help spends the lantern that can relight the school tower in the final
+                  rescue.
+                </>
+              ) : (
+                <>
+                  {id === 0 && !done.length
+                    ? 'A flare gives you a hint for each step. Finish without it to send a scout.'
+                    : 'Spend a flare for a stronger hint or save it to send a scout.'}{' '}
+                  {crew >= target
+                    ? 'Boss shield ready.'
+                    : target - crew === 1
+                      ? 'One more scout earns a boss shield.'
+                      : target - crew + ' more scouts earn a boss shield.'}
+                  {id >= 8 &&
+                    nodes[realm.boss].requires.includes(id) &&
+                    ' Calling the crew changes the second wave.'}
+                </>
+              )}{' '}
+              {mark === 3 && 'Calling for help costs this run’s gold mark.'}
+            </p>
+            <button
+              type="button"
+              className="encounter-utility"
+              disabled={busy}
+              aria-describedby={flareNote}
+              onClick={() => {
+                signal('open');
+                flareButton.current?.focus();
+                play('seal');
+              }}
+            >
+              <Sigil name="flare" /> Call for help
+            </button>
+            <button
+              type="button"
+              className="encounter-utility"
+              onClick={() => {
+                signal('ready');
+                flareButton.current?.focus();
+              }}
+            >
+              Cancel
+            </button>
+          </div>
         )}
         {flare === 'open' && help && (
           <p className="rune-message" role="status">
@@ -375,8 +429,9 @@ export function CampaignPlay({
             <div>
               <strong>{nodes[challenge.quest].skill}</strong>
               <p>
-                {nodes[id].title} challenges your answer from {nodes[challenge.quest].title}. A
-                correct answer blocks one strike. A miss costs no lives.
+                {nodes[id].title} has a new test of what you learned in{' '}
+                {nodes[challenge.quest].title}. A correct answer saves one life in this fight. A
+                miss costs no lives.
               </p>
             </div>
           </div>
@@ -385,7 +440,10 @@ export function CampaignPlay({
           prompt={challenge}
           owner={owner}
           boss={id}
-          onPending={setChecking}
+          onPending={(pending) => {
+            setChecking(pending);
+            onPending?.(pending);
+          }}
           onVerdict={(result) => {
             setGuard(!!result.guard);
             setOpening('answered');
@@ -414,7 +472,9 @@ export function CampaignPlay({
         data-hit={hit % 2 ? 'a' : hit ? 'b' : undefined}
       >
         {practice ? (
-          <span className="vital">Rehearsal · Free retries</span>
+          <span className="vital">
+            <Sigil name="repeat" size={16} /> Free retries
+          </span>
         ) : (
           <span className="vital" aria-label={3 - strikes + ' of 3 lives remaining'}>
             {Array.from({ length: 3 }, (_, i) => (
@@ -426,7 +486,8 @@ export function CampaignPlay({
           </span>
         )}
         <span className="run-mark" data-mark={mark}>
-          {markNames[mark]} run
+          <Sigil name="gem" size={15} />
+          <span>{markNames[mark]} run</span>
           {flow >= 2 && (
             <b key={flow} className="flow">
               <span aria-hidden="true">×{flow}</span>
@@ -441,7 +502,7 @@ export function CampaignPlay({
             <summary>
               <span>Runes · {belt.length}/3</span>{' '}
               {selected.map((r) => (
-                <span className="equipped" key={r.id}>
+                <span className="equipped" key={r.id} title={r.name}>
                   <QuestRune id={r.id} />
                   {r.name}
                 </span>
@@ -478,12 +539,13 @@ export function CampaignPlay({
             </div>
           </details>
         ) : (
-          <span>First reward · Foresight</span>
+          <span className="first-reward">First reward · Foresight</span>
         )}
       </div>
       {guard && !vow && !lost && (
         <p className="guard-earned">
-          <Sigil name="lock" size={16} /> Shield ready · Your answer blocks the next strike.
+          <Sigil name="lock" size={16} /> Shield ready · Your answer blocks the next strike. You
+          keep the life, but gold still requires a flawless run.
         </p>
       )}
       {(canSwear || (vow && !touched)) && (
@@ -513,6 +575,7 @@ export function CampaignPlay({
             type="button"
             className="encounter-utility"
             aria-pressed={staked}
+            aria-label={staked ? 'Confident · staked' : 'I’m sure of my next answer'}
             disabled={busy}
             onClick={() => {
               stake(!staked);
@@ -520,7 +583,8 @@ export function CampaignPlay({
               play('touch');
             }}
           >
-            {staked ? 'Confident · staked' : 'I’m sure of my next answer'}
+            <Sigil name="star" size={16} />
+            {staked ? 'Confident · staked' : 'I’m sure'}
           </button>
           <span role="status">
             {verdict === 'right'
@@ -581,7 +645,6 @@ export function CampaignPlay({
               {lesson.instruction && <p>{lesson.instruction}</p>}
             </>
           )}
-          {mission?.crisis && !phase && <Pressure scene={mission} />}
           {mission?.strike && (
             <p className="wire" role="status">
               {mission.strike}

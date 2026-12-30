@@ -91,3 +91,32 @@ it('offers a retry after a failed save without awarding a local reward', async (
   expect(await screen.findByText('Exactly.')).toBeVisible();
   expect(onVerdict).toHaveBeenCalledOnce();
 });
+
+it('keeps reflection private, shows a full bank and lets the player compare an example', async () => {
+  const calls = server({
+    correct: true,
+    right: 1,
+    ember: false,
+    principle: 'Check the permission separately.',
+    reflection: {
+      question: 'What else must you check?',
+      answer: 'The officer’s authority',
+      why: 'Only the treasurer can waive a debt.',
+    },
+  });
+  const ui = render(<ExplainPrompt prompt={prompt} embers={2} onVerdict={vi.fn()} />);
+  expect(screen.queryByRole('textbox')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /proves who sent it/ }));
+  expect(await screen.findByText(/Ember bank full/)).toBeVisible();
+  fireEvent.click(screen.getByText('Try it in your own words'));
+  const box = screen.getByRole('textbox', { name: 'What else must you check?' });
+  fireEvent.change(box, { target: { value: 'My own private note' } });
+  expect(screen.queryByText('The officer’s authority')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Compare with an example' }));
+  expect(screen.getByText('The officer’s authority')).toBeVisible();
+  expect(box).toHaveValue('My own private note');
+  ui.unmount();
+  expect(calls).toHaveLength(1);
+  expect(JSON.stringify(calls)).not.toContain('private note');
+  expect(JSON.stringify(localStorage)).not.toContain('private note');
+});

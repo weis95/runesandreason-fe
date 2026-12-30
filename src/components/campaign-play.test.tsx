@@ -61,13 +61,22 @@ it('limits the belt to three earned runes, remembers edits and isolates owners',
 });
 it('offers help beside Foresight and can reopen a spent flare without another charge', () => {
   render(game('reader'));
+  const flare = button('Flare');
+  fireEvent.click(flare);
+  expect(flare).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.queryByText(/Flare sent/)).toBeNull();
+  fireEvent.click(button('Cancel'));
+  expect(flare).toHaveFocus();
+  expect(screen.queryByRole('button', { name: 'Call for help' })).toBeNull();
+  fireEvent.click(flare);
   const help = button('Call for help');
   expect(help).toHaveClass('encounter-utility');
   expect(help).toHaveAccessibleDescription(/school tower/);
   fireEvent.click(help);
-  expect(button('Hide help')).toHaveAttribute('aria-pressed', 'true');
+  expect(button('Hide help')).toHaveAttribute('aria-expanded', 'true');
+  expect(button('Hide help')).toHaveFocus();
   expect(screen.getByText(/Flare sent/)).toHaveClass('rune-message');
-  fireEvent.click(button('Foresight'));
+  fireEvent.click(button('Hint · Foresight'));
   fireEvent.click(button('Hide help'));
   expect(screen.getByText('Check the grants.')).toBeVisible();
   expect(screen.queryByText(/Flare sent/)).toBeNull();
@@ -79,7 +88,7 @@ it('shows clues, compares readings and undoes an edit without a new server call'
   const request = vi.fn(async () => Response.json({ ...frame, lines: ['Open · Watch'] }));
   vi.stubGlobal('fetch', request);
   render(game('reader'));
-  fireEvent.click(button('Foresight'));
+  fireEvent.click(button('Hint · Foresight'));
   expect(screen.getByText('Check the grants.')).toBeVisible();
   fireEvent.click(button('Watch'));
   expect(await screen.findByText('Open · Watch')).toBeVisible();
@@ -192,11 +201,12 @@ it('rewinds a committed boss stage once and keeps the observed outcome', async (
     fireEvent.click(button(/Second/));
     fireEvent.click(button(/Run the sequence/));
   }
+  fireEvent.click(button('Flare'));
   fireEvent.click(button('Call for help'));
   expect(screen.getByText(/Flare sent.*stage 0/)).toBeVisible();
   seal();
   expect(await screen.findByText(/Flare sent.*stage 1/)).toBeVisible();
-  fireEvent.click(button('Foresight'));
+  fireEvent.click(button('Hint · Foresight'));
   expect(screen.getByText('Read the labels for stage 1.')).toBeVisible();
   fireEvent.click(await screen.findByRole('button', { name: 'Echo · Rewind stage' }));
   expect(screen.getByText(/Flare sent.*stage 0/)).toBeVisible();
@@ -229,7 +239,8 @@ it('updates open hints when switching between two methods in the same stage', ()
       run={async (action) => action()}
     />,
   );
-  fireEvent.click(button('Foresight'));
+  fireEvent.click(button('Hint · Foresight'));
+  fireEvent.click(button('Flare'));
   fireEvent.click(button('Call for help'));
   fireEvent.click(button(/Use the river/));
   expect(screen.getByText('Read the tide.')).toBeVisible();
@@ -284,6 +295,8 @@ function localTrial(id: number) {
 }
 it('changes an open flare from sorting the cards to testing a rule and keeps the same flare', () => {
   localTrial(0);
+  fireEvent.click(button('Need help?'));
+  expect(button('Call for help')).toHaveAccessibleDescription(/gold mark/);
   fireEvent.click(button('Call for help'));
   expect(screen.getByText(/Start with the petition/)).toBeVisible();
   for (const name of [
@@ -303,7 +316,7 @@ it('changes an open flare from sorting the cards to testing a rule and keeps the
 
 it('gives low-tide help on the second wax tablet, including first use of a flare there', () => {
   localTrial(1);
-  fireEvent.click(button('Foresight'));
+  fireEvent.click(button('Hint · Foresight'));
   fireEvent.click(button('Scout’s note'));
   expect(screen.getByText(/what to do in a flood/)).toBeVisible();
   for (const name of [/Floodwater covers/, /Keep the ferry moored/, /Send the selected slips/])
@@ -311,12 +324,14 @@ it('gives low-tide help on the second wax tablet, including first use of a flare
   expect(screen.queryByText(/what to do in a flood/)).toBeNull();
   expect(screen.getByText(/steps are visible again/)).toBeVisible();
   expect(screen.getByText(/four-word rowing order/)).toBeVisible();
+  fireEvent.click(button('Flare'));
   fireEvent.click(button('Call for help'));
   expect(screen.getByText(/Flare sent.*water has fallen/)).toBeVisible();
 });
 
 it('tracks the active tide, including a rewind and another crossing', () => {
   localTrial(2);
+  fireEvent.click(button('Flare'));
   fireEvent.click(button('Call for help'));
   expect(screen.getByText(/Flare sent.*low-tide/)).toBeVisible();
   for (const name of ['Current tide only', 'Ring the bell', 'Next crossing'])
@@ -333,6 +348,7 @@ it('tracks the active tide, including a rewind and another crossing', () => {
 it('updates help as the player returns to a different dispatch', () => {
   localTrial(6);
   fireEvent.click(button('Writ of the seventh bell'));
+  fireEvent.click(button('Flare'));
   fireEvent.click(button('Call for help'));
   expect(screen.getByText(/Flare sent.*south mark/)).toBeVisible();
   fireEvent.click(button('Ferryman’s muster'));
@@ -387,7 +403,10 @@ it('uses a verified answer to block just the next strike in the boss fight', asy
     boss: 5,
   });
   fireEvent.click(button('Watch'));
-  expect(await screen.findByText(/Your answer blocked/)).toBeVisible();
+  expect(await screen.findByText(/Your answer blocked/)).toHaveTextContent(
+    'still counts toward your mark',
+  );
+  expect(screen.getByText('Silver run')).toBeVisible();
   expect(screen.getByLabelText('3 of 3 lives remaining')).toBeVisible();
   fireEvent.click(button('Watch'));
   expect(await screen.findByLabelText('2 of 3 lives remaining')).toBeVisible();

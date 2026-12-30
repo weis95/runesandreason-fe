@@ -17,6 +17,7 @@ it('shows a plain rank and invites a first watch without a promotion', () => {
   expect(screen.queryByText('New rank')).toBeNull();
   expect(screen.getByText('3 stars to Chartwright')).toBeVisible();
   expect(screen.getByText(/keeps it lit tomorrow/)).toBeVisible();
+  fireEvent.click(screen.getByText('Ember bank full · 2 of 2'));
   expect(screen.getByText(/Two banked embers/)).toBeVisible();
 });
 it('reports an omen answer once', () => {

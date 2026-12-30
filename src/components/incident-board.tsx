@@ -7,6 +7,7 @@ import { FieldNotes } from './field-notes';
 import { FieldGame, Signal } from './fieldwork';
 import './incident.css';
 import { verbs } from './instruments';
+import { QuestTool } from './quest-tool';
 import { Sigil } from './sigil';
 import { CostRace, TrialMap } from './test-range';
 
@@ -279,13 +280,11 @@ export function IncidentBoard(props: Props) {
   const active = other ? alt : scene.board;
   return (
     <>
-      <p className="plan-note">
-        Choose one way to solve this stage. Switching clears this draft and changes the hints.
-      </p>
       <div className="method-switch" role="group" aria-label="Choose a method">
         {[scene.board, alt].map((board, i) => (
           <button
             key={board.title}
+            title={board.title}
             type="button"
             disabled={busy}
             aria-pressed={active === board}
@@ -297,7 +296,8 @@ export function IncidentBoard(props: Props) {
               }
             }}
           >
-            <small>
+            <Sigil name={active === board ? 'check' : 'switch'} size={17} />
+            <span>
               {scene.crisis?.people[i] ?? (i ? 'Ridge' : 'Mill')} ·{' '}
               {board.kind === 'field'
                 ? board.field.device === 'work'
@@ -310,11 +310,12 @@ export function IncidentBoard(props: Props) {
                           board.field.device
                         ]
                 : 'Trial'}
-            </small>
-            <strong>{board.title}</strong>
+            </span>
+            <span className="sr-only">{board.title}</span>
           </button>
         ))}
       </div>
+      <small className="method-warning">Switching clears your draft and updates hints.</small>
       <p role="status">{scene.board.prospects?.[Number(other)]}</p>
       <Workbench key={active.title} {...props} scene={{ ...scene, board: active }} />
     </>
@@ -423,10 +424,25 @@ function Workbench({
     const target = next.indexOf(-1);
     if (target !== -1) inspect(target);
   }
-  function stamp(i: number) {
-    return draft.includes(i) ? draft.indexOf(i) + 1 : '+';
-  }
   const ordered = b.kind === 'carve' || b.kind === 'sequence';
+  const rack = (ordered || b.kind === 'ward') && (
+    <div className="order-rack">
+      {order.map((i) => {
+        const position = draft.indexOf(i);
+        const picked = position >= 0;
+        return (
+          <button key={i} disabled={ready && !picked} aria-pressed={picked} onClick={() => pick(i)}>
+            {ordered ? (
+              <b>{picked ? position + 1 : '+'}</b>
+            ) : (
+              <Sigil name={picked ? 'lock' : 'unlock'} />
+            )}
+            {b.items[i]}
+          </button>
+        );
+      })}
+    </div>
+  );
   return (
     <fieldset className="incident" disabled={busy} data-kind={b.kind} aria-label="Live incident">
       <div className="incident-title">
@@ -480,7 +496,8 @@ function Workbench({
           <p className="incident-task">{b.task}</p>
           <details className="play-guide">
             <summary>
-              How to play <span>Free · No flare</span>
+              <Sigil name="book" />
+              How to play <span>Free</span>
             </summary>
             <p>{rulesFor(b)}</p>
           </details>
@@ -609,19 +626,7 @@ function Workbench({
                 ))}
               </div>
               <p>Tap in order. Select a filled slot to lift it out.</p>
-              <div className="order-rack">
-                {order.map((i) => (
-                  <button
-                    key={i}
-                    disabled={ready && !draft.includes(i)}
-                    aria-pressed={draft.includes(i)}
-                    onClick={() => pick(i)}
-                  >
-                    <b>{stamp(i)}</b>
-                    {b.items[i]}
-                  </button>
-                ))}
-              </div>
+              {rack}
               {b.kind === 'carve' && (
                 <div role="status" className="incident-readout">
                   {current || 'Empty stamp'}
@@ -756,19 +761,7 @@ function Workbench({
               <p>
                 Combine two conditions. A request must pass both. Test the rule against every case.
               </p>
-              <div className="order-rack">
-                {order.map((i) => (
-                  <button
-                    key={i}
-                    disabled={ready && !draft.includes(i)}
-                    aria-pressed={draft.includes(i)}
-                    onClick={() => pick(i)}
-                  >
-                    <Sigil name={draft.includes(i) ? 'lock' : 'unlock'} />
-                    {b.items[i]}
-                  </button>
-                ))}
-              </div>
+              {rack}
               <div className="hearing-log" aria-live="polite">
                 {b.cases.map(([name, keys, permit]) => {
                   const allow = draft.every((i) => keys.includes(i));
@@ -837,9 +830,11 @@ function Workbench({
           {b.kind === 'dispatch' && (
             <Dispatch board={b} draft={draft} edit={edit} onFinish={commit} />
           )}
-          <div className="incident-tools">
+          <div className="incident-tools" role="group" aria-label="Edit your plan">
             {b.kind !== 'dispatch' && (
-              <button
+              <QuestTool
+                icon="clear"
+                label="Clear"
                 disabled={draft.every((v, k) => v === -1 || bound?.index === k)}
                 onClick={() => {
                   const clear = [...empty];
@@ -847,24 +842,25 @@ function Workbench({
                   edit(clear);
                   inspect(first);
                 }}
-              >
-                Clear
-              </button>
+              />
             )}
             {runes.includes(6) && (lock || bound) && (
-              <button
+              <QuestTool
+                icon={bound ? 'unlock' : 'lock'}
+                caption={bound ? 'Release' : 'Protect'}
+                label={bound ? 'Release · ' + bound.label : 'Binding · Protect ' + lock?.label}
                 aria-pressed={!!bound}
                 onClick={() => {
                   bind(bound ? undefined : lock);
                   sense('');
                   remember([]);
                 }}
-              >
-                {bound ? 'Release · ' + bound.label : 'Binding · Protect ' + lock?.label}
-              </button>
+              />
             )}
             {runes.includes(2) && b.kind !== 'dispatch' && (
-              <button
+              <QuestTool
+                icon="undo"
+                label="Echo · Undo"
                 disabled={!past.length}
                 onClick={() => {
                   const before = past.at(-1)!;
@@ -875,26 +871,29 @@ function Workbench({
                   sense('');
                   onEdit?.();
                 }}
-              >
-                Echo · Undo
-              </button>
+              />
             )}
             {runes.includes(1) && (
-              <button disabled={!current} onClick={() => setPin(pin === current ? '' : current)}>
-                {pin === current && pin ? 'Unpin' : 'Memory · Pin'}
-              </button>
+              <QuestTool
+                icon="pin"
+                label={pin === current && pin ? 'Unpin' : 'Memory · Pin'}
+                aria-pressed={!!pin && pin === current}
+                disabled={!current}
+                onClick={() => setPin(pin === current ? '' : current)}
+              />
             )}
             {runes.includes(4) && (
-              <button
+              <QuestTool
+                icon="eye"
+                caption="Check"
+                label="Doubt · Check"
                 disabled={!ready}
                 onClick={() => {
                   if (examine && ['sort', 'sequence', 'mask', 'evidence', 'field'].includes(b.kind))
                     examine(draft, sense);
                   else sense(doubt(b, draft));
                 }}
-              >
-                Doubt · Check
-              </button>
+              />
             )}
           </div>
           {pin && <div className="memory">Pinned · {pin}</div>}

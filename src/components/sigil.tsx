@@ -56,6 +56,19 @@ const shapes: Record<string, React.ReactNode> = {
       <path d="M12 6v7l4 2" />
     </>
   ),
+  pin: <path d="m14 3 7 7-3 1-4 4-1 5-9-9 5-1 4-4zM9 15l-6 6" />,
+  clear: <path d="M4 7h16M9 7V4h6v3m-9 0 1 14h10l1-14M10 11v6m4-6v6" />,
+  close: <path d="m6 6 12 12M6 18 18 6" />,
+  up: <path d="M12 20V4m-7 7 7-7 7 7" />,
+  down: <path d="M12 4v16m-7-7 7 7 7-7" />,
+  flare: (
+    <path d="M13 2q2 5-2 9Q8 10 8 7c-8 9 0 15 4 15 6 0 11-7 4-15l-1 5q0-6-2-10ZM9 20q-1-3 3-6 5 5 1 8" />
+  ),
+  scroll: (
+    <path d="M6 3h13a2 2 0 0 1 2 2v3h-4M7 16V5a2 2 0 0 0-4 0v2h4m12-4a2 2 0 0 0-2 2v13a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-1h9v1a3 3 0 0 0 3 3M10 8h4m-4 4h3" />
+  ),
+  rewind: <path d="M12 12 21 5v14zM3 12l9-7v14z" />,
+  repeat: <path d="M4 10a8 8 0 1 1 2 8M4 4v6h6" />,
   switch: <path d="M3 8h17l-4-4M21 16H4l4 4" />,
   undo: <path d="M4 10h10a6 6 0 0 1 0 12h-2M4 10l5-5m-5 5 5 5" />,
   arrow: <path d="M3 12h17m-6-6 6 6-6 6" />,
