@@ -872,6 +872,61 @@ it('finds an unfinished objective without replaying a cleared quest or skipping 
   expect(nextObjective(nodes.map((_, i) => i))).toBeUndefined();
 });
 
+it('returns to the quest title after launching a boat from a scrolled Guild introduction', async () => {
+  const voyage = {
+    boat: 'Lantern',
+    choices: {},
+    links: [],
+    records: {},
+    decisions: [
+      {
+        key: 'tide0',
+        title: 'The eighth light',
+        story: 'Choose a keeper.',
+        threshold: 0,
+        options: [['Mara', 'Check the landing.']],
+      },
+    ],
+  };
+  vi.mocked(fetch).mockImplementation(async (path) => {
+    if (path === '/api/course/me')
+      return Response.json({
+        account: {
+          id: 'sailor',
+          paid: true,
+          name: 'Keeper',
+          completed: [0, 1, 2, 3, 4, 5, 6, 7],
+          voyage,
+        },
+      });
+    if (path === '/api/course/quest/8')
+      return Response.json({
+        instruction: 'Choose your trial.',
+        encounter: { title: 'The mirror', actions: [] },
+      });
+    if (path === '/api/course/voyage')
+      return Response.json({
+        ...voyage,
+        owner: 'sailor',
+        choices: { tide0: 0 },
+        revision: 1,
+      });
+    return Response.json({});
+  });
+  render(<Observatory />);
+  await click(/Up next · The Ember Forge/);
+  const dialog = await expectDialog(nodes[8].title);
+  const setup = within(dialog);
+  fireEvent.click(await setup.findByRole('button', { name: /Mara/ }));
+  const launch = setup.getByRole('button', { name: /Launch Lantern/ });
+  launch.focus();
+  dialog.scrollTop = 300;
+  fireEvent.click(launch);
+  expect(await setup.findByText('Choose your trial.')).toBeVisible();
+  expect(dialog.scrollTop).toBe(0);
+  expect(setup.getByRole('heading', { name: nodes[8].title })).toHaveFocus();
+});
+
 it('takes a returning member straight to a new paid quest', async () => {
   const account = {
     id: 'returning',

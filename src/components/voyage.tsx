@@ -553,27 +553,46 @@ const tests = [
   'A valid signature for the mill cannot authorize the same action on the ridge.',
 ];
 function Book({ v, done }: { v: Voyage; done: number[] }) {
-  const guilds = constellations.slice(1).filter((c) => done.includes(c.boss));
+  const chapters = constellations.slice(1);
+  const completedCount = chapters.filter((c) => done.includes(c.boss)).length;
+  const [chapter, setChapter] = useState(
+    () => chapters.find((c) => c.quests.some(({ id }) => v.records[id]))?.id ?? chapters[0].id,
+  );
   return (
     <>
       <p>
         Each guild keeps a page of evidence from the simulation. Replay a quest to replace its
         record.
       </p>
-      {guilds.length > 0 && (
+      <label className="logbook-picker">
+        Constellation
+        <select value={chapter} onChange={(event) => setChapter(event.currentTarget.value)}>
+          {chapters.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.title}
+            </option>
+          ))}
+        </select>
+      </label>
+      {completedCount > 0 && (
         <button className="secondary" onClick={() => window.print()}>
-          Print completed guilds · {guilds.length} / 6
+          Print completed guilds · {completedCount} / {chapters.length}
         </button>
       )}
       <div className="logbook">
-        {constellations.slice(1).map((c) => {
+        {chapters.map((c) => {
           const completed = done.includes(c.boss);
           const cases = c.quests.map((q) => q.id).filter((id) => v.records[id]);
           const sample = cases.at(-1);
           const plan = v.decisions.find((d) => d.boss === c.boss);
           const policy = plan?.options[v.choices[plan.key]];
           return (
-            <section className="guild-page" key={c.boss} data-complete={completed}>
+            <section
+              className="guild-page"
+              key={c.boss}
+              data-current={c.id === chapter}
+              data-complete={completed}
+            >
               <small>
                 Rune &amp; Reason · Simulation {c.root - 7} / 6 · {v.boat}
               </small>

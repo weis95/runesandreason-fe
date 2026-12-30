@@ -192,6 +192,8 @@ export function Observatory() {
     voyage?.choices.tide0 === undefined
       ? voyage?.decisions.find((d) => d.key === 'tide0')
       : undefined;
+  // Launching the boat replaces the setup form with a puzzle inside the same dialog.
+  const launching = panel === 'quest' && !won && selected >= 8 && !!introduction;
   const [bugMessage, setBugMessage] = useState('');
   const [bugEmail, setBugEmail] = useState('');
   const [bugStatus, setBugStatus] = useState('');
@@ -670,7 +672,7 @@ export function Observatory() {
       dialog.current.scrollTop = 0;
       dialog.current.querySelector<HTMLElement>('#dialog-title')?.focus({ preventScroll: true });
     }
-  }, [panel, selected, won]);
+  }, [panel, selected, won, launching]);
   useEffect(() => {
     if (error && panel === 'voyage')
       dialog.current?.querySelector<HTMLElement>('[role="alert"]')?.focus();
@@ -1813,10 +1815,10 @@ export function Observatory() {
               </h2>
               {lesson ? (
                 <>
-                  {!won && selected >= 8 && voyage && introduction && (
+                  {launching && voyage && (
                     <DecisionCard d={introduction} v={voyage} busy={busy} send={sendOrder} />
                   )}
-                  {!won && (selected < 8 || !introduction) && (
+                  {!won && !launching && (
                     <CampaignPlay
                       key={selected + '-' + (owner ?? 'guest')}
                       dispatch={

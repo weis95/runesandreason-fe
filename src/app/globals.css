@@ -1435,7 +1435,7 @@ footer {
   border: 1px solid var(--line);
   border-radius: 3px;
   padding: 4px 10px;
-  min-height: 36px;
+  min-height: 44px;
 }
 .audio-tools button[data-playing='true'] {
   color: var(--gold);
@@ -1501,9 +1501,12 @@ footer a {
   color: var(--muted);
   margin-top: 14px;
 }
-.quest-audio summary {
+.quest-audio summary,
+.quest-notes summary,
+.course-links summary {
   cursor: pointer;
-  padding: 7px 0;
+  min-height: 44px;
+  padding: 12px 0;
 }
 .quest-audio .audio-tools {
   margin-top: 6px;
@@ -2107,6 +2110,7 @@ dialog:has(.crossroads) {
   transform: rotate(45deg);
 }
 .tree-neighbors button {
+  min-height: 44px;
   color: #d5bb8b;
   font-size: 0.8rem;
   margin-top: 0.4rem;
@@ -2228,7 +2232,6 @@ dialog:has(.crossroads) {
   margin-block: 1.5rem;
 }
 .course-links summary {
-  cursor: pointer;
   color: var(--gold);
 }
 
@@ -2340,7 +2343,6 @@ dialog:has(.crossroads) {
   width: fit-content;
   color: var(--muted);
   font-size: 0.82rem;
-  cursor: pointer;
 }
 .realm-guide section.guild-riddle {
   max-width: 46rem;
@@ -2703,7 +2705,6 @@ dialog:has(.crossroads) {
     min-height: 44px;
   }
   .observatory-footer .audio-tools button {
-    min-height: 44px;
     justify-content: center;
   }
 }

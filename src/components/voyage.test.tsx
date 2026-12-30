@@ -191,6 +191,15 @@ it('renders six printable guild pages without inventing evidence on imported sav
   expect(container.querySelectorAll('.guild-page[data-complete=true]')).toHaveLength(6);
   expect(screen.getAllByText(/Your star is safe/)).toHaveLength(5);
   expect(screen.getByText('Dawn')).toBeVisible();
+  const chapter = screen.getByRole('combobox', { name: 'Constellation' });
+  expect(chapter).toHaveDisplayValue('The Ember Forge');
+  expect(container.querySelector('.guild-page[data-current="true"]')).toHaveTextContent('Dawn');
+  fireEvent.change(chapter, { target: { value: '13' } });
+  expect(container.querySelectorAll('.guild-page[data-current="true"]')).toHaveLength(1);
+  expect(container.querySelector('.guild-page[data-current="true"]')).toHaveTextContent(
+    'The Obsidian Watch',
+  );
+  expect(container.querySelectorAll('.guild-page[data-complete="true"]')).toHaveLength(6);
 });
 it('protects a bound word, keeps a comparison and allows a deliberate release', () => {
   const commit = vi.fn();
@@ -387,6 +396,7 @@ it('lets the instrument determine the outcome and clears the previous draft on s
   );
   expect(screen.queryByRole('button', { name: 'One' })).toBeNull();
   fireEvent.click(button('Up'));
+  expect(screen.getByText(/You chose.*Check the page/)).toHaveFocus();
   fireEvent.click(button('One'));
   fireEvent.click(button('Two'));
   fireEvent.click(button(/Send the reading/));

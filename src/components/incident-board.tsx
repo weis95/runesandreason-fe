@@ -337,6 +337,10 @@ function Workbench({
   const [draft, setDraft] = useState<number[]>(empty);
 
   const [prediction, predict] = useState<number>();
+  const predictionResult = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (prediction !== undefined) predictionResult.current?.focus();
+  }, [prediction]);
   const [past, remember] = useState<number[][]>([]);
   const [pin, setPin] = useState('');
   const [pledge, bind] = useState<{ index: number; value: number; label: string }>();
@@ -485,7 +489,7 @@ function Workbench({
               ))}
             </div>
           ) : (
-            <p role="status">
+            <p ref={predictionResult} tabIndex={-1} role="status">
               You chose “{b.forecast[prediction + 1]}”. {b.forecast[3]}
             </p>
           )}
