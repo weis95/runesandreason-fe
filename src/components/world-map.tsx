@@ -315,7 +315,13 @@ export function WorldMap({
                 aria-hidden={detail || !visible(x, y)}
                 className="sky-realm"
                 aria-label={chart.title}
-                style={{ ...place(x, y), '--tone': tone } as CSSProperties}
+                style={
+                  {
+                    '--label-x': x * 100 + '%',
+                    top: y * 100 + '%',
+                    '--tone': tone,
+                  } as CSSProperties
+                }
                 onClick={() => {
                   const id = chartDestination(chart, done);
                   focusQuest(id);

@@ -305,9 +305,8 @@ export function QuestDebrief({ objective, lesson }: { objective: string; lesson:
   return (
     <section className="quest-debrief" aria-labelledby="quest-result">
       <h3 id="quest-result" ref={title} tabIndex={-1}>
-        Quest completed
+        What you learned
       </h3>
-      <h4>What you learned</h4>
       <p>{lesson}</p>
       <p className="learning-goal">
         <strong>AI learning goal</strong>

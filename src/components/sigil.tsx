@@ -1,4 +1,11 @@
 const shapes: Record<string, React.ReactNode> = {
+  search: (
+    <>
+      <circle cx="10" cy="10" r="6.8" />
+      <path d="m15 15 6 6" />
+    </>
+  ),
+  list: <path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1" />,
   eye: (
     <>
       <path d="M2 12Q12 0 22 12Q12 24 2 12Z" />

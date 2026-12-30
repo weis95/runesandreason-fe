@@ -63,6 +63,7 @@ import {
   type FormEvent,
 } from 'react';
 import { flushSync } from 'react-dom';
+import './atlas-ui.css';
 import { BossWatch } from './boss-watch';
 import { CampaignPlay, RuneReward } from './campaign-play';
 import { Constellation } from './constellation';
@@ -76,6 +77,7 @@ import { JournalPractice } from './journal-practice';
 import { Leaderboard } from './leaderboard';
 import { MasteryRecord } from './mastery-record';
 import { QuestDebrief } from './quest-briefing';
+import { QuestList } from './quest-list';
 import { MarkResult } from './quest-mark';
 import { QuestRune } from './quest-rune';
 import { RenownBanner } from './renown-banner';
@@ -85,6 +87,7 @@ import { Sigil } from './sigil';
 import { UnlockReveal } from './unlock-reveal';
 import { useFamiliars } from './use-familiars';
 import { useObservatoryAudio } from './use-observatory-audio';
+import { ViewPicker } from './view-picker';
 import {
   blackwater,
   DecisionCard,
@@ -165,6 +168,9 @@ export function Observatory() {
     [guestDeaths, setGuestDeaths] = useState<Record<number, DeathEvent[]>>({}),
     [account, setAccount] = useState<Account | null>(null),
     [selected, select] = useState(0),
+    [journalView, setJournalView] = useState<'quests' | 'practice' | 'activity'>('quests'),
+    [atlasView, setAtlasView] = useState<'map' | 'list'>('map'),
+    [resultView, setResultView] = useState<'question' | 'lesson' | 'rewards' | 'paths'>('question'),
     [mapArrival, setMapArrival] = useState<number | null>(null),
     [mapView, setMapView] = useState<'constellation' | 'world'>('constellation'),
     [panel, setPanel] = useState<Panel>(null),
@@ -297,11 +303,6 @@ export function Observatory() {
     (d) => d.boss === selected && voyage.choices[d.key] === undefined,
   );
   const allLit = clearedCount === constellations.length;
-  const jumpTo = (id: string) => {
-    const target = document.getElementById(id);
-    target?.focus({ preventScroll: true });
-    target?.scrollIntoView?.({ block: 'start' });
-  };
 
   const [reportSent, setReportSent] = useState(false);
   const [blockedUntil, setBlockedUntil] = useState(0);
@@ -543,6 +544,10 @@ export function Observatory() {
   }, [watchKey, owner, accountRhythm]);
   const streak = liveWatch(watch, dayKey());
   const due = dueReviews(watch, dayKey(), done);
+  const journalReminders = new Set(
+    [...(account?.weak ?? []), ...due].filter((id) => done.includes(id)),
+  ).size;
+
   /**
    * Keeps today's watch after a win or an omen. Guests keep it in this browser.
    * Accounts show the result at once and then take the server's copy.
@@ -674,6 +679,7 @@ export function Observatory() {
     setError('');
     setFeedback('');
     setWon(false);
+    if (p === 'journal') setJournalView(panel === 'review' && fromJournal ? 'practice' : 'quests');
     setPanel(p);
   }
   function visit(page?: Chapter, focus?: number) {
@@ -718,12 +724,25 @@ export function Observatory() {
     if (!accessGuild(id)) return;
     select(id);
   }
+  const focusSelection = useRef(false);
+  function showSelection() {
+    const detail = document.getElementById('selected-quest');
+    detail?.querySelector('h3')?.focus({ preventScroll: true });
+    detail?.scrollIntoView?.({ block: 'nearest' });
+  }
+  useEffect(() => {
+    if (!panel && focusSelection.current) {
+      focusSelection.current = false;
+      showSelection();
+    }
+  }, [panel]);
   function selectQuest(id: number) {
     if (!accessGuild(id)) return;
     interacted.current = true;
-    select(id);
-    if (window.matchMedia('(max-width:650px)').matches)
-      document.getElementById('selected-quest')?.scrollIntoView({ block: 'center' });
+    if (window.matchMedia('(max-width: 950px)').matches) {
+      flushSync(() => select(id));
+      showSelection();
+    } else select(id);
   }
   function close() {
     if (busy || checkingAnswer) return;
@@ -954,7 +973,9 @@ export function Observatory() {
           due.includes(selected) ||
           account?.weak?.includes(selected) ||
           (owner && account?.explained && !account.explained.includes(selected)));
-      setExplainFor(ask ? (served?.quest === selected ? served : !account ? 'load' : null) : null);
+      const prompt = ask ? (served?.quest === selected ? served : !account ? 'load' : null) : null;
+      setExplainFor(prompt);
+      setResultView(prompt ? 'question' : 'lesson');
       if (mark >= 3 && mark > best) audio.play('gold');
       keepToday({ kind: 'quest', quest: selected, gold: mark >= 3 && best < 3 });
       if (!done.includes(selected)) {
@@ -1071,31 +1092,30 @@ export function Observatory() {
     watch.embers < 2 &&
     (!watch.kindled || watch.kindled < dayKey());
   const victory = (won || panel === 'crossroads') && (
-    <div className="victory-layout">
-      <div className="victory-story">
-        <nav className="victory-jumps" aria-label="Jump to">
-          <button type="button" onClick={() => jumpTo('victory-lesson')}>
-            Lesson
-          </button>
-          <button type="button" onClick={() => jumpTo('victory-rewards')}>
-            Rewards
-          </button>
-          {panel === 'crossroads' && (
-            <button type="button" onClick={() => jumpTo('victory-paths')}>
-              Next paths
-            </button>
-          )}
-        </nav>
-        <div className="victory-stamp">
-          <Sigil name="star" size={18} />
-          <span>{runMark === 4 ? 'Keeper’s Vow fulfilled' : markNames[runMark] + ' mark'}</span>
-          {account?.explained && (
-            <span>
-              {account.explained.length}{' '}
-              {account.explained.length === 1 ? 'principle' : 'principles'} understood
-            </span>
-          )}
-        </div>
+    <>
+      <div className="victory-stamp">
+        <Sigil name="check" size={18} />
+        <span>Quest completed</span>
+        <span>
+          <Sigil name="gem" size={16} />
+          {runMark === 4 ? 'Keeper’s Vow fulfilled' : markNames[runMark] + ' mark'}
+        </span>
+      </div>
+      <ViewPicker
+        name="Quest result"
+        disabled={checkingAnswer || busy}
+        active={resultView}
+        onChange={setResultView}
+        options={[
+          ...(explainFor ? [{ value: 'question' as const, label: 'Question', icon: 'eye' }] : []),
+          { value: 'lesson', label: 'Lesson', icon: 'book' },
+          { value: 'rewards', label: 'Rewards', icon: 'star' },
+          ...(panel === 'crossroads'
+            ? [{ value: 'paths' as const, label: 'Paths', icon: 'atlas' }]
+            : []),
+        ]}
+      />
+      <div hidden={resultView !== 'question'} className="victory-question">
         {explainFor === 'load' ? (
           <ReviewQuestion
             key={selected}
@@ -1118,6 +1138,8 @@ export function Observatory() {
             />
           )
         )}
+      </div>
+      <div hidden={resultView !== 'lesson'} className="victory-story">
         {calledIt && (
           <p className="called-it">
             <strong>Called it.</strong> You were sure, and you were right.
@@ -1129,14 +1151,12 @@ export function Observatory() {
             footprints?”
           </blockquote>
         )}
-        <div id="victory-lesson" tabIndex={-1}>
-          <Resolution id={selected} v={voyage} busy={busy} send={sendOrder} visit={visit} />
-          {!voyage?.records[selected] && (
-            <QuestDebrief objective={node.objective} lesson={feedback} />
-          )}
-        </div>
+        <Resolution id={selected} v={voyage} busy={busy} send={sendOrder} visit={visit} />
+        {!voyage?.records[selected] && (
+          <QuestDebrief objective={node.objective} lesson={feedback} />
+        )}
       </div>
-      <aside id="victory-rewards" tabIndex={-1} className="victory-loot" aria-label="Quest rewards">
+      <aside hidden={resultView !== 'rewards'} className="victory-loot" aria-label="Quest rewards">
         {firstClear && <UnlockReveal id={selected} done={done} member={!!account?.paid} />}
         {firstClear && <RuneReward id={selected} />}
         <p className="crew-reward">
@@ -1178,7 +1198,7 @@ export function Observatory() {
           }
         />
       </aside>
-    </div>
+    </>
   );
   const audioControls = (
     <div className="audio-tools" aria-label="Game audio">
@@ -1211,12 +1231,16 @@ export function Observatory() {
           </button>
           <nav aria-label="Course navigation">
             <button
+              aria-label="Skill atlas"
               className={mapView === 'constellation' ? 'active' : ''}
               aria-current={mapView === 'constellation' ? 'page' : undefined}
               onClick={() => changeScreen(() => showMap('constellation'))}
             >
               <Sigil name="atlas" />
-              Skill atlas
+              <span className="nav-long">Skill atlas</span>
+              <span className="nav-short" aria-hidden="true">
+                Atlas
+              </span>
             </button>
             <button
               className={mapView === 'world' ? 'active' : ''}
@@ -1226,9 +1250,12 @@ export function Observatory() {
               <Sigil name="rings" />
               World map
             </button>
-            <button onClick={() => changeScreen(() => open('journal'))}>
+            <button aria-label="Quest journal" onClick={() => changeScreen(() => open('journal'))}>
               <Sigil name="book" />
-              Quest journal
+              <span className="nav-long">Quest journal</span>
+              <span className="nav-short" aria-hidden="true">
+                Journal
+              </span>
             </button>
           </nav>
           {account && (
@@ -1268,7 +1295,11 @@ export function Observatory() {
         }
       >
         {mapView !== 'world' && (
-          <section className={'hero' + (inGuild ? ' guild-hero' : '')}>
+          <section
+            className={
+              'hero' + (inGuild ? ' guild-hero' : '') + (done.length ? ' returning-hero' : '')
+            }
+          >
             <span className="departing-banner" aria-hidden="true" />
             <div className="hero-content">
               <div className="overline">
@@ -1321,31 +1352,43 @@ export function Observatory() {
             </div>
           </section>
         )}
-        {account?.paid && !restoring && objective !== undefined && (
-          <button className="next-objective" disabled={busy} onClick={() => void start(objective)}>
-            <QuestRune id={objective} size={28} />
-            <span>
-              <small>Up next · {chartFor(objective).title}</small>
-              <strong>{nodes[objective].title}</strong>
-            </span>
-            <span>{nodes[objective].minutes} min</span>
-            <Sigil name="arrow" size={18} />
-          </button>
-        )}
-        {voyage && <VoyageBanner v={voyage} done={done} visit={visit} />}
+        {!restoring &&
+          objective !== undefined &&
+          (account?.paid || (done.length > 0 && mapView === 'constellation')) && (
+            <button
+              className="next-objective"
+              disabled={busy}
+              onClick={() => void start(objective)}
+            >
+              <QuestRune id={objective} size={28} />
+              <span>
+                <small>Up next · {chartFor(objective).title}</small>
+                <strong>{nodes[objective].title}</strong>
+              </span>
+              <span>{nodes[objective].minutes} min</span>
+              <Sigil name="arrow" size={18} />
+            </button>
+          )}
+        {voyage && mapView === 'world' && <VoyageBanner v={voyage} done={done} visit={visit} />}
         <div className="section-title" id="atlas">
-          <div>
-            <div className="overline">
-              {mapView === 'world'
-                ? 'Connected skill paths'
-                : inGuild
-                  ? currentChart.title
-                  : 'Course progression'}
-            </div>
-            <h2 id="skill-chart-title" tabIndex={-1}>
-              {mapView === 'world' ? 'World map' : 'Skill constellation'}
-            </h2>
-          </div>
+          <h2
+            id="skill-chart-title"
+            className={mapView === 'world' ? undefined : 'sr-only'}
+            tabIndex={-1}
+          >
+            {mapView === 'world' ? 'World map' : 'Skill constellation'}
+          </h2>
+          {mapView === 'constellation' && (
+            <ViewPicker
+              name="Atlas view"
+              active={atlasView}
+              onChange={setAtlasView}
+              options={[
+                { value: 'map', label: 'Map', icon: 'atlas' },
+                { value: 'list', label: 'List', icon: 'list' },
+              ]}
+            />
+          )}
           <div className="meter">
             <span>
               <b>
@@ -1356,13 +1399,8 @@ export function Observatory() {
               quests complete
               {!restoring && (
                 <small className="header-renown">
-                  {rank.title}
-                  {streak > 0 && (
-                    <>
-                      {' · '}
-                      <b>{streak}-day watch</b>
-                    </>
-                  )}
+                  <span>{rank.title}</span>
+                  {streak > 0 && <b>{streak}-day watch</b>}
                 </small>
               )}
             </span>
@@ -1403,6 +1441,14 @@ export function Observatory() {
                 done={done}
                 select={exploreQuest}
               />
+            ) : atlasView === 'list' ? (
+              <QuestList
+                selected={selected}
+                next={next}
+                ids={currentChart.quests.map((q) => q.id)}
+                done={done}
+                onSelect={selectQuest}
+              />
             ) : (
               <Constellation
                 selected={selected}
@@ -1414,7 +1460,123 @@ export function Observatory() {
                 select={selectQuest}
               />
             )}
-            {mapView === 'constellation' && (
+          </section>
+          {mapView !== 'world' && (
+            <aside
+              className="detail"
+              id="selected-quest"
+              key={selected}
+              aria-label="Selected quest"
+            >
+              <div className="quest-line">
+                <QuestRune id={selected} size={19} />
+                <span>
+                  {done.includes(selected)
+                    ? 'Mastered'
+                    : selected === next
+                      ? 'Next quest'
+                      : previous.length
+                        ? 'Locked'
+                        : 'Available'}
+                </span>
+                <span>
+                  <Sigil name="clock" size={14} />
+                  {node.minutes} min
+                </span>
+              </div>
+              <h3 tabIndex={-1}>{node.title}</h3>
+              <p>{node.description}</p>
+              {destinations.length > 0 && (
+                <GatewayDescription
+                  opened={done.includes(selected)}
+                  destination={destinations.map((path) => path.title).join(', ')}
+                />
+              )}
+              {previous.length > 0 && (
+                <div className="requires">
+                  Complete first
+                  {previous.map((id) => (
+                    <button
+                      type="button"
+                      key={id}
+                      aria-label={`Go to ${nodes[id].title}`}
+                      onClick={() => selectQuest(id)}
+                    >
+                      {nodes[id].title} <Sigil name="arrow" size={16} />
+                    </button>
+                  ))}
+                </div>
+              )}
+              <button
+                className="gold"
+                disabled={busy || (previous.length > 0 && (!inGuild || !!account?.paid))}
+                onClick={() => void start(selected)}
+              >
+                {inGuild && !account?.paid
+                  ? 'Enter the guildhall'
+                  : done.includes(selected)
+                    ? 'Revisit quest'
+                    : previous.length
+                      ? 'Quest locked'
+                      : 'Begin quest'}
+                <Sigil name={previous.length ? 'lock' : 'arrow'} />
+              </button>
+              {done.includes(selected) && (!inGuild || account?.paid) && (
+                <button
+                  type="button"
+                  className="secondary review-principle"
+                  onClick={() => review(selected)}
+                >
+                  <Sigil name="book" size={16} />{' '}
+                  {account?.weak?.includes(selected) || due.includes(selected)
+                    ? 'Review this principle'
+                    : 'Practice the question'}
+                </button>
+              )}
+              {!done.includes(selected) && (
+                <details className="quest-more">
+                  <summary>
+                    <Sigil name="gem" size={17} />
+                    Paths and rewards
+                  </summary>
+                  {following.length > 0 && (
+                    <p className="leads-to">
+                      Leads to {following.map((id) => nodes[id].title).join(' and ')}.
+                    </p>
+                  )}
+                  <ul className="quest-rewards" aria-label="Quest rewards">
+                    {rewardsFor(selected)
+                      .filter(
+                        (reward) => !destinations.some((chart) => chart.title === reward.label),
+                      )
+                      .map((reward) => (
+                        <li key={reward.label}>
+                          <strong>{reward.label}</strong> · {reward.detail}
+                        </li>
+                      ))}
+                  </ul>
+                </details>
+              )}
+              <button
+                type="button"
+                className="return-chart"
+                onClick={() => {
+                  const target = document.querySelector<HTMLElement>(
+                    '.chart button[aria-pressed="true"]',
+                  );
+                  target?.focus({ preventScroll: true });
+                  target?.scrollIntoView?.({ block: 'center' });
+                }}
+              >
+                <Sigil name="up" size={16} />
+                Back to {atlasView}
+              </button>
+            </aside>
+          )}
+        </div>
+        {mapView === 'constellation' && (
+          <div className="atlas-extras">
+            {atlasView === 'map' && (
               <div className="legend">
                 <span>
                   <i className="key-complete" />
@@ -1452,7 +1614,7 @@ export function Observatory() {
                 </strong>
               </div>
             )}
-            {mapView === 'constellation' && !restoring && (
+            {!restoring && (
               <BossWatch
                 selected={selected}
                 done={done}
@@ -1462,7 +1624,7 @@ export function Observatory() {
                 onReview={review}
               />
             )}
-            {mapView === 'constellation' && (inGuild || openPaths.length > 0) && (
+            {(inGuild || openPaths.length > 0) && (
               <nav className="constellation-gates" aria-label="Open constellation paths">
                 <h3>{inGuild ? 'Path to the Atlas' : 'Paths opened by your quests'}</h3>
                 {(inGuild ? [constellations[0]] : openPaths).map((chart) => (
@@ -1481,79 +1643,10 @@ export function Observatory() {
                 ))}
               </nav>
             )}
-          </section>
-          {mapView !== 'world' && (
-            <aside className="detail" id="selected-quest">
-              <div className="overline">
-                <QuestRune id={selected} size={16} />
-                Selected quest
-              </div>
-              <div className="quest-num">
-                {questOrder.includes(selected)
-                  ? 'Quest ' + String(questOrder.indexOf(selected) + 1).padStart(2, '0') + ' / 08'
-                  : 'Guild quest'}
-              </div>
-              <h3>{node.title}</h3>
-              <p>{node.description}</p>
-              {destinations.length > 0 && (
-                <GatewayDescription
-                  opened={done.includes(selected)}
-                  destination={destinations.map((path) => path.title).join(', ')}
-                />
-              )}
-              <div className="quest-meta">
-                <span>
-                  <Sigil name="clock" size={14} />
-                  {node.minutes} min
-                </span>
-                <span>Deaths: {deathCounts[selected]}</span>
-              </div>
-              {following.length > 0 && !done.includes(selected) && (
-                <p className="leads-to">
-                  Leads to {following.map((id) => nodes[id].title).join(' and ')}.
-                </p>
-              )}
-              {!done.includes(selected) && (
-                <ul className="quest-rewards" aria-label="Quest rewards">
-                  {rewardsFor(selected).map((reward) => (
-                    <li key={reward.label}>
-                      <strong>{reward.label}</strong> · {reward.detail}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {previous.length > 0 && (
-                <small>Requires {previous.map((i) => nodes[i].title).join(' and ')}.</small>
-              )}
-              <button
-                className="gold"
-                disabled={previous.length > 0 && (!inGuild || !!account?.paid)}
-                onClick={() => void start(selected)}
-              >
-                {inGuild && !account?.paid
-                  ? 'Enter the guildhall'
-                  : done.includes(selected)
-                    ? 'Revisit quest'
-                    : previous.length
-                      ? 'Quest locked'
-                      : 'Begin quest'}
-                <Sigil name={previous.length ? 'lock' : 'arrow'} />
-              </button>
-              {done.includes(selected) && (!inGuild || account?.paid) && (
-                <button
-                  type="button"
-                  className="secondary review-principle"
-                  onClick={() => review(selected)}
-                >
-                  <Sigil name="book" size={16} />{' '}
-                  {account?.weak?.includes(selected) || due.includes(selected)
-                    ? 'Review this principle'
-                    : 'Practice the question'}
-                </button>
-              )}
-            </aside>
-          )}
-        </div>
+
+            {voyage && <VoyageBanner v={voyage} done={done} visit={visit} />}
+          </div>
+        )}
         {!restoring && (
           <DailyOmen
             key={owner ?? 'guest'}
@@ -1650,11 +1743,13 @@ export function Observatory() {
         className={
           won || panel === 'crossroads'
             ? 'victory-window'
-            : panel === 'review'
-              ? 'review-window'
-              : panel === 'voyage' || panel === 'quest'
-                ? 'game-window'
-                : undefined
+            : panel === 'journal'
+              ? 'journal-window'
+              : panel === 'review'
+                ? 'review-window'
+                : panel === 'voyage' || panel === 'quest'
+                  ? 'game-window'
+                  : undefined
         }
         ref={dialog}
         onCancel={(e) => {
@@ -1705,12 +1800,14 @@ export function Observatory() {
           )}
           {panel === 'quest' && (
             <>
-              <div className="overline">
-                {node.skill} ·{' '}
-                {questOrder.includes(selected)
-                  ? 'Quest ' + (questOrder.indexOf(selected) + 1)
-                  : 'Guild quest'}
-              </div>
+              {!won && (
+                <div className="overline">
+                  {node.skill} ·{' '}
+                  {questOrder.includes(selected)
+                    ? 'Quest ' + (questOrder.indexOf(selected) + 1)
+                    : 'Guild quest'}
+                </div>
+              )}
               <h2 id="dialog-title" tabIndex={-1} className="quest-title">
                 <QuestRune id={selected} size={30} /> <span>{node.title}</span>
               </h2>
@@ -1743,6 +1840,7 @@ export function Observatory() {
                   )}
                   {won && victory}
                   {won &&
+                    resultView === 'rewards' &&
                     done.includes(2) &&
                     destinations.map((c) => (
                       <button
@@ -1806,43 +1904,45 @@ export function Observatory() {
                   : 'Which stars will you follow?'}
               </h2>
               {feedback && victory}
-              <p>
-                {allLit
-                  ? voyage?.ending
-                    ? 'Your last ending was “' +
-                      voyage.ending +
-                      '”. Revisit a decision or return to the river. Your stars and recorded endings are safe.'
-                    : voyage?.finale
-                      ? 'Three distress calls. Two boats. The final rescue is open. Check the ship’s log before you launch.'
-                      : 'Every star bears your mark. Choose a constellation to revisit.'
-                  : account?.paid
-                    ? 'Another bell rings across the valley. Choose a constellation to follow the next call.'
-                    : 'The Hollow Prior has fallen. Join the Lantern Guild for 96 more quests across six constellations. The people you help there can change the final rescue.'}
-              </p>
-              <div id="victory-paths" tabIndex={-1} className="crossroads-paths">
-                {constellations
-                  .filter((c) => c.id !== currentChart.id)
-                  .map((c) => {
-                    const count = c.quests.filter((q) => done.includes(q.id)).length;
-                    return (
-                      <button
-                        key={c.id}
-                        className="secondary"
-                        disabled={checkingAnswer || busy}
-                        onClick={() => enterChart(c)}
-                      >
-                        <QuestRune id={c.root} />
-                        <strong>{c.title}</strong>
-                        <small>{c.summary}</small>
-                        <small>
-                          {count === c.quests.length
-                            ? 'Mastered'
-                            : count + ' / ' + c.quests.length + ' mastered'}
-                          {c.root !== 0 && !account?.paid ? ' · Guild' : ''}
-                        </small>
-                      </button>
-                    );
-                  })}
+              <div hidden={!!feedback && resultView !== 'paths'}>
+                <p>
+                  {allLit
+                    ? voyage?.ending
+                      ? 'Your last ending was “' +
+                        voyage.ending +
+                        '”. Revisit a decision or return to the river. Your stars and recorded endings are safe.'
+                      : voyage?.finale
+                        ? 'Three distress calls. Two boats. The final rescue is open. Check the ship’s log before you launch.'
+                        : 'Every star bears your mark. Choose a constellation to revisit.'
+                    : account?.paid
+                      ? 'Another bell rings across the valley. Choose a constellation to follow the next call.'
+                      : 'The Hollow Prior has fallen. Join the Lantern Guild for 96 more quests across six constellations. The people you help there can change the final rescue.'}
+                </p>
+                <div className="crossroads-paths">
+                  {constellations
+                    .filter((c) => c.id !== currentChart.id)
+                    .map((c) => {
+                      const count = c.quests.filter((q) => done.includes(q.id)).length;
+                      return (
+                        <button
+                          key={c.id}
+                          className="secondary"
+                          disabled={checkingAnswer || busy}
+                          onClick={() => enterChart(c)}
+                        >
+                          <QuestRune id={c.root} />
+                          <strong>{c.title}</strong>
+                          <small>{c.summary}</small>
+                          <small>
+                            {count === c.quests.length
+                              ? 'Mastered'
+                              : count + ' / ' + c.quests.length + ' mastered'}
+                            {c.root !== 0 && !account?.paid ? ' · Guild' : ''}
+                          </small>
+                        </button>
+                      );
+                    })}
+                </div>
               </div>
               <fieldset
                 disabled={busy || checkingAnswer}
@@ -2220,65 +2320,88 @@ export function Observatory() {
           )}
           {panel === 'journal' && (
             <>
-              <div className="overline">Course record</div>
               <h2 id="dialog-title" tabIndex={-1}>
+                <Sigil name="book" size={26} />
                 Quest journal
               </h2>
-              <JournalPractice
-                completed={done}
-                missed={account?.weak}
-                principleTotal={principleTotal}
-                explained={account?.explained}
-                due={due}
-                review={review}
+              <ViewPicker
+                name="Journal sections"
+                active={journalView}
+                onChange={setJournalView}
+                options={[
+                  { value: 'quests', label: 'Quests', icon: 'list' },
+                  {
+                    value: 'practice',
+                    label: 'Practice',
+                    icon: 'eye',
+                    count: journalReminders,
+                    describedBy: journalReminders ? 'practice-count' : undefined,
+                  },
+                  { value: 'activity', label: 'Activity', icon: 'star' },
+                ]}
               />
-              <GuildWeek refresh={0} />
-              {leaderboard && <Leaderboard signedIn={!!account} refresh={0} />}
-              {account && (
-                <WatchSettings
-                  owner={owner}
-                  watch={watch}
-                  onChange={(rhythm) => {
-                    setAccount((a) => (a && a.id === owner ? { ...a, rhythm } : a));
+              <span id="practice-count" hidden>
+                {journalReminders} {journalReminders === 1 ? 'question' : 'questions'} due or missed
+              </span>
+              <div hidden={journalView !== 'quests'}>
+                <JournalHistory
+                  paid={!!account?.paid}
+                  done={done}
+                  deathCounts={deathCounts}
+                  completionDates={completionDates}
+                  onSelect={(id) => {
+                    interacted.current = true;
+                    select(id);
+                    setMapArrival(id);
+                    setMapView('constellation');
+                    open(null);
+                    focusSelection.current = true;
                   }}
                 />
+              </div>
+              {journalView === 'practice' && (
+                <JournalPractice
+                  completed={done}
+                  missed={account?.weak}
+                  principleTotal={principleTotal}
+                  explained={account?.explained}
+                  due={due}
+                  review={review}
+                />
               )}
-              <p>
-                Total deaths:{' '}
-                {Object.values(deathCounts).reduce((total, count) => total + count, 0)}
-              </p>
-              {voyage && (
-                <button className="secondary" onClick={() => visit('book')}>
-                  Open field journal <Sigil name="arrow" />
-                </button>
+              {journalView === 'activity' && (
+                <div className="journal-activity">
+                  {voyage && (
+                    <button className="secondary" onClick={() => visit('book')}>
+                      Open field journal <Sigil name="arrow" />
+                    </button>
+                  )}
+                  {done.some((id) => id < 8) && (
+                    <details className="blackwater-journal">
+                      <summary>Blackwater · Witness accounts</summary>
+                      {questOrder
+                        .filter((id) => done.includes(id))
+                        .map((id) => (
+                          <p key={id}>
+                            <strong>{nodes[id].title}</strong>
+                            {blackwater[id]}
+                          </p>
+                        ))}
+                    </details>
+                  )}
+                  <GuildWeek refresh={0} />
+                  {leaderboard && <Leaderboard signedIn={!!account} refresh={0} />}
+                  {account && (
+                    <WatchSettings
+                      owner={owner}
+                      watch={watch}
+                      onChange={(rhythm) => {
+                        setAccount((a) => (a && a.id === owner ? { ...a, rhythm } : a));
+                      }}
+                    />
+                  )}
+                </div>
               )}
-              {done.some((id) => id < 8) && (
-                <details className="blackwater-journal">
-                  <summary>Blackwater · Witness accounts</summary>
-                  {questOrder
-                    .filter((id) => done.includes(id))
-                    .map((id) => (
-                      <p key={id}>
-                        <strong>{nodes[id].title}</strong>
-                        {blackwater[id]}
-                      </p>
-                    ))}
-                </details>
-              )}
-              <JournalHistory
-                paid={!!account?.paid}
-                done={done}
-                deathCounts={deathCounts}
-                completionDates={completionDates}
-                onSelect={(id) => {
-                  interacted.current = true;
-                  select(id);
-                  setMapArrival(id);
-                  setMapView('constellation');
-                  open(null);
-                  document.getElementById('atlas')?.scrollIntoView?.();
-                }}
-              />
             </>
           )}
           {panel === 'seal' && (
@@ -2323,7 +2446,7 @@ export function Observatory() {
               )}
             </>
           )}
-          {panel === 'quest' && (
+          {panel === 'quest' && !won && (
             <details className="quest-audio">
               <summary>Sound settings</summary>
               {audioControls}

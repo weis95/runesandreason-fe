@@ -23,13 +23,12 @@ export function JournalPractice({
 }: Props) {
   const available = new Set(completed);
   const items = [
-    ...new Set([
-      ...missed,
-      ...due,
-      ...(explained ? completed.filter((id) => !explained.includes(id)) : []),
-    ]),
+    ...new Set([...missed, ...due, ...completed.filter((id) => !explained?.includes(id))]),
   ].filter((id) => available.has(id));
-  if (!completed.length || (!items.length && !explained)) return null;
+  if (!completed.length)
+    return (
+      <p className="journal-empty">Complete your first quest to practice its question here.</p>
+    );
   const row = (id: number) => {
     const retry = missed.includes(id);
     return (
@@ -38,7 +37,8 @@ export function JournalPractice({
         <span>
           {nodes[id].title}
           <small data-retry={retry || undefined}>
-            {retry ? 'Try again' : due.includes(id) ? 'Due for review' : 'Unanswered'} ·{' '}
+            {explained &&
+              (retry ? 'Try again · ' : due.includes(id) ? 'Due for review · ' : 'Unanswered · ')}
             {nodes[id].skill}
           </small>
         </span>
@@ -48,16 +48,14 @@ export function JournalPractice({
   };
   return (
     <section className="journal-principles" aria-label="Principles">
-      {explained ? (
+      {explained && (
         <strong>
           {explained.length} of {principleTotal} principles understood
         </strong>
-      ) : (
-        <strong>Time to review</strong>
       )}
       {items.length > 0 ? (
         <>
-          <p>Practice a question without replaying the quest.</p>
+          <p>Choose a question to try again without replaying the quest.</p>
           {items.slice(0, 3).map(row)}
           {items.length > 3 && (
             <details>

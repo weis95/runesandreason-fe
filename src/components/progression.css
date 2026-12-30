@@ -71,22 +71,22 @@
   stroke-dasharray: none;
 }
 
-.chart .legend i {
+.atlas-extras .legend i {
   width: 9px;
   height: 9px;
   background: none;
   border: 1px solid #d7ad64;
 }
-.chart .legend .key-complete {
+.atlas-extras .legend .key-complete {
   background: #d7ad64;
 }
-.chart .legend .key-next {
+.atlas-extras .legend .key-next {
   border-color: #f1cd86;
   box-shadow:
     0 0 0 2px #1a1d1e,
     0 0 0 3px #f1cd86;
 }
-.chart .legend .key-locked {
+.atlas-extras .legend .key-locked {
   border-color: #696a63;
 }
 .boss-distance {

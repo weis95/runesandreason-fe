@@ -253,10 +253,12 @@
   font-size: 13px;
 }
 .header-renown {
-  display: block;
   margin-top: 3px;
   color: #e4cfa6;
-  white-space: nowrap;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  justify-content: flex-end;
 }
 .header-renown b {
   color: #f0c27a;
@@ -534,7 +536,7 @@
 
 /* Quest results keep the learning step and the next destination in view. */
 dialog.victory-window {
-  width: min(940px, calc(100vw - 32px));
+  width: min(680px, calc(100vw - 32px));
   max-height: 92dvh;
   scroll-padding-bottom: 86px;
   background:
@@ -543,25 +545,32 @@ dialog.victory-window {
     #151b1c;
 }
 .victory-window > .dialog-inner {
-  padding: 28px 30px 0;
+  padding: 20px 24px 0;
   background: linear-gradient(transparent, #151b1c 164px);
 }
 .victory-window .quest-title {
   margin: 8px 0 2px;
-  padding-right: 20px;
+  padding-right: 30px;
+  font-size: clamp(25px, 4vw, 32px);
 }
 .victory-window .overline {
   color: #e2c58d;
 }
-.victory-layout {
-  display: grid;
-  gap: 24px;
-  grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr);
-  text-align: left;
+.victory-window [hidden] {
+  display: none;
 }
-.victory-story,
-.victory-loot {
-  min-width: 0;
+.victory-window .victory-story {
+  padding-top: 12px;
+}
+.victory-question .explain-prompt {
+  margin-top: 14px;
+}
+.victory-window .crossroads #dialog-title {
+  font-size: clamp(25px, 4vw, 32px);
+  padding-right: 26px;
+}
+.victory-window .crossroads-paths .secondary {
+  margin: 0;
 }
 .victory-loot {
   padding: 12px 0;
@@ -578,15 +587,17 @@ dialog.victory-window {
 }
 .victory-stamp {
   min-height: 35px;
+  margin-bottom: 8px;
   flex-wrap: wrap;
   color: #efd39a;
   font-size: 13px;
   font-weight: 600;
 }
 .victory-stamp span + span {
-  color: #b7cbc2;
-  font-size: 12px;
-  font-weight: 400;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #bcdacb;
   margin-left: auto;
 }
 .victory-loot .unlock-reveal {
@@ -639,24 +650,14 @@ dialog.victory-window {
   border-top: 1px solid #63583e;
 }
 .victory-actions .gold {
-  width: min(100%, 380px);
+  width: 100%;
   min-height: 48px;
 }
-.victory-window .crossroads {
-  padding-bottom: 24px;
-}
-.victory-window .crossroads .victory-layout {
-  margin-bottom: 24px;
-}
 .victory-window .close {
-  background: #151b1c;
+  background: transparent;
 }
 .victory-window .quest-debrief {
   margin: 18px 0;
-}
-.victory-window .quest-debrief h4 {
-  margin: 10px 0;
-  color: #dfc798;
 }
 .victory-story .quest-debrief p,
 .victory-story .voyage-result p {
@@ -847,11 +848,7 @@ dialog.victory-window {
   .victory-window > .dialog-inner {
     padding: 22px 14px 0;
   }
-  .victory-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-  .victory-story .explain-prompt,
+  .victory-question .explain-prompt,
   .dialog-inner .explain-prompt {
     padding: 13px;
   }
@@ -873,9 +870,6 @@ dialog.victory-window {
   }
   .victory-actions .gold {
     width: 100%;
-  }
-  .victory-stamp span + span {
-    margin: 0;
   }
 }
 
@@ -900,32 +894,6 @@ dialog.victory-window {
   }
 }
 
-/* Keep every part of a long debrief within reach. */
-.victory-jumps {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  margin: -4px 0 6px;
-}
-.victory-jumps button {
-  color: #eaca94;
-  font-size: 13px;
-  padding: 6px 12px;
-  min-height: 44px;
-  border-bottom: 1px solid #6d5941;
-}
-.victory-jumps button:hover,
-.victory-jumps button:focus-visible {
-  color: #fff3d4;
-  background: #373225;
-}
-#victory-lesson,
-#victory-rewards,
-#victory-paths {
-  scroll-margin-block: 18px 126px;
-  outline-offset: 3px;
-}
 .victory-window .crossroads-actions {
   min-width: 0;
   gap: 10px;
@@ -1045,9 +1013,6 @@ dialog.victory-window {
   }
   .next-objective span {
     flex: 1;
-  }
-  .victory-jumps button {
-    padding-inline: 9px;
   }
   .victory-window .crossroads-actions {
     flex-direction: column;

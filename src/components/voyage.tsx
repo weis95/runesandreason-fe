@@ -416,7 +416,7 @@ export function Resolution({
       {id < 8 && <p className="wire">{blackwater[id]}</p>}
       {records && (
         <section className="voyage-result" aria-live="polite">
-          <h3>Quest completed</h3>
+          <h3>What changed</h3>
           <p className="wire">{records.at(-1)?.result}</p>
           <h4>Why it worked</h4>
           {records.map((e) => (

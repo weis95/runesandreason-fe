@@ -480,12 +480,14 @@ describe('next quest navigation', () => {
     await click('Inspect the trace');
     await click('Judge the final shade');
     expect(await expectDialog('Which stars will you follow?')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'How did you stop the Prior?' })).toBeVisible();
+    await click('Paths');
     expect(
       within(await expectDialog('Which stars will you follow?')).getByRole('button', {
         name: /The Iron Spire/,
       }),
     ).toBeEnabled();
-    expect(screen.getByRole('heading', { name: 'How did you stop the Prior?' })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'How did you stop the Prior?' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Explore the Guild · €29 once' })).toBeVisible();
     await click('Claim your mastery seal');
     expect(
@@ -575,18 +577,31 @@ describe('next quest navigation', () => {
     await click('Summer · moor in flood');
     await click('Test the bell');
     await click('Test the bell');
-    expect(await screen.findByRole('heading', { name: 'Quest completed' })).toBeVisible();
+    expect(await screen.findByText('Quest completed')).toBeVisible();
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: 'The Bell That Lied', level: 2 })).toHaveFocus(),
     );
+    expect(screen.getByRole('button', { name: 'Question' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByText('AI learning goal')).not.toBeVisible();
+    await click('Lesson');
     expect(screen.getByText('AI learning goal')).toBeVisible();
     expect(screen.getByRole('heading', { name: 'What you learned' })).toBeVisible();
+    await click('Rewards');
     const reveal = within(screen.getByRole('region', { name: 'Constellation progress' }));
     expect(reveal.getByText('New paths opened')).toBeVisible();
-    // A first clear asks why the fix worked, and the focus stays on the result heading.
+    await click('Question');
     expect(screen.getByRole('heading', { name: /Why did changing the rule fix it/ })).toBeVisible();
     await click(/followed the rule it read perfectly/);
     expect(await screen.findByText('Exactly.')).toBeVisible();
+    await click('Rewards');
+    await click('Question');
+    expect(screen.getByText('Exactly.')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: /followed the rule it read perfectly/ }),
+    ).toBeDisabled();
     expect(tree.getByRole('button', { name: 'The Wax Circle' })).not.toHaveClass('just-opened');
     await click('Close');
     expect(tree.getByRole('button', { name: 'The Wax Circle' })).toHaveClass('just-opened', 'next');
@@ -797,6 +812,7 @@ it('reviews a gold quest directly and updates the journal without loading the le
   await click('Back to the atlas');
   expect(screen.queryByText(/has noticed a gap/)).toBeNull();
   await click('Quest journal');
+  await click('Practice');
   const journal = within(await expectDialog('Quest journal'));
   expect(journal.getByText('2 of 8 principles understood')).toBeVisible();
   expect(journal.queryByText(/leaderboard|hall of/i)).toBeNull();
@@ -829,6 +845,10 @@ it('orders missed, due and skipped questions once and returns practice to the jo
   render(<Observatory />);
   await screen.findByText('4 / 8');
   await click('Quest journal');
+  expect(screen.getByRole('button', { name: 'Practice' })).toHaveAccessibleDescription(
+    '2 questions due or missed',
+  );
+  await click('Practice');
   const journal = within(await screen.findByRole('region', { name: 'Principles' }));
   const buttons = journal.getAllByRole('button');
   expect(buttons[0]).toHaveTextContent(/Wax Circle.*Try again/);
@@ -840,6 +860,7 @@ it('orders missed, due and skipped questions once and returns practice to the jo
   expect(await screen.findByRole('heading', { name: 'Which tide?' })).toBeVisible();
   await click('Back to the journal');
   expect(await expectDialog('Quest journal')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Practice' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 it('finds an unfinished objective without replaying a cleared quest or skipping a gateway', () => {
@@ -875,4 +896,54 @@ it('takes a returning member straight to a new paid quest', async () => {
   expect(await expectDialog(nodes[14].title)).toBeVisible();
   expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toContain('/api/course/quest/14');
   expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).not.toContain('/api/course/quest/8');
+});
+
+it('searches all paid chapters by skill, clears empty results and keeps the selected quest', async () => {
+  vi.mocked(fetch).mockResolvedValueOnce(
+    Response.json({
+      account: { id: 'qa', name: 'Mara', paid: true, completed: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
+    }),
+  );
+  render(<Observatory />);
+  await screen.findByRole('button', { name: 'Mara' });
+  await click('Quest journal');
+  const dialog = within(await expectDialog('Quest journal'));
+  const search = dialog.getByRole('searchbox');
+  fireEvent.change(search, { target: { value: 'no such skill' } });
+  expect(dialog.getByRole('status')).toHaveTextContent('No matching quests');
+  await click('Clear search');
+  expect(search).toHaveFocus();
+  expect(dialog.getByText('The Ember Forge')).toBeVisible();
+  fireEvent.change(search, { target: { value: nodes[14].skill.toUpperCase() } });
+  await click('Activity');
+  expect(search).not.toBeVisible();
+  await click('Quests');
+  expect(search).toHaveValue(nodes[14].skill.toUpperCase());
+  fireEvent.click(dialog.getByRole('button', { name: /^The Unlabeled Pyre/ }));
+  await waitFor(() =>
+    expect(
+      within(document.getElementById('selected-quest')!).getByRole('heading', {
+        name: nodes[14].title,
+      }),
+    ).toHaveFocus(),
+  );
+  expect(screen.getByRole('button', { name: 'Begin quest' })).toBeEnabled();
+});
+
+it('keeps the selected star when switching atlas views and links the missing prerequisite', async () => {
+  vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }));
+  render(<Observatory />);
+  await click('List');
+  const chart = within(screen.getByRole('region', { name: 'Interactive skill tree' }));
+  expect(chart.getAllByRole('button')).toHaveLength(8);
+  fireEvent.click(chart.getByRole('button', { name: /The Wax Circle.*Locked/ }));
+  await click('Map');
+  expect(chart.getByRole('button', { name: 'The Wax Circle' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  const detail = within(document.getElementById('selected-quest')!);
+  expect(detail.getByRole('button', { name: 'Quest locked' })).toBeDisabled();
+  fireEvent.click(detail.getByRole('button', { name: 'Go to The Bell That Lied' }));
+  expect(screen.getByRole('button', { name: 'Begin quest' })).toBeEnabled();
 });
